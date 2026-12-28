@@ -804,8 +804,8 @@ void main(){
     vec4 t0=texture2D(uS,sp), t1=texture2D(uS,sp+vec2(tx.x,0.)), t2=texture2D(uS,sp+vec2(0.,tx.y));
     float wear=mix(.5,1.,smoothstep(-1.,-7.,hL.z));                               /* lighter on the front, full on sides and back */
     nL=normalize(nL+vec3(vec2(t1.r-t0.r,t2.r-t0.r)*.18*wear,0.)); dim=1.-.05*t0.r*wear;
-    if(hL.z<-15.){                                                                /* the mark, cut into the back: sloping walls catch the light, the floor is matt */
-      cut=smoothstep(.3,.7,t0.g); nL=normalize(nL+vec3(vec2(t1.g-t0.g,t2.g-t0.g)*2.6,0.));}
+    if(hL.z<-15.){                                                                /* the mark, lightly engraved in the back: a thin edge catches the light, the floor is matt */
+      cut=smoothstep(.3,.7,t0.g)*.72; nL=normalize(nL+vec3(vec2(t1.g-t0.g,t2.g-t0.g)*1.1,0.));}   /* shallow: a fine edge, not a trench */
   }
   if(uCut<1.5&&hL.z>-.02){                                                        /* on the flat front: screen opening and pill */
     float e=scr(h);
@@ -831,7 +831,7 @@ void main(){
   if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f;   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
     gl_FragColor=vec4(c,clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.));return;}
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
-  col=mix(col,vec3(.83,.84,.86)+.1*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
+  col=mix(col,vec3(.8,.81,.83)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
   gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*vec3(.97,.98,1.)*dim,1.);}`;
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
   const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS), pr=gl.createProgram(); if(!vs||!fs)return null;
@@ -844,25 +844,33 @@ void main(){
   const up=()=>{try{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D)}catch(e){}};
   let soft=false; try{const x=gl.getExtension('WEBGL_debug_renderer_info'); soft=/swiftshader|llvmpipe|software/i.test(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):'')}catch(e){}
   if(/[?&]mirror=full/.test(location.search))soft=false;   /* add ?mirror=full to the address to get the full version on a machine without a graphics chip */
-  if(!glass&&!soft){   /* The wear on the metal is drawn once, here, into a picture the mirror program reads (red channel): a haze of several
-                          thousand very fine, short, slightly curved scratches in all directions, as polished steel gets from years in a pocket,
-                          a few hundred longer ones and a handful that are deeper. Always the same ones (fixed seed).
+  if(!glass&&!soft){   /* The wear on the metal is drawn once, here, into a picture the mirror program reads (red channel). Real wear is uneven,
+                          so it is not spread evenly: most scratches sit in a few worn patches, each with its own rubbing direction, and other
+                          areas stay nearly clean. Many are tiny, some are medium, a few are long, and a handful are deep; every one fades in
+                          and out along its length and has its own depth. Always the same ones (fixed seed).
                           The green channel holds the mark, which the program engraves into the middle of the back. */
     const sc=document.createElement('canvas'); sc.width=1024; sc.height=2048; const c=sc.getContext('2d'); let sd=20261228;
     const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-    c.fillStyle='#000'; c.fillRect(0,0,1024,2048); c.lineCap='round'; c.strokeStyle=c.fillStyle='#f00';
-    const line=(x,y,len,ang,w,a,bend)=>{const dx=Math.cos(ang)*len, dy=Math.sin(ang)*len; c.globalAlpha=a; c.lineWidth=w; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+dx/2-dy*bend,y+dy/2+dx*bend,x+dx,y+dy); c.stroke()};
-    for(let i=0;i<7000;i++)line(rnd()*1024,rnd()*2048,8+rnd()*rnd()*85,rnd()*Math.PI,.4+rnd()*.35,.05+rnd()*rnd()*.2,(rnd()-.5)*.5);
-    for(let i=0;i<320;i++)line(rnd()*1024,rnd()*2048,50+rnd()*170,rnd()*Math.PI,.5+rnd()*.4,.1+rnd()*.2,(rnd()-.5)*.3);
-    for(let i=0;i<7;i++)line(rnd()*1024,rnd()*2048,110+rnd()*200,rnd()*Math.PI,.8+rnd()*.5,.32+rnd()*.2,(rnd()-.5)*.2);
-    for(let i=0;i<24;i++){c.globalAlpha=.15+rnd()*.3; c.beginPath(); c.arc(rnd()*1024,rnd()*2048,.5+rnd()*1,0,7); c.fill()}
+    c.fillStyle='#000'; c.fillRect(0,0,1024,2048); c.lineCap='round'; c.fillStyle='#f00';
+    const zones=[]; for(let i=0;i<7;i++)zones.push([rnd()*1024,rnd()*2048,70+rnd()*230,rnd()*Math.PI]);
+    const spot=()=>{if(rnd()<.22)return [rnd()*1024,rnd()*2048,rnd()*Math.PI]; const z=zones[(rnd()*7)|0], r=z[2]*.7*Math.sqrt(-2*Math.log(1-rnd()*.999)), a=rnd()*6.283;
+      return [z[0]+Math.cos(a)*r,z[1]+Math.sin(a)*r,rnd()<.6?z[3]+(rnd()-.5)*1.1:rnd()*Math.PI]};
+    const line=(x,y,len,ang,w,a,bend)=>{const dx=Math.cos(ang)*len, dy=Math.sin(ang)*len, g=c.createLinearGradient(x,y,x+dx,y+dy);
+      g.addColorStop(0,'rgba(255,0,0,0)'); g.addColorStop(.15+rnd()*.25,`rgba(255,0,0,${a.toFixed(3)})`); g.addColorStop(.6+rnd()*.25,`rgba(255,0,0,${(a*(.4+rnd()*.6)).toFixed(3)})`); g.addColorStop(1,'rgba(255,0,0,0)');
+      c.strokeStyle=g; c.lineWidth=w; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+dx/2-dy*bend,y+dy/2+dx*bend,x+dx,y+dy); c.stroke()};
+    for(let i=0;i<1100;i++){const q=spot(); line(q[0],q[1],4+rnd()*rnd()*34,q[2],.4+rnd()*.5,.05*Math.pow(13,rnd()),(rnd()-.5)*.6)}            /* tiny, from barely there to clear */
+    for(let i=0;i<380;i++){const q=spot(); line(q[0],q[1],30+rnd()*rnd()*250,q[2],.45+rnd()*.6,.04*Math.pow(11,rnd()),(rnd()-.5)*.35)}         /* medium */
+    for(let i=0;i<40;i++)line(rnd()*1024,rnd()*2048,240+rnd()*620,rnd()*Math.PI,.45+rnd()*.4,.04+rnd()*.11,(rnd()-.5)*.14);                    /* long and faint */
+    for(let i=0;i<6;i++){const x=rnd()*1024, y=rnd()*2048, len=110+rnd()*rnd()*600, ang=rnd()*Math.PI, w=1+rnd()*1.1, a=.55+rnd()*.4, b=(rnd()-.5)*.2;
+      line(x,y,len,ang,w,a,b); if(rnd()<.4)line(x+3+rnd()*3,y+2,len*(.4+rnd()*.4),ang+.01,w*.6,a*.6,b)}                                         /* a few real ones */
+    c.fillStyle='#f00'; for(let i=0;i<16;i++){c.globalAlpha=.2+rnd()*.5; c.beginPath(); c.arc(rnd()*1024,rnd()*2048,.5+rnd()*1.3,0,7); c.fill()}
     /* the mark, mirrored (the back is seen from behind), 92 px wide, soft at its edge so the cut gets a sloping wall */
     const lc=document.createElement('canvas'); lc.width=lc.height=256; const l=lc.getContext('2d'), K=3.345;
-    l.translate(128,128); l.scale(-K,K); l.translate(-32,-32); l.strokeStyle=l.fillStyle='#0f0'; l.lineCap='round'; l.shadowColor='#0f0'; l.shadowBlur=3;
+    l.translate(128,128); l.scale(-K,K); l.translate(-32,-32); l.strokeStyle=l.fillStyle='#0f0'; l.lineCap='round'; l.shadowColor='#0f0'; l.shadowBlur=1.5;
     l.lineWidth=2; l.beginPath(); MARK_RAYS.forEach(r=>{l.moveTo(r[0],r[1]);l.lineTo(r[2],r[3])}); l.stroke();
     l.beginPath(); l.arc(32,32,10.5,0,7); l.fill();
     l.shadowBlur=0; l.globalCompositeOperation='destination-out'; l.beginPath(); l.arc(MARK_DOT[0],MARK_DOT[1],6.1,0,7); l.fill();
-    l.globalCompositeOperation='source-over'; l.shadowBlur=3; l.beginPath(); l.arc(MARK_DOT[0],MARK_DOT[1],3.9,0,7); l.fill();
+    l.globalCompositeOperation='source-over'; l.shadowBlur=1.5; l.beginPath(); l.arc(MARK_DOT[0],MARK_DOT[1],3.9,0,7); l.fill();
     c.globalAlpha=1; c.globalCompositeOperation='lighter'; c.drawImage(lc,469.8-128,993.3-128);
     try{gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sc);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(U('uS'),1); gl.activeTexture(gl.TEXTURE0)}catch(e){}
