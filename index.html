@@ -56,9 +56,12 @@ a{color:inherit}
 .fs{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,var(--o)),transparent)}
 #sats{transform-style:preserve-3d;width:0;height:0}
 .sat{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);transform:translate3d(var(--x),var(--y),var(--z)) rotateY(var(--r));pointer-events:auto;transition:opacity .3s}
-.sat .cover{width:100%;height:100%;animation:float var(--d) ease-in-out var(--dl) infinite alternate;transition:filter .25s}
+.sat .cover{width:100%;height:100%;animation:float var(--d) ease-in-out var(--dl) infinite alternate;transition:filter .45s}
 .sat:hover{opacity:1!important}
 .sat:hover .cover{filter:brightness(1.25)}
+/* Photography is black and white: while it is in front or open, the covers floating in the room lose their colour too */
+.bw .sat .cover{filter:grayscale(1)}
+.bw .sat:hover .cover{filter:grayscale(1) brightness(1.25)}
 @keyframes float{from{transform:translateY(-13px) rotateZ(-2deg) rotateX(3deg)}to{transform:translateY(15px) rotateZ(2.5deg) rotateX(-3deg)}}
 .scene.reading .sat .cover{animation-play-state:paused}
 .veil{position:absolute;inset:0;z-index:1;background:rgba(6,7,9,.6);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .5s ease}
@@ -522,18 +525,20 @@ function paint(){
 }
 /* The studio colour. One clock moves it, and backdrop, frame, rim and both mirrors all read the same value in
    the same frame, so nothing lags behind when you flip to another album. */
-let bgC=null, bgT=[42,82,230], bgRaf=0, bgLast=0;
+let bgC=null, bgT=[42,82,230], bgRaf=0, bgLast=0, bwC=0, bwT=0;
 function setBg(a){
   const [c,dk]=col(a); bgT=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)*.9):[100,100,115];
   document.documentElement.style.setProperty('--fg',dk?'#14151a':'#fff');
-  document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there */
-  if(!bgC){bgC=bgT.slice();bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
+  document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there, and so does the room */
+  bwT=a.t==='Photography'?1:0;
+  if(!bgC){bgC=bgT.slice();bwC=bwT;bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
 }
-function bgPut(){const c=`rgb(${bgC.map(Math.round).join(',')})`; document.documentElement.style.setProperty('--bg',c); $('#backdrop').style.backgroundColor=c; if(typeof MIR!=='undefined')MIR.forEach(m=>m.bg(bgC))}
+function bgPut(){const c=`rgb(${bgC.map(Math.round).join(',')})`; document.documentElement.style.setProperty('--bg',c); $('#backdrop').style.backgroundColor=c; if(typeof MIR!=='undefined')MIR.forEach(m=>{m.bg(bgC);m.bw(bwC)})}
 function bgStep(now){
   const k=1-Math.exp(-Math.min(.1,(now-bgLast)/1000)*8); bgLast=now;   /* about half a second for a full change */
   bgRaf=0; let d=0; bgC=bgC.map((x,i)=>{const n=x+(bgT[i]-x)*k; d+=Math.abs(bgT[i]-n); return n});
-  if(d<1.5)bgC=bgT.slice(); else bgRaf=requestAnimationFrame(bgStep);
+  bwC+=(bwT-bwC)*k; d+=Math.abs(bwT-bwC)*200;
+  if(d<1.5){bgC=bgT.slice();bwC=bwT} else bgRaf=requestAnimationFrame(bgStep);
   bgPut(); wake();
 }
 function meta(){
@@ -788,7 +793,7 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
   const FS=`precision highp float;
 varying vec2 v;
-uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
+uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
   vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
@@ -854,11 +859,12 @@ void main(){
     vec3 k=pos+r*tt-uC[i]; vec2 q=vec2(dot(k,u),k.y)/s; if(abs(q.x)>.5||abs(q.y)>.5)continue;
     best=tt; float fi=float(i); vec2 tile=vec2(mod(fi,4.),floor(fi/4.));
     col=texture2D(uT,(tile+clamp(q+.5,.02,.98))/vec2(4.,2.)).rgb*(.92+.2*max(0.,-r.y));}
-  if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f;   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
+  if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f; c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),uBW);   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
     gl_FragColor=vec4(c,clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.));return;}
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
   col=mix(col,vec3(.8,.81,.83)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
-  gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*vec3(.97,.98,1.)*dim,1.);}`;
+  col=mix(col,vec3(dot(col,vec3(.299,.587,.114))),uBW);                               /* Photography: the room it mirrors is black and white */
+  gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*mix(vec3(.97,.98,1.),vec3(.98),uBW)*dim,1.);}`;
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
   const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS), pr=gl.createProgram(); if(!vs||!fs)return null;
   gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
@@ -906,8 +912,9 @@ void main(){
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();off()});
   if(glass){scrn.prepend(cv);scrn.classList.add('glg')} else {dev.parentNode.insertBefore(cv,dev);dev.classList.add('glf');rear.classList.add('gl');if(!soft)dev.classList.add('hi')}
   gl.uniform1f(U('uFine'),soft?0:1);
+  const uBW=U('uBW'); let bw=0;
   return {
-    off, bg(c){bg=c.map(x=>x/255)},
+    off, bg(c){bg=c.map(x=>x/255)}, bw(v){bw=v},
     /* the covers as one picture: colour first, the drawing as soon as the browser has rasterised it */
     atlas(){
       DATA.slice(0,8).forEach((a,i)=>{ax.fillStyle=col(a)[0];ax.fillRect((i%4)*256,(i>>2)*256,256,256)}); up();
@@ -926,7 +933,7 @@ void main(){
       const hc=glass?[W/2-5,H/2-27.5]:[W/2+mx,H/2+my], w=Math.max(2,Math.round(hc[0]*2*res)), h=Math.max(2,Math.round(hc[1]*2*res));
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
       gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniformMatrix3fv(uM,false,[M[0],M[3],M[6],M[1],M[4],M[7],M[2],M[5],M[8]]);
-      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc);
+      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform1f(uBW,bw); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc);
       if(glass){gl.uniform3f(uO,0,-22.5,0); gl.uniform3f(uAx,1,0,0); gl.uniform3f(uAy,0,1,0)}                 /* the glass window lies on the player */
       else{gl.uniform3f(uO,-bob*R[3],-bob*R[4],-bob*R[5]); gl.uniform3f(uAx,R[0],R[1],R[2]); gl.uniform3f(uAy,R[3],R[4],R[5])}   /* the body picture lies flat on the page */
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -1068,7 +1075,7 @@ function sats(){
   MIR.forEach(m=>m.quads(SAT.map(([x,y,z,r,s])=>[x*k,y,z,r,s])));   /* the computed mirrors get the same eight covers */
 }
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
-build(); sats(); limits(true); MIR.forEach(m=>{m.atlas();m.bg(bgC)}); wake();
+build(); sats(); limits(true); MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
 </script>
 </body>
 </html>
