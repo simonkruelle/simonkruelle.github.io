@@ -83,6 +83,9 @@ a{color:inherit}
 .rear::after{content:"";position:absolute;inset:0;background:linear-gradient(104deg,transparent 34%,rgba(255,255,255,.5) 44%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.25) 53%,transparent 63%),linear-gradient(104deg,transparent 60%,rgba(255,255,255,.28) 70%,transparent 78%);background-size:300% 100%;background-repeat:no-repeat;background-position:calc(42% + var(--bh,0%) * 1.3) 0;mix-blend-mode:screen}
 .rear b,.rear span{position:relative;z-index:1;mix-blend-mode:multiply}
 .mirror{position:absolute;left:-24px;top:-24px;width:calc(100% + 48px);height:calc(100% + 48px);display:block;pointer-events:none}
+/* Safari on the iPhone drops parts of the screen (status bar, covers, tabs) once the player has shown its back.
+   So the screen is switched off while the back faces you and rebuilt when the front returns. */
+.kick .screen{opacity:.999}
 .mirror.front{transform:translateZ(-.3px);z-index:-1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .device.glf{background:none;box-shadow:none}
 .rear.gl{overflow:visible;background:none;box-shadow:none}
@@ -758,7 +761,7 @@ const RX=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0, 0,c,-s, 0,s,c]}, R
 const mm=(A,B)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j]);return r};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(!fine)$('#hint').textContent='Drag the chrome edge to turn it';
-let rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2;
+let wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2;
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
@@ -777,6 +780,9 @@ function render(now){
   dev.style.setProperty('--sh',((ry+yaw)*.509).toFixed(2)+'%'); dev.style.setProperty('--fv',((rx+pitch)*2.2).toFixed(2)+'%'); dev.style.setProperty('--ca',(24+(ry+yaw)*1.15+(rx+pitch)*.8).toFixed(1)+'deg');
   const back=(((ry+yaw-180)%360)+540)%360-180;   /* how far the back is turned away from facing you */
   dev.style.setProperty('--bh',(back*.6).toFixed(2)+'%'); dev.style.setProperty('--bv',((rx+pitch)*1.6).toFixed(2)+'%');
+  const facing=Math.abs(back)>90;
+  if(facing!==wasFacing){wasFacing=facing; const scr=dev.querySelector('.screen'); scr.style.visibility=facing?'':'hidden';
+    if(facing){dev.classList.add('kick'); void scr.offsetHeight; requestAnimationFrame(()=>requestAnimationFrame(()=>dev.classList.remove('kick')))}}
   if(MIR.length){   /* work out the mirror picture for this exact angle, for the side that faces you */
     const V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD))), eye=[Vi[2]*1600,Vi[5]*1600,Vi[8]*1600];
     if(GLB&&Math.abs(back)<97)GLB.draw(M,eye);
