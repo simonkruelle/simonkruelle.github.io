@@ -103,6 +103,7 @@ a{color:inherit}
 /* with a real graphics chip the rim around the screen and the pill are computed too; only the plain black seal stays */
 .device.hi .screen{box-shadow:0 0 0 1px #040506}
 .device.hi .pill{background:none;box-shadow:none}
+.device.hi .rear .mark{display:none}   /* there the mark is engraved by the mirror program */
 /* the glass: one more window lies on the screen and adds what the glass reflects (lights, room, covers), weak when you look straight at it, strong at a flat angle */
 .mirror.glass{left:0;top:0;width:100%;height:100%;z-index:6;border-radius:inherit}
 .screen.glg::after{background:none}
@@ -751,6 +752,8 @@ const world=$('#world'), dev=$('#dev'), shadow=$('#shadow');
    A second, small window lies on the glass of the screen and adds its reflection.
    Without a graphics chip the body is computed coarser and rim, pill and glass stay painted; without WebGL
    everything stays painted. ---------- */
+/* the mark's shapes, for the engraving: 18 rays (long and short in turn) and where the point of light sits */
+const MARK_RAYS=[[46.8,34.6,59.6,36.9],[45,39.5,51.5,43.2],[41.6,43.5,50,53.4],[37.1,46.1,39.7,53.1],[32,47,32,60],[26.9,46.1,24.3,53.1],[22.4,43.5,14,53.4],[19,39.5,12.5,43.2],[17.2,34.6,4.4,36.9],[17.2,29.4,9.8,28.1],[19,24.5,7.8,18],[22.4,20.5,17.5,14.8],[26.9,17.9,22.4,5.7],[32,17,32,9.5],[37.1,17.9,41.6,5.7],[41.6,20.5,46.5,14.8],[45,24.5,56.2,18],[46.8,29.4,54.2,28.1]], MARK_DOT=[41.3,22.7];
 function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the reflection on the screen) */
   const T=16.5, G=4.6, glass=kind==='glass', cv=document.createElement('canvas'); let gl=null;
   cv.className='mirror '+kind; cv.setAttribute('aria-hidden','true');
@@ -759,7 +762,7 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
   const FS=`precision highp float;
 varying vec2 v;
-uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT;
+uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
   vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
@@ -795,6 +798,15 @@ void main(){
   vec3 g=normalize(vec3(F(hL+E.xyy)-F(hL-E.xyy),F(hL+E.yxy)-F(hL-E.yxy),F(hL+E.yyx)-F(hL-E.yyx)));   /* which way the metal faces there */
   vec3 nL=normalize(g+abs(g.z)*vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.));        /* the flat parts are very slightly domed */
   float dim=1.;
+  float cut=0.;
+  if(uFine>.5&&uCut<1.5){                                                         /* years of use: fine scratches. Each one is a tiny groove that tips the mirror a little */
+    vec2 sp=(hL.xy+hL.z*vec2(1.1,.8))/vec2(440.,880.)+.5; const vec2 tx=vec2(1./1024.,1./2048.);
+    vec4 t0=texture2D(uS,sp), t1=texture2D(uS,sp+vec2(tx.x,0.)), t2=texture2D(uS,sp+vec2(0.,tx.y));
+    float wear=mix(.5,1.,smoothstep(-1.,-7.,hL.z));                               /* lighter on the front, full on sides and back */
+    nL=normalize(nL+vec3(vec2(t1.r-t0.r,t2.r-t0.r)*.18*wear,0.)); dim=1.-.05*t0.r*wear;
+    if(hL.z<-15.){                                                                /* the mark, cut into the back: sloping walls catch the light, the floor is matt */
+      cut=smoothstep(.3,.7,t0.g); nL=normalize(nL+vec3(vec2(t1.g-t0.g,t2.g-t0.g)*2.6,0.));}
+  }
   if(uCut<1.5&&hL.z>-.02){                                                        /* on the flat front: screen opening and pill */
     float e=scr(h);
     if(e<1.7){gl_FragColor=vec4(.012,.014,.018,1.);return;}                       /* under the screen, and the black seal around it */
@@ -819,6 +831,7 @@ void main(){
   if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f;   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
     gl_FragColor=vec4(c,clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.));return;}
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
+  col=mix(col,vec3(.83,.84,.86)+.1*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
   gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*vec3(.97,.98,1.)*dim,1.);}`;
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
   const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS), pr=gl.createProgram(); if(!vs||!fs)return null;
@@ -828,9 +841,32 @@ void main(){
   const U=n=>gl.getUniformLocation(pr,n), uM=U('uM'), uEye=U('uEye'), uBg=U('uBg'), uHalf=U('uHalf'), uC=U('uC'), uU=U('uU'), uO=U('uO'), uAx=U('uAx'), uAy=U('uAy'), uHc=U('uHc');
   const tex=gl.createTexture(), atlas=document.createElement('canvas'), ax=atlas.getContext('2d'); atlas.width=1024; atlas.height=512;
   gl.bindTexture(gl.TEXTURE_2D,tex); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(U('uT'),0); gl.uniform1f(U('uCut'),glass?2:0);
-  const up=()=>{try{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D)}catch(e){}};
+  const up=()=>{try{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D)}catch(e){}};
   let soft=false; try{const x=gl.getExtension('WEBGL_debug_renderer_info'); soft=/swiftshader|llvmpipe|software/i.test(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):'')}catch(e){}
   if(/[?&]mirror=full/.test(location.search))soft=false;   /* add ?mirror=full to the address to get the full version on a machine without a graphics chip */
+  if(!glass&&!soft){   /* The wear on the metal is drawn once, here, into a picture the mirror program reads (red channel): a haze of several
+                          thousand very fine, short, slightly curved scratches in all directions, as polished steel gets from years in a pocket,
+                          a few hundred longer ones and a handful that are deeper. Always the same ones (fixed seed).
+                          The green channel holds the mark, which the program engraves into the middle of the back. */
+    const sc=document.createElement('canvas'); sc.width=1024; sc.height=2048; const c=sc.getContext('2d'); let sd=20261228;
+    const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+    c.fillStyle='#000'; c.fillRect(0,0,1024,2048); c.lineCap='round'; c.strokeStyle=c.fillStyle='#f00';
+    const line=(x,y,len,ang,w,a,bend)=>{const dx=Math.cos(ang)*len, dy=Math.sin(ang)*len; c.globalAlpha=a; c.lineWidth=w; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+dx/2-dy*bend,y+dy/2+dx*bend,x+dx,y+dy); c.stroke()};
+    for(let i=0;i<7000;i++)line(rnd()*1024,rnd()*2048,8+rnd()*rnd()*85,rnd()*Math.PI,.4+rnd()*.35,.05+rnd()*rnd()*.2,(rnd()-.5)*.5);
+    for(let i=0;i<320;i++)line(rnd()*1024,rnd()*2048,50+rnd()*170,rnd()*Math.PI,.5+rnd()*.4,.1+rnd()*.2,(rnd()-.5)*.3);
+    for(let i=0;i<7;i++)line(rnd()*1024,rnd()*2048,110+rnd()*200,rnd()*Math.PI,.8+rnd()*.5,.32+rnd()*.2,(rnd()-.5)*.2);
+    for(let i=0;i<24;i++){c.globalAlpha=.15+rnd()*.3; c.beginPath(); c.arc(rnd()*1024,rnd()*2048,.5+rnd()*1,0,7); c.fill()}
+    /* the mark, mirrored (the back is seen from behind), 92 px wide, soft at its edge so the cut gets a sloping wall */
+    const lc=document.createElement('canvas'); lc.width=lc.height=256; const l=lc.getContext('2d'), K=3.345;
+    l.translate(128,128); l.scale(-K,K); l.translate(-32,-32); l.strokeStyle=l.fillStyle='#0f0'; l.lineCap='round'; l.shadowColor='#0f0'; l.shadowBlur=3;
+    l.lineWidth=2; l.beginPath(); MARK_RAYS.forEach(r=>{l.moveTo(r[0],r[1]);l.lineTo(r[2],r[3])}); l.stroke();
+    l.beginPath(); l.arc(32,32,10.5,0,7); l.fill();
+    l.shadowBlur=0; l.globalCompositeOperation='destination-out'; l.beginPath(); l.arc(MARK_DOT[0],MARK_DOT[1],6.1,0,7); l.fill();
+    l.globalCompositeOperation='source-over'; l.shadowBlur=3; l.beginPath(); l.arc(MARK_DOT[0],MARK_DOT[1],3.9,0,7); l.fill();
+    c.globalAlpha=1; c.globalCompositeOperation='lighter'; c.drawImage(lc,469.8-128,993.3-128);
+    try{gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sc);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(U('uS'),1); gl.activeTexture(gl.TEXTURE0)}catch(e){}
+  }
   let bg=[.16,.29,.81], lost=false, res=soft?.75:2;   /* twice as fine as the page, so edges come out smooth; without a graphics chip coarser */
   const scrn=dev.querySelector('.screen'), rear=dev.querySelector('.rear'), off=()=>{lost=true;cv.style.visibility='hidden'; if(glass)scrn.classList.remove('glg'); else{dev.classList.remove('glf','hi');rear.classList.remove('gl')}}; let hid=false, box='';
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();off()});
