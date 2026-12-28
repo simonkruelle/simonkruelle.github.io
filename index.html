@@ -12,7 +12,8 @@
 <meta property="og:image" content="https://simonkruelle.github.io/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#08090b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c9ccd1'/%3E%3Crect x='7' y='7' width='50' height='50' rx='9' fill='%2306070a'/%3E%3Ctext x='32' y='41' font-family='Arial,sans-serif' font-size='24' fill='%23eef0f3' text-anchor='middle'%3ESK%3C/text%3E%3C/svg%3E">
+<!-- the mark: a pupil with rays and one round point of light. An eye, or a sun with a small moon. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cstyle%3Eg,circle{color:%233d8be6}@media(prefers-color-scheme:dark){g,circle{color:%2363a8f5}}%3C/style%3E%3Cmask id='m'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='41.3' cy='22.7' r='6.1' fill='%23000'/%3E%3C/mask%3E%3Cg mask='url(%23m)'%3E%3Cpath d='M46.8 34.6L59.6 36.9M45 39.5L51.5 43.2M41.6 43.5L50 53.4M37.1 46.1L39.7 53.1M32 47L32 60M26.9 46.1L24.3 53.1M22.4 43.5L14 53.4M19 39.5L12.5 43.2M17.2 34.6L4.4 36.9M17.2 29.4L9.8 28.1M19 24.5L7.8 18M22.4 20.5L17.5 14.8M26.9 17.9L22.4 5.7M32 17L32 9.5M37.1 17.9L41.6 5.7M41.6 20.5L46.5 14.8M45 24.5L56.2 18M46.8 29.4L54.2 28.1' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='10.5' fill='currentColor'/%3E%3C/g%3E%3Ccircle cx='41.3' cy='22.7' r='3.9' fill='currentColor'/%3E%3C/svg%3E">
 <style>
 /* One room, one object. The player floats in a dark studio; the album covers drift around it; the view follows the pointer.
    Opening an album stops all motion so the text is sharp. No outside requests: system fonts only. */
@@ -85,7 +86,7 @@ a{color:inherit}
 .rear::before{content:"";position:absolute;inset:-6%;background:var(--refl,none);background-size:140% 125%;background-repeat:no-repeat;background-position:calc(50% + var(--bh,0%) * 1.5) calc(50% + var(--bv,0%) * .9);filter:blur(2.5px);opacity:.95}
 /* the studio light: a bright band that glides across as the player turns */
 .rear::after{content:"";position:absolute;inset:0;background:linear-gradient(104deg,transparent 34%,rgba(255,255,255,.5) 44%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.25) 53%,transparent 63%),linear-gradient(104deg,transparent 60%,rgba(255,255,255,.28) 70%,transparent 78%);background-size:300% 100%;background-repeat:no-repeat;background-position:calc(42% + var(--bh,0%) * 1.3) 0;mix-blend-mode:screen}
-.rear b,.rear span{position:relative;z-index:1;mix-blend-mode:multiply}
+.rear .mark,.rear span{position:relative;z-index:1;mix-blend-mode:multiply}
 .mirror{position:absolute;display:block;pointer-events:none}
 /* iPhone browsers (all of them use Safari's engine) do not sort 3D layers pixel by pixel. Status bar, covers and
    tabs are layers of their own and lay in the same plane as the player face, so while turning they slipped
@@ -108,7 +109,8 @@ a{color:inherit}
 .rear.gl{overflow:visible;background:none;box-shadow:none}
 .rear.gl::before,.rear.gl::after{display:none}
 .rear:not(.gl){inset:16px;border-radius:32px}
-.rear b{font:300 68px/1 var(--sans);letter-spacing:-.05em;color:rgba(40,44,52,.62)}
+/* the mark, engraved: dark, with a thin bright lower edge where the cut catches the light */
+.rear .mark{width:92px;height:92px;color:rgba(40,44,52,.66);filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
 .rear span{font:500 10px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:rgba(40,44,52,.62)}
 .shadow{height:34px;margin:0 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);filter:blur(9px)}
 .screen{position:relative;height:clamp(440px,calc(100svh - 196px),640px);border-radius:43px 43px 30px 30px;background:var(--glass);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 0 0 2px #040506,0 -1.2px 0 2.6px rgba(0,0,0,.55),0 1.2px 0 2.6px rgba(255,255,255,.85),0 0 0 3.2px rgba(255,255,255,.28);touch-action:auto;cursor:auto;font-size:14px;line-height:1.45}
@@ -121,6 +123,9 @@ a{color:inherit}
 .pill:active{filter:brightness(.85)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 24px 10px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim);position:relative;z-index:2}
 .bar b{font-weight:500;color:var(--ink)}
+/* the same mark as an eye: rays in blue, the light in the text colour */
+.bar .eye{width:19px;height:19px;vertical-align:-5.5px;margin-right:7px;color:var(--ink)}
+.bw .bar .eye{--eye:var(--ink)}
 .chip{padding:4px 10px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);color:var(--dim);transition:color .2s,box-shadow .2s}
 .chip[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 .tools{display:flex;align-items:center;gap:7px}
@@ -214,10 +219,10 @@ a{color:inherit}
 
   <main class="stage" aria-label="Project player">
     <div class="device" id="dev">
-      <div class="rear" aria-hidden="true"><b>SK</b><span>Library · 2026</span></div>
+      <div class="rear" aria-hidden="true"><svg class="mark" viewBox="0 0 64 64"><mask id="mkE"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g mask="url(#mkE)"><path d="M46.8 34.6L59.6 36.9M45 39.5L51.5 43.2M41.6 43.5L50 53.4M37.1 46.1L39.7 53.1M32 47L32 60M26.9 46.1L24.3 53.1M22.4 43.5L14 53.4M19 39.5L12.5 43.2M17.2 34.6L4.4 36.9M17.2 29.4L9.8 28.1M19 24.5L7.8 18M22.4 20.5L17.5 14.8M26.9 17.9L22.4 5.7M32 17L32 9.5M37.1 17.9L41.6 5.7M41.6 20.5L46.5 14.8M45 24.5L56.2 18M46.8 29.4L54.2 28.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="10.5" fill="currentColor"/></g><circle cx="41.3" cy="22.7" r="3.9" fill="currentColor"/></svg></div>
       <div class="screen">
         <header class="bar">
-          <span><b>Simon Krülle</b> · <span id="clock">Library</span></span>
+          <span><svg class="eye" viewBox="0 0 64 64" aria-hidden="true"><mask id="mkB"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g mask="url(#mkB)"><path d="M46.8 34.6L59.6 36.9M45 39.5L51.5 43.2M41.6 43.5L50 53.4M37.1 46.1L39.7 53.1M32 47L32 60M26.9 46.1L24.3 53.1M22.4 43.5L14 53.4M19 39.5L12.5 43.2M17.2 34.6L4.4 36.9M17.2 29.4L9.8 28.1M19 24.5L7.8 18M22.4 20.5L17.5 14.8M26.9 17.9L22.4 5.7M32 17L32 9.5M37.1 17.9L41.6 5.7M41.6 20.5L46.5 14.8M45 24.5L56.2 18M46.8 29.4L54.2 28.1" fill="none" style="stroke:var(--eye,#6ea6e0)" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="10.2" fill="none" style="stroke:var(--eye,#6ea6e0)" stroke-width="2"/></g><circle cx="41.3" cy="22.7" r="3.9" fill="currentColor"/></svg><b>Simon Krülle</b> · <span id="clock">Portfolio</span></span>
           <span class="tools"><button class="dotbtn" id="mus" data-m="hum" aria-label="Background music: hum. Tap to change"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.2V3.4l7-1.6v8.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.3" cy="12.3" rx="2.1" ry="1.7" fill="currentColor"/><ellipse cx="11.3" cy="10.5" rx="2.1" ry="1.7" fill="currentColor"/></svg></button><button class="chip" id="snd" aria-pressed="true">Sound on</button></span>
         </header>
         <section class="view" id="lib">
@@ -509,6 +514,7 @@ let bgC=null, bgT=[42,82,230], bgRaf=0, bgLast=0;
 function setBg(a){
   const [c,dk]=col(a); bgT=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)*.9):[100,100,115];
   document.documentElement.style.setProperty('--fg',dk?'#14151a':'#fff');
+  document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there */
   if(!bgC){bgC=bgT.slice();bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
 }
 function bgPut(){const c=`rgb(${bgC.map(Math.round).join(',')})`; document.documentElement.style.setProperty('--bg',c); $('#backdrop').style.backgroundColor=c; if(typeof MIR!=='undefined')MIR.forEach(m=>m.bg(bgC))}
