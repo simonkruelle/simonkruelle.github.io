@@ -101,9 +101,11 @@ a{color:inherit}
 .rear b{font:300 68px/1 var(--sans);letter-spacing:-.05em;color:rgba(40,44,52,.62)}
 .rear span{font:500 10px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:rgba(40,44,52,.62)}
 .shadow{height:34px;margin:0 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);filter:blur(9px)}
-.screen{position:relative;height:clamp(440px,calc(100svh - 228px),640px);border-radius:43px 43px 30px 30px;background:var(--glass);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 0 0 1.5px #0c0d0f,0 0 0 2.2px rgba(255,255,255,.4);touch-action:auto;cursor:auto;font-size:14px;line-height:1.45}
-/* curved glass: a soft sheen from the upper left, a fine bright rim, darker towards the edges */
-.screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 36%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1.5px 1px rgba(255,255,255,.16),inset 0 0 22px rgba(0,0,0,.55);z-index:5}
+.screen{position:relative;height:clamp(440px,calc(100svh - 196px),640px);border-radius:43px 43px 30px 30px;background:var(--glass);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 0 0 2px #040506,0 -1.2px 0 2.6px rgba(0,0,0,.55),0 1.2px 0 2.6px rgba(255,255,255,.85),0 0 0 3.2px rgba(255,255,255,.28);touch-action:auto;cursor:auto;font-size:14px;line-height:1.45}
+/* The screen is set into the metal: a black display border, then a milled edge that is dark at the top (it lies in
+   shadow) and bright at the bottom (it catches the light), which makes the glass look sunk in. On the glass itself
+   two soft reflections of the studio lights slide a little as the player turns. No dark band along the top. */
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:5;background:linear-gradient(112deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 16%,rgba(255,255,255,0) 29%,rgba(255,255,255,0) 58%,rgba(255,255,255,.04) 66%,rgba(255,255,255,.015) 74%,rgba(255,255,255,0) 82%);background-size:170% 100%;background-position:calc(40% + var(--sh,0%) * 2.2) 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -1px 0 rgba(255,255,255,.1)}
 .chin{height:50px;display:grid;place-items:center}
 .pill{width:72px;height:10px;border-radius:10px;background:linear-gradient(color-mix(in srgb,var(--bg) 45%,#5d6168),color-mix(in srgb,var(--bg) 20%,#f3f4f6));box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.75);transition:transform .15s}
 .pill:active{filter:brightness(.85)}
@@ -143,7 +145,7 @@ a{color:inherit}
 .step button:disabled{opacity:.3;cursor:default}
 .page{height:100%;overflow-y:auto;padding:0 20px 24px;user-select:text;-webkit-user-select:text;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
 .page::-webkit-scrollbar{width:4px}.page::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px}
-#album .page{background:linear-gradient(180deg,hsl(var(--h) 36% 17%) 0,hsl(var(--h) 30% 9%) 190px,rgba(6,7,10,0) 330px);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 46%,#06070a) 0,color-mix(in srgb,var(--c) 20%,#06070a) 190px,rgba(6,7,10,0) 340px);margin-top:-44px;padding-top:44px;height:calc(100% + 44px);animation:fade .35s ease-out}
+#album .page{background:linear-gradient(180deg,hsl(var(--h) 36% 17%) 0,hsl(var(--h) 30% 9%) 190px,rgba(6,7,10,0) 330px);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 46%,#06070a) 0,color-mix(in srgb,var(--c) 20%,#06070a) 190px,rgba(6,7,10,0) 340px);margin-top:-64px;padding-top:64px;height:calc(100% + 64px);animation:fade .35s ease-out}   /* reaches up behind the status bar to the very top edge of the screen */
 @keyframes fade{from{opacity:0}}
 .backbtn{font:500 12px var(--sans);color:var(--ink);opacity:.8;padding:8px 0}
 .hero{display:grid;justify-items:center;text-align:center;margin:4px 0 18px}
@@ -821,7 +823,7 @@ let wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, r
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
-  const nat=Math.max(440,Math.min(640,innerHeight-228))+115, fit=Math.min(1,(innerHeight-110)/nat);
+  const nat=Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-110)/nat);
   zmax=Math.max(fit,Math.min(1.35,(innerHeight-20)/nat)); zmin=.75*fit;
   zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
 }
