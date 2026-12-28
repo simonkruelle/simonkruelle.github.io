@@ -540,10 +540,11 @@ function tune(){
   if(pad.pn)pad.pn.pan.setTargetAtTime(Math.max(-1,Math.min(1,ax*.45)),t,.4);
 }
 function soundLabel(){const b=$('#snd'); b.textContent=snd?'Sound on':'Sound off'; b.setAttribute('aria-pressed',String(snd))}
-/* the first click, tap or key press starts the sound */
-['pointerdown','keydown'].forEach(ev=>addEventListener(ev,e=>{
+/* The first click, tap or key press starts the sound. On a touch screen browsers accept only the moment the
+   finger lifts as permission, so the same handler also listens for that. */
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,e=>{
   if(!snd)return; const first=!ac; audio(); if(!ac){soundLabel();return}
-  if(ac.state!=='running')ac.resume();
+  if(ac.state!=='running'&&!document.hidden)ac.resume();
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
 },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden||!snd)?ac.suspend():ac.resume()});
