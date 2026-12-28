@@ -43,15 +43,13 @@ a{color:inherit}
 .wall{width:3400px;height:2000px;margin:-1000px 0 0 -1700px;transform:translateZ(-900px);background:radial-gradient(30% 40% at 50% 43%,rgba(255,255,255,.26),transparent 74%)}
 .ground{width:3400px;height:1700px;margin-left:-1700px;transform-origin:50% 0;transform:translate3d(0,440px,-900px) rotateX(90deg);background:radial-gradient(24% 34% at 50% 54%,rgba(255,255,255,.16),transparent)}
 .fs{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,var(--o)),transparent)}
-#sats,#dust{transform-style:preserve-3d;width:0;height:0}
+#sats{transform-style:preserve-3d;width:0;height:0}
 .sat{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);transform:translate3d(var(--x),var(--y),var(--z)) rotateY(var(--r));pointer-events:auto;transition:opacity .3s}
 .sat .cover{width:100%;height:100%;animation:float var(--d) ease-in-out var(--dl) infinite alternate;transition:filter .25s}
 .sat:hover{opacity:1!important}
 .sat:hover .cover{filter:brightness(1.25)}
 @keyframes float{from{transform:translateY(-13px) rotateZ(-2deg) rotateX(3deg)}to{transform:translateY(15px) rotateZ(2.5deg) rotateX(-3deg)}}
-.speck{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--fg);opacity:.0;transform:translate3d(var(--x),var(--y),var(--z));animation:drift var(--d) linear var(--dl) infinite}
-@keyframes drift{0%{opacity:0;margin-top:40px}20%,80%{opacity:.35}100%{opacity:0;margin-top:-90px}}
-.scene.reading .sat .cover,.scene.reading .speck{animation-play-state:paused}
+.scene.reading .sat .cover{animation-play-state:paused}
 .veil{position:absolute;inset:0;z-index:1;background:rgba(6,7,9,.6);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .5s ease}
 .scene.reading .veil{opacity:1;pointer-events:auto;cursor:zoom-out}
 
@@ -165,7 +163,6 @@ a{color:inherit}
     <div class="wall"></div>
     <div class="ground" id="ground"></div>
     <div id="sats"></div>
-    <div id="dust" aria-hidden="true"></div>
   </div>
   <div class="veil" id="veil"></div>
 
@@ -690,13 +687,8 @@ function sats(){
     $('#ground').append(f);
   });
 }
-function dust(){
-  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, box=$('#dust');
-  for(let i=0;i<18;i++){const e=document.createElement('span');e.className='speck';
-    e.style.cssText=`--x:${((rnd()-.5)*1700).toFixed(0)}px;--y:${((rnd()-.5)*760).toFixed(0)}px;--z:${(-rnd()*800+150).toFixed(0)}px;--d:${(9+rnd()*10).toFixed(1)}s;--dl:${(-rnd()*18).toFixed(1)}s`;box.append(e)}
-}
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
-build(); sats(); dust(); limits(true); wake();
+build(); sats(); limits(true); wake();
 </script>
 </body>
 </html>
