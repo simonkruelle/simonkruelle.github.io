@@ -360,14 +360,34 @@ const ART={
    s+=`<g transform="translate(${P(x)} ${P(y)}) scale(${k})"><ellipse rx="14" ry="5" fill="#fff"/><path d="M-10,0 C-8,-16 -4,-22 -4,-30 L4,-30 C4,-22 8,-16 10,0 Z" fill="#fff"/><circle cy="-38" r="9" fill="#fff"/></g>`+box(x,y,k,i?.95:.6);
    if(i)s+=pa(`M${P(x-22)},${P(y-72)} h34 v10 h-34 Z`,0,WH,0)});
   return s},
- 'CR-V Camper':()=>{ // a boxy camper car under mountains at night
-  let s=ln([[18,176],[78,98],[112,140],[166,72],[232,152],[284,124]],.35,2.5)+dot(232,58,13,.9);
-  [[60,52],[108,36],[150,54],[274,86]].forEach(p=>s+=dot(p[0],p[1],1.8,.7));
-  s+=ln([[20,227],[280,227]],.5,2.5)
-   +pa('M66,208 L66,180 Q66,171 76,169 L104,164 L124,138 Q128,132 136,132 L212,132 Q222,132 224,142 L228,168 Q236,171 236,182 L236,208 Z',.95,'rgba(10,12,10,.8)')
-   +pa('M132,140 L166,140 L166,164 L114,164 Z',.9,'rgba(255,255,255,.2)',2.2)+pa('M174,140 L214,140 L218,164 L174,164 Z',.9,'rgba(255,255,255,.2)',2.2)
-   +pa('M140,118 h64 v9 h-64 Z',0,WH,0)+ln([[148,127],[148,132]],.9,2)+ln([[196,127],[196,132]],.9,2)+ci(247,181,12,.95,'rgba(10,12,10,.8)');
-  [102,200].forEach(x=>s+=ci(x,208,17,.95,'rgba(10,12,10,.95)')+dot(x,208,5.5));return s},
+ 'CR-V Camper':()=>{ // the 2002 CR-V from the side: roof rack, mountain bike on top, spare wheel on the tailgate
+  const DK='rgba(10,12,10,.86)';
+  let s=ln([[14,150],[58,92],[84,122],[128,58],[176,118],[214,84],[286,150]],.3,2.5)+dot(244,50,12,.9);
+  [[40,44],[92,30],[170,42],[206,26],[280,92]].forEach(p=>s+=dot(p[0],p[1],1.7,.7));
+  s+=ln([[14,245],[286,245]],.5,2.5);
+  let c='';
+  // spare wheel on the tailgate: seen from the side it is a narrow oval
+  c+=`<ellipse cx="243.5" cy="197" rx="6" ry="16.5" fill="${DK}" stroke="#fff" stroke-opacity=".95" stroke-width="2.6"/>`;
+  // body: short nose, upright screen, long roof, near-vertical tailgate
+  c+=pa('M44,224 L41,222 Q37,220 37,214 L38,201 Q39,193 47,191 Q72,187 93,183 L117,161 Q120,158 126,158 L219,157 Q227,157 228,163 L234,197 L238,203 L238,219 Q238,224 232,224 L218.6,224 A20,20 0 1 0 179.4,224 L98.6,224 A20,20 0 1 0 59.4,224 Z',.95,DK,2.8);
+  // windows, pillars, tall tail light
+  c+=pa('M101,184 L120,165 L145,165 L145,184 Z',.9,'rgba(255,255,255,.2)',2)+pa('M150,165 L186,165 L186,184 L150,184 Z',.9,'rgba(255,255,255,.2)',2)+pa('M191,165 L215,165 L222,184 L191,184 Z',.9,'rgba(255,255,255,.2)',2)
+   +pa('M224,165 L228.5,165 L232,190 L227.5,190 Z',0,WH,0);
+  // door seams, handles, cladding line, headlight, mirror
+  c+=ln([[147.5,186],[147.5,222]],.35,1.6)+ln([[188.5,186],[188.5,222]],.35,1.6)+ln([[136,192],[143,192]],.7,2)+ln([[177,192],[184,192]],.7,2)
+   +ln([[100,211],[178,211]],.4,1.8)+pa('M40,199 L50,196 L50,203 L40,205 Z',0,WH,0)+pa('M100,182 l-7,-1 l0,-6 l7,1 Z',.95,DK,2);
+  // wheels: black rims
+  [79,199].forEach(x=>c+=ci(x,220,16,.95,'rgba(8,9,8,.96)',2.8)+ci(x,220,7.5,.5,'none',1.6)+dot(x,220,2.4));
+  // roof rails, two cross bars and the tray
+  c+=ln([[124,156],[222,156]],.6,2)+ln([[138,156],[138,150]],.95,2.6)+ln([[206,156],[206,150]],.95,2.6)+pa('M128,145.5 h88 v4.5 h-88 Z',0,WH,0);
+  // mountain bike on the tray, front wheel forward
+  const by=131, r=14, fx=147, rx=195, bb=[173,by+3], seat=[180,110], head=[155,111], crown=[152.5,119];
+  c+=ci(fx,by,r,.95,'none',3)+ci(rx,by,r,.95,'none',3)+dot(fx,by,1.8)+dot(rx,by,1.8)
+   +ln([bb,[rx,by],[179,117],bb,crown,head,[179,116]],.95,2.3)      // rear triangle and main triangle
+   +ln([crown,[fx,by]],.95,2.6)                                     // fork
+   +ln([[179,118],seat],.95,2.3)+ln([[175,109],[186,109]],.95,3)     // seat post and saddle
+   +ln([head,[152,105],[146,104]],.95,2.4)+ci(bb[0],bb[1],4,.95,'none',1.8)+ln([bb,[178,by+9]],.95,2);
+  return s+`<g transform="translate(-17,-22) scale(1.13)">${c}</g>`},
  'Photography':()=>{ // an aperture inside viewfinder frame lines
   const cx=150,cy=150,R=92,r=40,v=[...Array(6)].map((_,i)=>[cx+r*Math.cos((i*60-90)*RAD),cy+r*Math.sin((i*60-90)*RAD)]);
   let s=ci(cx,cy,R)+poly(v,.95,'rgba(255,255,255,.14)',3);
