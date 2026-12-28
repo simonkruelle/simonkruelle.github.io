@@ -962,7 +962,7 @@ void main(){
   }
   float rim=0.;
   if(uCut>1.5){                                                                   /* the glass is not a flat pane: over its last 18 px it curves down to the metal, like a phone's */
-    vec2 go=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx)));     /* which way the nearest edge lies */
+    vec2 go=vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx)); go/=max(length(go),1e-4);   /* which way the nearest edge lies (exactly in the middle both sides are equally near: no direction, and none is needed there) */
     rim=clamp(1.+scr(h)/18.,0.,1.); rim*=rim;
     nL=normalize(nL+vec3(go*1.25*rim,0.));}                                        /* so reflections bend round the edge and the rim catches the light */
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
