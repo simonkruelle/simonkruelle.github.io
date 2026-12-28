@@ -152,7 +152,7 @@ a{color:inherit}
 .dotbtn[hidden]{display:none}
 #snd[data-on="1"] .off,#snd[data-on="0"] .on{display:none}
 .view{min-height:0}
-#lib{display:grid;grid-template-rows:auto minmax(196px,286px) auto 1fr;align-content:start;height:100%}
+#lib{display:grid;grid-template-rows:auto minmax(196px,1fr) auto auto;height:100%}   /* the covers get all the spare height; title, line and button sit at the bottom, near the thumb */
 .shelf{margin:8px 20px 0;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .flow{position:relative;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;perspective:760px;scrollbar-width:none;cursor:grab}
 .flow.grab{cursor:grabbing}
@@ -171,7 +171,7 @@ a{color:inherit}
 .open:active{opacity:.8}
 .step{display:flex;align-items:center;justify-content:center;gap:18px;align-self:end;padding:6px 0 14px;font:400 11px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums}
 .step{min-height:0}
-@media (max-height:770px){.step{display:none}}
+@media (max-height:770px){.step{display:none}.now{padding-bottom:18px}}
 .step button{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);font-size:16px;color:var(--ink);transition:background .2s,transform .15s}
 .step button:hover{background:rgba(255,255,255,.08)}
 .step button:active{background:rgba(255,255,255,.16)}
@@ -222,6 +222,8 @@ a{color:inherit}
 .zoom{position:absolute;inset:0;z-index:3;display:grid;place-items:center;width:100%;background:rgba(6,7,10,.94);cursor:zoom-out;animation:fade .2s}
 .zoom[hidden]{display:none}
 .zoom img{width:min(82%,310px);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.7);animation:arrive .35s var(--spring) both}
+/* Phones: a longer player that takes more of the height (same numbers as in limits()) */
+@media (max-width:720px){.scene{padding:40px 12px 30px}.stage{width:min(89vw,400px)}.screen{height:clamp(440px,calc(100svh - 174px),700px)}}
 </style>
 </head>
 <body>
@@ -967,7 +969,8 @@ let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0,
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
-  const nat=Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-110)/nat);
+  const ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
+  const nat=ph?Math.max(440,Math.min(700,innerHeight-174))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?70:110))/nat);
   zmax=Math.max(fit,Math.min(1.35,(innerHeight-20)/nat)); zmin=.75*fit;
   zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
 }
