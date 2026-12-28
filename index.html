@@ -210,6 +210,8 @@ a{color:inherit}
 .tr-list li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .tr-list .n{font:400 11px var(--mono);color:var(--dim);color:color-mix(in srgb,var(--c) 62%,#fff);font-variant-numeric:tabular-nums;padding-top:2px}
 .tr-list p{margin:4px 0 0;font-size:13px;color:var(--soft)}
+/* a track can show a picture or a short silent clip: full width under its lines, upright like a phone photo */
+.tr-list .shot{grid-column:1/-1;display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-top:10px;background:rgba(255,255,255,.06)}
 .more{display:inline-block;margin:16px 16px 0 0;color:var(--accent);text-underline-offset:3px}
 .go{display:block;margin:0 0 18px;padding:11px 14px;border-radius:12px;background:var(--c,var(--ink));color:var(--k,var(--glass));text-align:center;font:600 13px var(--sans);text-decoration:none;transition:opacity .2s}
 .go:hover{opacity:.86}
@@ -620,8 +622,11 @@ function meta(){
 function go(i){tgt=i=Math.max(0,Math.min(DATA.length-1,i));flow.scrollTo({left:i*W,behavior:'smooth'})}
 function openAlbum(i,from){
   const a=DATA[i]; if(!a)return;
-  const rows=a.tr.map((x,j)=>{const [tt,ly]=Array.isArray(x)?x:[x,[]];
-    return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${ly.map(l=>`<p>${esc(l)}</p>`).join('')}</span></li>`}).join('');
+  /* a track is a title, or [title, lines], or [title, lines, media]: media is a picture ('albums/x/kitchen.jpg') or a silent clip ({v:'...mp4',p:'its first picture'}) */
+  const shot=(m,tt)=>!m?'':typeof m==='string'?`<img class="shot" src="${esc(m)}" alt="${esc(tt)}" loading="lazy" draggable="false">`
+    :`<video class="shot" src="${esc(m.v)}" poster="${esc(m.p||'')}" aria-label="${esc(tt)}" muted loop playsinline preload="none"></video>`;
+  const rows=a.tr.map((x,j)=>{const [tt,ly,m]=Array.isArray(x)?x:[x,[]];
+    return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${(ly||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</span>${shot(m,tt)}</li>`}).join('');
   const insta=LINKS.find(l=>l[0]==='Instagram'), L=(a.l||[]).concat(a.t==='Photography'&&insta?[['Open Instagram',insta[1]]]:[]);
   const link=(x,c)=>`<a class="${c}" href="${esc(x[1])}" target="_blank" rel="me noopener">${esc(x[0])}</a>`;
   $('#album').innerHTML=`<div class="page" style="${tint(a)}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Portfolio'}</button>
@@ -629,6 +634,9 @@ function openAlbum(i,from){
     ${L.length?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
     ${L.slice(1).map(x=>link(x,'more')).join('')}</div>`;
   $('#back').onclick=()=>show(from==='about'?'about':'lib');
+  /* a clip plays only while it is on screen, and a tap stops or starts it */
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target; if(e.isIntersecting&&!v.dataset.off){const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else v.pause()}),{root:$('#album .page'),threshold:.6});
+    $('#album').querySelectorAll('video.shot').forEach(v=>{io.observe(v); v.onclick=()=>{if(v.paused){delete v.dataset.off; const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else{v.dataset.off=1; v.pause()}}})}
   show('album'); setBg(a); sfx.open(i);
 }
 /* ---------- Sound: everything is made in the browser, there are no audio files.
@@ -1037,9 +1045,9 @@ void main(){
     /* the covers as one picture: colour first, the drawing as soon as the browser has rasterised it */
     atlas(){
       DATA.slice(0,8).forEach((a,i)=>{ax.fillStyle=col(a)[0];ax.fillRect((i%4)*256,(i>>2)*256,256,256)}); up();
-      DATA.slice(0,8).forEach((a,i)=>{ if(!ART[a.t])return; const im=new Image();
+      DATA.slice(0,8).forEach((a,i)=>{ if(!a.img&&!ART[a.t])return; const im=new Image();
         im.onload=()=>{try{ax.drawImage(im,(i%4)*256,(i>>2)*256,256,256);up()}catch(e){}};
-        im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 300 300"><rect width="300" height="300" fill="${col(a)[0]}"/>${inked(a,ART[a.t]())}</svg>`)});
+        im.src=a.img||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 300 300"><rect width="300" height="300" fill="${col(a)[0]}"/>${inked(a,ART[a.t]())}</svg>`)});
     },
     quads(q){const c=new Float32Array(24), u=new Float32Array(32);
       q.slice(0,8).forEach(([x,y,z,r,s],i)=>{c.set([x,y,z],i*3);u.set([Math.cos(r*RAD),0,-Math.sin(r*RAD),s],i*4)});
