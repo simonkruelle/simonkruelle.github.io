@@ -187,6 +187,15 @@ a{color:inherit}
 .hero h3{margin:16px 0 0;font:600 21px/1.15 var(--sans);letter-spacing:-.015em}
 .hero p{margin:4px 0 0;color:var(--soft);opacity:.75;font-size:12.5px;text-wrap:balance}
 .notes{margin:0 0 14px;color:var(--soft)}
+/* legal pages inside the player */
+#album .page.legal{margin-top:0;padding-top:0;height:100%;background:none}   /* text pages stay below the status bar when scrolled */
+.legal h3{margin:6px 0 0;font:600 21px/1.15 var(--sans);letter-spacing:-.015em}
+.legal .lg-sub{margin:4px 0 0;color:var(--dim);font-size:12.5px}
+.legal section{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.legal .lg-lang{margin:0 0 2px;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.legal h4{margin:14px 0 3px;font:600 13px var(--sans);color:var(--ink)}
+.legal section p{margin:0;color:var(--soft);font-size:13px;line-height:1.5}
+.legal .lg-date{margin-top:14px!important;color:var(--dim)!important;font-size:12px!important}
 .tr-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .tr-list li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .tr-list .n{font:400 11px var(--mono);color:var(--dim);color:color-mix(in srgb,var(--c) 62%,#fff);font-variant-numeric:tabular-nums;padding-top:2px}
@@ -294,9 +303,42 @@ a{color:inherit}
   <p class="hud tl"><b>Simon Krülle</b><span class="sep"> · </span>Robotics and machine learning · Munich</p>
   <nav class="hud tr" id="links" aria-label="Elsewhere"></nav>
   <p class="hud bl" id="hint">Move the mouse · scroll to step closer · drag the chrome edge to turn it</p>
-  <p class="hud br"><a href="impressum.html" hreflang="de">Imprint</a><a href="datenschutz.html" hreflang="de">Privacy</a></p>
+  <p class="hud br"><a href="#imprint" data-legal="imprint">Imprint</a><a href="#privacy" data-legal="privacy">Privacy</a></p>
 </div>
 
+<!-- Legal pages. They open inside the player, English first, German below. The address #imprint or #privacy opens them directly. -->
+<template id="tp-imprint">
+  <h3>Imprint</h3><p class="lg-sub">Legal notice · Impressum</p>
+  <section lang="en"><p class="lg-lang">English</p>
+    <h4>Information according to § 5 DDG</h4><p>Simon Krülle<br>Taubenstraße 7<br>72138 Kirchentellinsfurt<br>Germany</p>
+    <h4>Contact</h4><p>Email: simon.kruelle&#43;web&#64;gmail&#46;com</p>
+    <h4>Responsible for the content</h4><p>Simon Krülle, address as above</p>
+  </section>
+  <section lang="de"><p class="lg-lang">Deutsch</p>
+    <h4>Angaben gemäß § 5 DDG</h4><p>Simon Krülle<br>Taubenstraße 7<br>72138 Kirchentellinsfurt</p>
+    <h4>Kontakt</h4><p>E-Mail: simon.kruelle&#43;web&#64;gmail&#46;com</p>
+    <h4>Verantwortlich für den Inhalt</h4><p>Simon Krülle, Anschrift wie oben</p>
+  </section>
+</template>
+<template id="tp-privacy">
+  <h3>Privacy</h3><p class="lg-sub">Privacy policy · Datenschutzerklärung</p>
+  <section lang="en"><p class="lg-lang">English</p>
+    <h4>Controller</h4><p>Simon Krülle<br>Taubenstraße 7<br>72138 Kirchentellinsfurt<br>Germany<br>Email: simon.kruelle&#43;web&#64;gmail&#46;com</p>
+    <h4>Hosting</h4><p>This website is hosted on GitHub Pages, a service of GitHub, Inc., USA. When you open the page, GitHub processes technically necessary data, in particular your IP address, to deliver the page and to keep the service secure. Data may be transferred to the USA in the process. The legal basis is Art. 6(1)(f) GDPR. Details are in GitHub's privacy statement.</p>
+    <h4>Cookies, tracking and external content</h4><p>This website sets no cookies, uses no analytics or tracking services and loads no fonts, scripts or other content from third parties.</p>
+    <h4>Settings on your device</h4><p>Your choices for sound, music and tilt control are saved in your browser's local storage, on your device only. If you switch on tilt control, the page reads your phone's motion sensor to turn the view. The readings stay in the page; they are not stored and not sent anywhere.</p>
+    <h4>Your rights</h4><p>You have the right to access, rectification, erasure, restriction of processing, data portability and to object. You can also lodge a complaint with a data protection supervisory authority.</p>
+    <p class="lg-date">As of 28 December 2026. This is a translation of the German text below.</p>
+  </section>
+  <section lang="de"><p class="lg-lang">Deutsch</p>
+    <h4>Verantwortlicher</h4><p>Simon Krülle<br>Taubenstraße 7<br>72138 Kirchentellinsfurt<br>E-Mail: simon.kruelle&#43;web&#64;gmail&#46;com</p>
+    <h4>Hosting</h4><p>Diese Website wird bei GitHub Pages gehostet, einem Dienst der GitHub, Inc., USA. Beim Aufruf der Seite verarbeitet GitHub technisch notwendige Daten, insbesondere die IP-Adresse, um die Seite auszuliefern und den Dienst abzusichern. Dabei können Daten in die USA übermittelt werden. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Näheres steht in der Datenschutzerklärung von GitHub.</p>
+    <h4>Cookies, Tracking und externe Inhalte</h4><p>Diese Website setzt keine Cookies, nutzt keine Analyse- oder Tracking-Dienste und lädt keine Schriftarten, Skripte oder anderen Inhalte von Dritten.</p>
+    <h4>Einstellungen auf Ihrem Gerät</h4><p>Ihre Auswahl für Ton, Musik und Neigungssteuerung wird im lokalen Speicher Ihres Browsers abgelegt, nur auf Ihrem Gerät. Wenn Sie die Neigungssteuerung einschalten, liest die Seite den Bewegungssensor Ihres Telefons, um die Ansicht zu drehen. Die Messwerte bleiben in der Seite; sie werden nicht gespeichert und nirgendwohin gesendet.</p>
+    <h4>Ihre Rechte</h4><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+    <p class="lg-date">Stand: 28. Dezember 2026</p>
+  </section>
+</template>
 <section class="sr">
   <h1>Simon Krülle</h1>
   <p>The name is also written Simon Kruelle or Simon Krulle.</p>
@@ -730,6 +772,16 @@ function openPrivate(){
 }
 $('#veil').onclick=()=>show('lib');
 document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+/* Imprint and Privacy open inside the player like an album. #imprint and #privacy in the address open them directly. */
+function openLegal(k){
+  const tp=$('#tp-'+k); if(!tp)return;
+  const was=['lib','album','about'].find(x=>!$('#'+x).hidden), from=was==='about'?'about':'lib';
+  $('#album').innerHTML='<div class="page legal"><button class="backbtn" id="back">‹ Back</button>'+tp.innerHTML+'</div>';
+  $('#back').onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){} show(from)};
+  show('album'); try{history.replaceState(null,'','#'+k)}catch(e){}
+}
+document.querySelectorAll('[data-legal]').forEach(a=>a.onclick=e=>{e.preventDefault(); openLegal(a.dataset.legal)});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k)});
 $('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus();sfx.pop(1)};
 $('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus();sfx.pop(0)};
 document.addEventListener('keydown',e=>{
@@ -1088,6 +1140,7 @@ function sats(){
 }
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
 build(); sats(); limits(true); MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
+{const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k)}
 </script>
 </body>
 </html>
