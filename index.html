@@ -899,7 +899,7 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   const FS=`precision highp float;
 varying vec2 v;
 uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
-const float T=16.5,RF=4.,G=4.6,S=26.;
+const float T=16.5,RF=4.,G=4.6,S=26.,LI=7.,LD=4.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
   vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
 vec3 env(vec3 d){float e=-d.y;                                   /* e: how far the ray points up */
@@ -914,9 +914,13 @@ vec3 env(vec3 d){float e=-d.y;                                   /* e: how far t
    is whole, a line of sight from the front can also land on the round side or on the start of the back, and the
    other way round: the edges are computed like everything else. */
 float sd(vec2 q){vec2 a=abs(q)-(uHalf-48.); return length(max(a,0.))+min(max(a.x,a.y),0.)-48.;}
+/* The lower edge is rounder than the others (below the screen there is room for it): the face starts to curve away
+   LI px before the outline and the rounding goes LD px deeper. low says how much a point belongs to that edge:
+   1 along the bottom, fading to 0 round the two lower corners, so the round edge runs out smoothly into the sides. */
+float low(vec2 q){vec2 a=abs(q)-(uHalf-48.); float w=q.y<=0.?0.:(a.x>0.&&a.y>0.?a.y/length(a):step(a.x,a.y)); return w*w*(3.-2.*w);}
 float F(vec3 p){float e=sd(p.xy); if(e>G)return 2.+e-G;
-  float k=clamp(e/G,0.,1.), u=clamp((G-e)/(G+S),0.,1.);
-  return max(p.z+RF*(1.-sqrt(1.-k*k)),-RF-(T-RF)*sqrt(1.-(1.-u)*(1.-u))-p.z);}
+  float w=low(p.xy), I=LI*w, D=RF+LD*w, k=clamp((e+I)/(G+I),0.,1.), u=clamp((G-e)/(G+S),0.,1.);
+  return max(p.z+D*(1.-sqrt(1.-k*k)),-D-(T-D)*sqrt(1.-(1.-u)*(1.-u))-p.z);}
 float scr(vec2 q){q-=vec2(0.,-22.5); float r=q.y>0.?30.:43.; vec2 a=abs(q)-(vec2(uHalf.x-5.,uHalf.y-27.5)-r); return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}   /* the screen opening: how far outside its edge a point is */
 void main(){
   vec2 px=vec2(v.x,-v.y)*uHc;
