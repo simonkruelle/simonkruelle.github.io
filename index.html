@@ -37,7 +37,11 @@ a{color:inherit}
 /* A photo studio: one seamless backdrop in the colour of the album in front. There is no edge between wall and
    floor, only light: darker at the top, a soft bright sweep where the paper curves forward, a spot behind the player.
    The floor is real 3D: the floating covers drop soft shadows on it, and it shifts with the view. */
-.scene{position:relative;height:100svh;overflow:hidden;display:grid;place-items:center;padding:52px 16px 58px;perspective:1500px;perspective-origin:50% 46%;background:radial-gradient(125% 95% at 50% 38%,transparent 52%,rgba(0,0,0,.34) 100%),linear-gradient(180deg,rgba(0,0,0,.2) 0,rgba(0,0,0,0) 36%,rgba(255,255,255,.07) 62%,rgba(255,255,255,.15) 73%,rgba(255,255,255,.05) 84%,rgba(0,0,0,.14) 100%)}
+.scene{position:relative;height:100svh;overflow:hidden;display:grid;place-items:center;padding:52px 16px 58px;perspective:1500px;perspective-origin:50% 46%}
+/* The backdrop colour sits on its own layer. The phone browser paints the page itself a little late, but
+   updates layers at once, so backdrop and mirrors now really change in the same instant. */
+.backdrop{position:absolute;inset:0;background-color:var(--bg);transform:translate3d(0,0,0);pointer-events:none}
+.backdrop::after{content:"";position:absolute;inset:0;background:radial-gradient(125% 95% at 50% 38%,transparent 52%,rgba(0,0,0,.34) 100%),linear-gradient(180deg,rgba(0,0,0,.2) 0,rgba(0,0,0,0) 36%,rgba(255,255,255,.07) 62%,rgba(255,255,255,.15) 73%,rgba(255,255,255,.05) 84%,rgba(0,0,0,.14) 100%)}
 .world{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;will-change:transform}
 .world>*{position:absolute;left:50%;top:50%}
 .wall{width:3400px;height:2000px;margin:-1000px 0 0 -1700px;transform:translateZ(-900px);background:radial-gradient(30% 40% at 50% 43%,rgba(255,255,255,.26),transparent 74%)}
@@ -179,6 +183,7 @@ a{color:inherit}
 </head>
 <body>
 <div class="scene" id="scene">
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
 
   <div class="world" id="world">
     <div class="wall"></div>
@@ -486,7 +491,7 @@ function setBg(a){
   document.documentElement.style.setProperty('--fg',dk?'#14151a':'#fff');
   if(!bgC){bgC=bgT.slice();bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
 }
-function bgPut(){document.documentElement.style.setProperty('--bg',`rgb(${bgC.map(Math.round).join(',')})`); if(typeof MIR!=='undefined')MIR.forEach(m=>m.bg(bgC))}
+function bgPut(){const c=`rgb(${bgC.map(Math.round).join(',')})`; document.documentElement.style.setProperty('--bg',c); $('#backdrop').style.backgroundColor=c; if(typeof MIR!=='undefined')MIR.forEach(m=>m.bg(bgC))}
 function bgStep(now){
   const k=1-Math.exp(-Math.min(.1,(now-bgLast)/1000)*8); bgLast=now;   /* about half a second for a full change */
   bgRaf=0; let d=0; bgC=bgC.map((x,i)=>{const n=x+(bgT[i]-x)*k; d+=Math.abs(bgT[i]-n); return n});
