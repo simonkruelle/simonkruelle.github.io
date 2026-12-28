@@ -137,6 +137,8 @@ a{color:inherit}
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:5;background:linear-gradient(112deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 16%,rgba(255,255,255,0) 29%,rgba(255,255,255,0) 58%,rgba(255,255,255,.04) 66%,rgba(255,255,255,.015) 74%,rgba(255,255,255,0) 82%);background-size:170% 100%;background-position:calc(40% + var(--sh,0%) * 2.2) 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -1px 0 rgba(255,255,255,.1)}
 .chin{height:50px;display:grid;place-items:center}
 .pill{width:88px;height:17px;border-radius:17px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:linear-gradient(color-mix(in srgb,var(--bg) 45%,#5d6168),color-mix(in srgb,var(--bg) 20%,#f3f4f6));box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.75);transition:transform .15s}
+.pill{position:relative}
+.pill::after{content:"";position:absolute;inset:-16px -30px}   /* the whole chin around it counts as the button: easy to hit and to hold with a thumb */
 .pill:active{filter:brightness(.85)}
 /* held down: a ring of light grows for two seconds, then the private part opens */
 .device .pill.hold{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 16px 4px rgba(255,255,255,.5);transition:box-shadow 1.9s ease-in}
@@ -767,8 +769,11 @@ $('#open').onclick=()=>openAlbum(idx);
 const PRIVATE='';
 {const hb=$('#home'); let ht=0, held=false;
  const stop=()=>{clearTimeout(ht);ht=0;hb.classList.remove('hold')};
- hb.addEventListener('pointerdown',()=>{held=false;hb.classList.add('hold');ht=setTimeout(()=>{held=true;stop();openPrivate()},2000)});
- ['pointerup','pointerleave','pointercancel'].forEach(k=>hb.addEventListener(k,stop));
+ let hx=0, hy=0;
+ hb.addEventListener('pointerdown',e=>{held=false;hx=e.clientX;hy=e.clientY;hb.classList.add('hold'); try{hb.setPointerCapture(e.pointerId)}catch(_){}
+   ht=setTimeout(()=>{held=true;stop();openPrivate()},2000)});
+ hb.addEventListener('pointermove',e=>{if(ht&&Math.hypot(e.clientX-hx,e.clientY-hy)>40)stop()});   /* a thumb never rests perfectly still: only a real move away ends the hold */
+ ['pointerup','pointercancel'].forEach(k=>hb.addEventListener(k,stop));
  hb.addEventListener('contextmenu',e=>e.preventDefault());
  hb.onclick=()=>{if(held){held=false;return} show('lib')}}
 /* The private part has its own server and its own sign-in. Its address is not in this page: a device learns it once
