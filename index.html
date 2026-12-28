@@ -333,7 +333,7 @@ const chainOf=(x,y,a,lens,k,curl)=>{const c=[[x,y]];let g=a;lens.forEach(l=>{con
 const shade=c=>`<polyline points="${pts(c)}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`;
 /* One flat pop colour per album. The second value is 1 where the colour is light, so the drawing is inked dark. */
 const POP={'dex-sbto':['#2f5bff',0],'Wuji-Quartet':['#ff4f9a',0],'MagPilot':['#8b4dff',0],'Dodo Alive':['#ff7a1a',0],
-  'Neural_Grasps':['#62dccb',1],'Chess Vision':['#ffd034',1],'CR-V Camper':['#1ea85a',0],'Photography':['#e8262d',0]};
+  'Neural_Grasps':['#62dccb',1],'Chess Vision':['#ffd034',1],'CR-V Camper':['#1ea85a',0],'Photography':['#ffffff',1]};
 const col=a=>POP[a.t]||[`hsl(${+a.h} 60% 45%)`,0], tint=a=>`--h:${+a.h};--c:${col(a)[0]};--k:${col(a)[1]?'#14151a':'#fff'}`;
 const inked=(a,svg)=>col(a)[1]?svg.replace(/#fff|#000|rgba\(255,255,255|rgba\((?:10|8),(?:12|9),(?:1[02]|8)/g,m=>m==='#fff'?'#14151a':m==='#000'?'#fff':m[5]==='2'?'rgba(20,21,26':'rgba(255,255,255'):svg;
 const ART={
@@ -412,11 +412,17 @@ const ART={
    +ln([[179,118],seat],.95,2.3)+ln([[175,109],[186,109]],.95,3)     // seat post and saddle
    +ln([head,[152,105],[146,104]],.95,2.4)+ci(bb[0],bb[1],4,.95,'none',1.8)+ln([bb,[178,by+9]],.95,2);
   return s+`<g transform="translate(-17,-22) scale(1.13)">${c}</g>`},
- 'Photography':()=>{ // an aperture inside viewfinder frame lines
-  const cx=150,cy=150,R=92,r=40,v=[...Array(6)].map((_,i)=>[cx+r*Math.cos((i*60-90)*RAD),cy+r*Math.sin((i*60-90)*RAD)]);
-  let s=ci(cx,cy,R)+poly(v,.95,'rgba(255,255,255,.14)',3);
-  v.forEach((p,i)=>{const q=v[(i+1)%6],dx=q[0]-p[0],dy=q[1]-p[1],ax=p[0]-cx,ay=p[1]-cy,A=dx*dx+dy*dy,B=2*(ax*dx+ay*dy),C=ax*ax+ay*ay-R*R,t=(-B+Math.sqrt(B*B-4*A*C))/(2*A);s+=ln([q,[p[0]+dx*t,p[1]+dy*t]])});
-  [[30,30,1,1],[270,30,-1,1],[270,270,-1,-1],[30,270,1,-1]].forEach(([x,y,a,b])=>s+=ln([[x+22*a,y],[x,y],[x,y+22*b]],.5,2.2));return s}
+ 'Photography':()=>{ // a rangefinder camera with a small flash and a leather strap, black on white
+  const DK='rgba(10,12,10,.9)';
+  let s=pa('M64,140 C30,96 60,34 150,34 C240,34 270,96 236,140',.95,'none',7)                  // strap
+   +pa('M132,84 h36 q4,0 4,4 v22 h-44 v-22 q0,-4 4,-4 Z',.95,DK,2.8)+pa('M137,90 h26 v11 h-26 Z',0,WH,0)+pa('M141,110 h18 v7 h-18 Z',.95,DK,2.4)   // flash on the shoe
+   +pa('M74,117 h22 v-7 h-22 Z',.95,DK,2.4)+pa('M186,117 h24 v-8 h-24 Z',.95,DK,2.4)+ln([[214,113],[232,113]],.95,4)   // knob, dial, lever
+   +pa('M70,117 h160 q12,0 12,12 v76 q0,12 -12,12 h-160 q-12,0 -12,-12 v-76 q0,-12 12,-12 Z',.95,DK,3)   // body
+   +ln([[58,142],[242,142]],.5,2)+ln([[58,200],[242,200]],.3,2)
+   +pa('M196,124 h30 v12 h-30 Z',.95,'rgba(255,255,255,.3)',2.2)+pa('M120,125 h22 v10 h-22 Z',.9,'none',2)+pa('M82,126 h10 v8 h-10 Z',0,WH,0)   // windows
+   +ci(150,176,41,.95,DK,3)+ci(150,176,31,.9,'none',2.2)+ci(150,176,21,.9,'none',2.2)+dot(150,176,12)+dot(145,171,3.2,.0);
+  [[-34,0],[34,0]].forEach(([x])=>s+=ln([[150+x*1.05,150],[150+x*1.05,154]],.6,2));
+  return s+ci(64,140,4.5,.95,DK,2.4)+ci(236,140,4.5,.95,DK,2.4)}
 };
 
 /* ---------- Player ---------- */
