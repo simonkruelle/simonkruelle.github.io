@@ -236,8 +236,8 @@ a{color:inherit}
 .zoom{position:absolute;inset:0;z-index:3;display:grid;place-items:center;width:100%;background:rgba(6,7,10,.94);cursor:zoom-out;animation:fade .2s}
 .zoom[hidden]{display:none}
 .zoom img{width:min(82%,310px);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.7);animation:arrive .35s var(--spring) both}
-/* Phones: the player floats low, close to the thumb. Spare height stays above it as air; it is never used to move the player up. (Same numbers as in limits().) */
-@media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 174px),700px)}}
+/* Phones: the player floats low, close to the thumb. It reaches up to just below the line of links, so the screen is as long as the phone allows. (Same numbers as in limits().) */
+@media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
 </style>
 </head>
 <body>
@@ -1048,7 +1048,7 @@ const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
   const ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
-  const nat=ph?Math.max(440,Math.min(700,innerHeight-174))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?22:110))/nat);
+  const nat=ph?Math.max(440,Math.min(760,innerHeight-128))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?22:110))/nat);
   zmax=Math.max(fit,Math.min(2,(innerHeight-20)/nat));   /* step closer until the player fills the height of the window (was capped at 1.35, too little on a big screen) */ zmin=.75*fit;
   zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
 }
