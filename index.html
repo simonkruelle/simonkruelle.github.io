@@ -262,11 +262,11 @@ a{color:inherit}
           <button class="zoom" id="zoom" hidden aria-label="Close the photo"><img src="me.jpg" alt=""></button>
         </section>
         <nav class="dock" aria-label="Sections">
-          <button data-tab="lib" aria-current="true">Library</button>
+          <button data-tab="lib" aria-current="true">Portfolio</button>
           <button data-tab="about">About</button>
         </nav>
       </div>
-      <div class="chin"><button class="pill" id="home" aria-label="Back to the library"></button></div>
+      <div class="chin"><button class="pill" id="home" aria-label="Back to the portfolio"></button></div>
     </div>
     <div class="shadow" id="shadow" aria-hidden="true"></div>
   </main>
@@ -536,7 +536,7 @@ function openAlbum(i,from){
     return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${ly.map(l=>`<p>${esc(l)}</p>`).join('')}</span></li>`}).join('');
   const insta=LINKS.find(l=>l[0]==='Instagram'), L=(a.l||[]).concat(a.t==='Photography'&&insta?[['Open Instagram',insta[1]]]:[]);
   const link=(x,c)=>`<a class="${c}" href="${esc(x[1])}" target="_blank" rel="me noopener">${esc(x[0])}</a>`;
-  $('#album').innerHTML=`<div class="page" style="${tint(a)}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Library'}</button>
+  $('#album').innerHTML=`<div class="page" style="${tint(a)}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Portfolio'}</button>
     <div class="hero"><div class="cover" style="${tint(a)}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
     ${L.length?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
     ${L.slice(1).map(x=>link(x,'more')).join('')}</div>`;
@@ -939,7 +939,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 scene.addEventListener('wheel',e=>{
   if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;            /* pinch-zoom and sideways swipes stay native */
   const pg=e.target.closest('.page'); if(pg&&pg.scrollHeight>pg.clientHeight+1)return;   /* long album text scrolls instead */
-  e.preventDefault(); zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(-e.deltaY*.0011))); wake(); setTimeout(tune,120);
+  e.preventDefault(); zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(e.deltaY*.0011)));   /* scroll down: step closer; scroll up: step back */ wake(); setTimeout(tune,120);
 },{passive:false});
 
 /* The album covers drift around the player as shortcuts: click one to open that album. */
