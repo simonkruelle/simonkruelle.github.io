@@ -142,6 +142,12 @@ a{color:inherit}
 .pill{position:relative}
 .pill::after{content:"";position:absolute;inset:-15px -30px}   /* the whole chin around it counts as the button, down to the very edge: easy to hit and to hold with a thumb */
 .pill:active{filter:brightness(.85)}
+/* clicked: the same light, a step stronger with every click that follows quickly. The third click opens the private part, like the hold.
+   Afterwards the light fades out instead of switching off. */
+.device .pill{transition:transform .15s,box-shadow .7s ease-out}
+.device .pill.g1{box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 8px 1px rgba(255,255,255,.22);transition:box-shadow .14s ease-out}
+.device .pill.g2{box-shadow:0 0 0 2px rgba(255,255,255,.58),0 0 12px 3px rgba(255,255,255,.36);transition:box-shadow .14s ease-out}
+.device .pill.g3{box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 20px 6px rgba(255,255,255,.6);transition:box-shadow .14s ease-out}
 /* held down: a ring of light grows for two seconds, then the private part opens */
 .device .pill.hold{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 16px 4px rgba(255,255,255,.5);transition:box-shadow 1.9s ease-in}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 24px 10px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim);position:relative;z-index:2}
@@ -784,10 +790,11 @@ flow.addEventListener('scroll',()=>{requestAnimationFrame(paint);if(byHand){clea
 $('#prev').onclick=()=>go(tgt-1);
 $('#next').onclick=()=>go(tgt+1);
 $('#open').onclick=()=>openAlbum(idx);
-/* The home button. A click goes home. Held for two seconds it opens the private part: for now a page that says so,
-   later the sign-in (set PRIVATE to its address and the hold goes there). Nothing private is in this file. */
+/* The home button. A click goes home. Held for two seconds, or clicked three times in a row, it opens the private part:
+   for visitors a page that says so, on a linked device the sign-in (the hub sets PRIVATE to its own address). Nothing private is in this file. */
 const PRIVATE='';
-{const hb=$('#home'); let ht=0, held=false;
+{const hb=$('#home'); let ht=0, held=false, taps=0, tt=0;
+ const glow=n=>{hb.classList.remove('g1','g2','g3'); if(n)hb.classList.add('g'+n)};   /* the light around the button, a step stronger per click */
  const stop=()=>{clearTimeout(ht);ht=0;hb.classList.remove('hold')};
  let hx=0, hy=0;
  hb.addEventListener('pointerdown',e=>{held=false;hx=e.clientX;hy=e.clientY;hb.classList.add('hold'); try{hb.setPointerCapture(e.pointerId)}catch(_){}
@@ -795,7 +802,10 @@ const PRIVATE='';
  hb.addEventListener('pointermove',e=>{if(ht&&Math.hypot(e.clientX-hx,e.clientY-hy)>40)stop()});   /* a thumb never rests perfectly still: only a real move away ends the hold */
  ['pointerup','pointercancel'].forEach(k=>hb.addEventListener(k,stop));
  hb.addEventListener('contextmenu',e=>e.preventDefault());
- hb.onclick=()=>{if(held){held=false;return} show('lib')}}
+ hb.onclick=()=>{if(held){held=false;return}
+   clearTimeout(tt); taps++; glow(taps); tt=setTimeout(()=>{taps=0;glow(0)},taps<3?700:900);   /* a pause of 0.7 s and the count starts over */
+   if(taps<3){show('lib');return}
+   taps=0; openPrivate()}}
 /* The private part has its own server and its own sign-in. Its address is not in this page: a device learns it once
    (from the private side, through an address ending in #door=...) and keeps it in its own storage. Everyone else sees a closed door. */
 const DOOR_OK=/^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i;
@@ -813,9 +823,9 @@ function doorLink(){
   let u=''; try{u=decodeURIComponent(m[1]).replace(/\/$/,'')}catch(e){}
   if(u==='off'){try{localStorage.removeItem('sk-door')}catch(e){} doorPage('Unlinked','The home button on this device no longer opens anything.');return}
   if(!DOOR_OK.test(u)){doorPage('Private','That link is not valid.');return}
-  doorPage('Link this device?','Holding the home button for two seconds will open '+u.replace(/^https:\/\//,'')+' on this device.',
+  doorPage('Link this device?','Holding the home button for two seconds, or clicking it three times, will open '+u.replace(/^https:\/\//,'')+' on this device.',
     '<button class="open" id="doorYes" style="margin-top:18px">Link</button><button class="backbtn" id="doorNo" style="margin-top:6px">Cancel</button>');
-  $('#doorYes').onclick=()=>{let ok=true; try{localStorage.setItem('sk-door',u)}catch(e){ok=false} doorPage(ok?'Linked':'Private',ok?'Hold the home button for two seconds to open it.':'This browser does not keep settings, so the link could not be saved.')};
+  $('#doorYes').onclick=()=>{let ok=true; try{localStorage.setItem('sk-door',u)}catch(e){ok=false} doorPage(ok?'Linked':'Private',ok?'Hold the home button for two seconds, or click it three times, to open it.':'This browser does not keep settings, so the link could not be saved.')};
   $('#doorNo').onclick=()=>show('lib');
 }
 function openPrivate(){
