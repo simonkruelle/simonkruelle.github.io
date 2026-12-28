@@ -221,8 +221,9 @@ a{color:inherit}
 .about h3{margin:0;font:600 15px var(--sans);letter-spacing:-.005em}
 .about .cat{margin:1px 0 8px;font-size:12.5px;color:var(--dim)}
 .about p{margin:0 0 6px;color:var(--soft)}
-.btns{display:grid;grid-template-columns:repeat(4,auto);gap:5px;margin:14px 0 18px!important}
-.btns a{display:block;padding:8px 6px;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);text-align:center;font:600 11.5px var(--sans);text-decoration:none;transition:background .2s}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 18px!important}
+.btns .ask{grid-column:1/-1;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}   /* CV on request: opens an e-mail to Simon */
+.btns a{display:block;padding:8px 0;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);text-align:center;font:600 12px var(--sans);text-decoration:none;transition:background .2s}
 .btns a:hover{background:rgba(255,255,255,.16)}
 .cap{margin:0 0 10px!important;padding-top:12px;border-top:1px solid var(--line);font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)!important}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 -8px}
@@ -553,7 +554,9 @@ function build(){
     LinkedIn:'<rect x="2" y="5.2" width="12" height="8" rx="1.6"/><path d="M5.8 5.2V4.1a1.3 1.3 0 0 1 1.3-1.3h1.8a1.3 1.3 0 0 1 1.3 1.3v1.1M2 9h12"/>',
     Instagram:'<path d="M2 6.3a1.6 1.6 0 0 1 1.6-1.6h1.3l1-1.6h4.2l1 1.6h1.3A1.6 1.6 0 0 1 14 6.3v5a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.3z"/><circle cx="8" cy="8.7" r="2.4"/>'};
   $('#links').innerHTML=LINKS.map(l=>`<a href="${esc(l[1])}" rel="me noopener" title="${esc(l[0])}" aria-label="${esc(l[0])}">${IC[l[0]]?`<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${IC[l[0]]}</svg>`:''}<span>${esc(l[0])}</span></a>`).join('');
-  $('#aboutlinks').innerHTML=html+'<a href="Simon_Kruelle_CV.pdf" target="_blank" rel="noopener" type="application/pdf">CV</a>';   /* the public version of the CV: no address, phone or birth date */
+  /* The CV is not published. The button opens the visitor's mail program with a request to Simon, ready to send. */
+  const to=['simon.kruelle','+web','@','gmail.com'].join(''), ask='mailto:'+encodeURIComponent(to).replace('%40','@')+'?subject='+encodeURIComponent('CV request')+'&body='+encodeURIComponent('Hi Simon,\n\ncould you send me your CV?\n\nName:\nCompany or lab:\nWhat it is for:\n');
+  $('#aboutlinks').innerHTML=html+`<a class="ask" href="${esc(ask)}">CV on request</a>`;
   /* About: the numbers and the grid of covers come from the same album list */
   $('#nalb').textContent=DATA.length; $('#ntr').textContent=DATA.reduce((n,a)=>n+a.tr.length,0);
   const grid=$('#grid'); grid.innerHTML='';
