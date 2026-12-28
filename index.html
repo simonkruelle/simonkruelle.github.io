@@ -136,9 +136,9 @@ a{color:inherit}
    two soft reflections of the studio lights slide a little as the player turns. No dark band along the top. */
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:5;background:linear-gradient(112deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 16%,rgba(255,255,255,0) 29%,rgba(255,255,255,0) 58%,rgba(255,255,255,.04) 66%,rgba(255,255,255,.015) 74%,rgba(255,255,255,0) 82%);background-size:170% 100%;background-position:calc(40% + var(--sh,0%) * 2.2) 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -1px 0 rgba(255,255,255,.1)}
 .chin{height:50px;display:grid;place-items:center}
-.pill{width:88px;height:17px;border-radius:17px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:linear-gradient(color-mix(in srgb,var(--bg) 45%,#5d6168),color-mix(in srgb,var(--bg) 20%,#f3f4f6));box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.75);transition:transform .15s}
+.pill{width:104px;height:24px;border-radius:24px;margin-top:6px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:linear-gradient(color-mix(in srgb,var(--bg) 45%,#5d6168),color-mix(in srgb,var(--bg) 20%,#f3f4f6));box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.75);transition:transform .15s}
 .pill{position:relative}
-.pill::after{content:"";position:absolute;inset:-16px -30px}   /* the whole chin around it counts as the button: easy to hit and to hold with a thumb */
+.pill::after{content:"";position:absolute;inset:-15px -30px}   /* the whole chin around it counts as the button, down to the very edge: easy to hit and to hold with a thumb */
 .pill:active{filter:brightness(.85)}
 /* held down: a ring of light grows for two seconds, then the private part opens */
 .device .pill.hold{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 16px 4px rgba(255,255,255,.5);transition:box-shadow 1.9s ease-in}
@@ -950,9 +950,9 @@ void main(){
       if(e<4.2){                                                                  /* the metal dips towards the glass: a small bevel */
         vec2 gs=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx))); float t=(e-1.7)/2.5;
         nL=normalize(nL+vec3(-gs*1.6*(1.-t)*(1.-t),0.)); dim=mix(.55,1.,t);}
-      vec2 q=vec2(sign(h.x)*max(abs(h.x)-35.5,0.),h.y-(uHalf.y-25.)); float dp=length(q)-8.5;
-      if(dp<0.){                                                                  /* the home button: a wide pill set flush into the chin. A thin chamfered ring, a flat face a touch darker */
-        float t=clamp(-dp/1.7,0.,1.);
+      vec2 q=vec2(sign(h.x)*max(abs(h.x)-40.,0.),h.y-(uHalf.y-22.)); float dp=length(q)-12.;
+      if(dp<0.){                                                                  /* the home button: a wide pill set flush into the chin, halfway between the screen and the lower edge as you see them. A thin chamfered ring, a flat face a touch darker */
+        float t=clamp(-dp/2.,0.,1.);
         nL=normalize(nL+vec3(-q/max(length(q),.001)*.85*(1.-t)*(1.-t),0.)); dim*=mix(.74,.9,t);}
     }
   }
