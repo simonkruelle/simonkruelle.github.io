@@ -171,7 +171,7 @@ a{color:inherit}
       <div class="screen">
         <header class="bar">
           <span><b>Simon Krülle</b> · <span id="clock">Library</span></span>
-          <button class="chip" id="snd" aria-pressed="false">Sound off</button>
+          <button class="chip" id="snd" aria-pressed="true">Sound on</button>
         </header>
         <section class="view" id="lib">
           <p class="shelf" id="shelf">Work</p>
@@ -398,13 +398,15 @@ const ART={
 /* ---------- Player ---------- */
 const $=s=>document.querySelector(s), W=168, flow=$('#flow'), scene=$('#scene');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let idx=0, tgt=0, settle=0, snd=false, ac=null, dragged=false;
+let idx=0, tgt=0, settle=0, dragged=false;
 function coverHTML(a){
   if(a.img)return `<img class="art" src="${esc(a.img)}" alt="" draggable="false">`;
   if(ART[a.t])return `<svg class="art" viewBox="0 0 300 300" aria-hidden="true">${ART[a.t]()}</svg>`;
   return `<span class="gl">${esc(a.g)}</span>`;
 }
 function show(v){
+  const was=['lib','album','about'].find(x=>!$('#'+x).hidden);
+  if(v!==was&&v!=='album')(v==='about'&&was==='lib')?sfx.tab():sfx.back();
   ['lib','album','about'].forEach(x=>$('#'+x).hidden=x!==v); $('#zoom').hidden=true;
   document.querySelectorAll('.dock button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===(v==='about'?'about':'lib'))));
   setRead(v!=='lib');
@@ -440,7 +442,7 @@ function paint(){
     el.style.opacity=Math.max(.2,1-Math.max(0,Math.abs(d)-1)*.32);
   });
   const n=Math.max(0,Math.min(DATA.length-1,Math.round(c)));
-  if(n!==idx){idx=n;meta();tick()}
+  if(n!==idx){const dir=Math.sign(n-idx);idx=n;meta();sfx.flip(n,dir)}
 }
 function meta(){
   const a=DATA[idx]; if(!a)return;
@@ -459,14 +461,95 @@ function openAlbum(i,from){
     ${a.l?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
     ${L.slice(a.l?1:0).map(x=>link(x,'more')).join('')}</div>`;
   $('#back').onclick=()=>show(from==='about'?'about':'lib');
-  show('album'); tick();
+  show('album'); sfx.open(i);
 }
-function tick(){
+/* ---------- Sound: everything is made in the browser, there are no audio files.
+   A quiet chord hums in the room and follows what you do: it turns with the view, gets brighter when you step
+   closer and calmer while you read. Every album has its own note, so flipping through the gallery plays a tune,
+   and opening an album plays a chord on that note. Sound is on by default; browsers only let it start with the
+   first click, tap or key press. The choice is remembered. ---------- */
+let snd=true, ac=null, out=null, rev=null, nz=null, pad=null, pingT=0, lastAct=0, idle=false;
+try{snd=localStorage.getItem('sk-sound')!=='off'}catch(e){}
+const SC=[0,2,4,7,9], note=(i,oct=0)=>146.83*2**((SC[((i%5)+5)%5]+12*(Math.floor(i/5)+oct))/12);   /* D major pentatonic */
+function audio(){
+  if(ac||!snd)return ac;
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=ac.createDynamicsCompressor(); out=ac.createGain(); out.gain.value=1.6; out.connect(comp).connect(ac.destination);
+    /* the room: a reverb whose echo is 2.8 s of fading noise */
+    const n=ac.sampleRate*2.8|0, ir=ac.createBuffer(2,n,ac.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.8)}
+    rev=ac.createConvolver(); rev.buffer=ir; const rg=ac.createGain(); rg.gain.value=.55; rev.connect(rg).connect(out);
+    nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const z=nz.getChannelData(0); for(let i=0;i<z.length;i++)z[i]=Math.random()*2-1;
+    /* the hum: a soft D major chord through a slowly moving filter, plus a breath of air */
+    const f=ac.createBiquadFilter(), g=ac.createGain(), pn=ac.createStereoPanner?ac.createStereoPanner():null, send=ac.createGain();
+    f.type='lowpass'; f.frequency.value=380; f.Q.value=.6; g.gain.value=.0001; send.gain.value=.7;
+    [[73.42,'sine',.42,0],[110,'sine',.3,-4],[146.83,'triangle',.2,5],[220,'sine',.14,3],[369.99,'sine',.06,-6],[554.37,'sine',.025,7]].forEach(([hz,type,v,det])=>{
+      const o=ac.createOscillator(), og=ac.createGain(); o.type=type; o.frequency.value=hz; o.detune.value=det; og.gain.value=v; o.connect(og).connect(f); o.start()});
+    const air=ac.createBufferSource(), af=ac.createBiquadFilter(), ag=ac.createGain(); air.buffer=nz; air.loop=true; af.type='bandpass'; af.frequency.value=1100; af.Q.value=.5; ag.gain.value=.012; air.connect(af).connect(ag).connect(g); air.start();
+    const l1=ac.createOscillator(), d1=ac.createGain(), l2=ac.createOscillator(), d2=ac.createGain();
+    l1.frequency.value=.06; d1.gain.value=110; l1.connect(d1).connect(f.frequency); l1.start();
+    l2.frequency.value=.11; d2.gain.value=.007; l2.connect(d2).connect(g.gain); l2.start();
+    f.connect(g); (pn?g.connect(pn):g).connect(out); g.connect(send).connect(rev);
+    pad={f,g,pn,d2};
+  }catch(e){ac=null;snd=false}
+  return ac;
+}
+const fade=(g,t,v,a,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+function wire(src,g,o){
+  let n=src.connect(g);
+  if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,o.pan||0));n=n.connect(p)}
+  n.connect(out); const w=o.wet==null?.5:o.wet; if(w){const sg=ac.createGain();sg.gain.value=w;n.connect(sg).connect(rev)}
+}
+function tone(hz,o={}){   /* one soft note: at = delay, v = volume, d = decay, wet = how much room */
   if(!snd||!ac)return;
-  try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
-    o.frequency.value=1700;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);
-    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.05)}catch(e){}
+  try{const t=ac.currentTime+(o.at||0), a=o.a||.004, d=o.d||.4, os=ac.createOscillator(), g=ac.createGain();
+    os.type=o.type||'sine'; os.frequency.setValueAtTime(hz,t); fade(g,t,o.v||.1,a,d); wire(os,g,o); os.start(t); os.stop(t+a+d+.05)}catch(e){}
 }
+function hiss(o={}){     /* a breath of filtered noise that can sweep up or down */
+  if(!snd||!ac)return;
+  try{const t=ac.currentTime+(o.at||0), a=o.a||.01, d=o.d||.2, src=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+    src.buffer=nz; src.loop=true; f.type=o.type||'bandpass'; f.Q.value=o.q||1; f.frequency.setValueAtTime(o.f||1000,t); if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+a+d);
+    fade(g,t,o.v||.04,a,d); wire(src.connect(f),g,o); src.start(t); src.stop(t+a+d+.05)}catch(e){}
+}
+const sfx={
+  flip(i,dir){const hz=note(i,2), pan=dir*.3; tone(hz,{v:.11,d:.55,pan}); tone(hz*4,{v:.022,d:.08,pan,wet:.2}); hiss({f:4200,type:'highpass',q:.7,v:.028,a:.002,d:.03,pan,wet:0})},
+  open(i){hiss({f:280,to:2800,a:.06,d:.36,v:.035,q:1.3,wet:.6});
+    [0,2,4].forEach((k,j)=>{tone(note(i+k,1),{at:.06+j*.075,v:.075,d:1.6,type:'triangle',wet:.85,pan:(j-1)*.28}); tone(note(i+k,2),{at:.06+j*.075,v:.028,d:.9,wet:.85,pan:(1-j)*.28})})},
+  back(){hiss({f:2400,to:300,a:.02,d:.3,v:.03,q:1.3,wet:.5}); tone(note(4,1),{v:.06,d:.5,wet:.7,pan:.15}); tone(note(2,1),{at:.08,v:.06,d:.8,wet:.7,pan:-.15})},
+  tab(){tone(note(2,3),{v:.05,d:.14,wet:.3}); tone(note(4,3),{at:.065,v:.05,d:.22,wet:.3})},
+  pop(up){tone(note(up?0:4,2),{v:.06,d:.25,wet:.6}); tone(note(up?4:0,2),{at:.05,v:.06,d:.5,wet:.6})},
+  ping(){const now=performance.now(); if(now-pingT<220)return; pingT=now; tone(note(Math.random()*5|0,3),{v:.022,d:.7,wet:.9,pan:Math.random()*1.4-.7})},
+  hello(){[0,2,4,7].forEach((k,j)=>tone(note(k,1),{at:.12+j*.12,v:.06,d:2,type:'triangle',wet:.9,pan:(j-1.5)*.3}))}
+};
+/* keep the hum in step with the room: view angle, distance and reading */
+function tune(){
+  if(!pad||!ac)return;
+  const t=ac.currentTime, near=Math.max(0,Math.min(1,(zm-zmin)/((zmax-zmin)||1)));
+  pad.f.frequency.setTargetAtTime((readT?300:380)+near*560,t,.4);
+  const on=snd&&!idle;
+  pad.g.gain.setTargetAtTime(on?(readT?.024:.042):.0001,t,idle?1.6:.6); pad.d2.gain.setTargetAtTime(on?.007:0,t,idle?1.6:.6);
+  if(pad.pn)pad.pn.pan.setTargetAtTime(Math.max(-1,Math.min(1,ax*.45)),t,.4);
+}
+function soundLabel(){const b=$('#snd'); b.textContent=snd?'Sound on':'Sound off'; b.setAttribute('aria-pressed',String(snd))}
+/* the first click, tap or key press starts the sound */
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,e=>{
+  if(!snd)return; const first=!ac; audio(); if(!ac){soundLabel();return}
+  if(ac.state!=='running')ac.resume();
+  if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
+},{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden||!snd)?ac.suspend():ac.resume()});
+/* Nobody wants a hum from a tab they forgot: after 14 s without any input the chord fades out and the sound
+   engine goes to sleep. It comes back softly as soon as you move, click, scroll or type. */
+['pointermove','pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{
+  lastAct=performance.now(); if(!idle)return; idle=false;
+  if(ac&&snd){if(ac.state!=='running'&&!document.hidden)ac.resume(); tune()}
+},{capture:true,passive:true}));
+setInterval(()=>{
+  if(!ac||!snd)return; const quiet=performance.now()-lastAct;
+  if(!idle&&quiet>14000){idle=true;tune()}
+  else if(idle&&quiet>26000&&ac.state==='running')ac.suspend();
+},2000);
 /* Clicks in the gallery go by position, because the tilted covers do not sit where they appear:
    the middle opens the album, the sides flip one or two albums on. Keyboard presses use the focused cover. */
 $('#lib').addEventListener('click',e=>{
@@ -487,18 +570,21 @@ $('#open').onclick=()=>openAlbum(idx);
 $('#home').onclick=()=>show('lib');
 $('#veil').onclick=()=>show('lib');
 document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
-$('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus()};
-$('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus()};
+$('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus();sfx.pop(1)};
+$('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus();sfx.pop(0)};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('#zoom').hidden){$('#zoom').hidden=true;return} show('lib');return}
   if($('#lib').hidden)return;
   if(e.key==='ArrowLeft'){go(tgt-1);e.preventDefault()}
   if(e.key==='ArrowRight'){go(tgt+1);e.preventDefault()}
 });
-$('#snd').onclick=e=>{
-  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();snd=!snd}catch(err){snd=false}
-  e.currentTarget.textContent=snd?'Sound on':'Sound off'; e.currentTarget.setAttribute('aria-pressed',String(snd)); tick();
+$('#snd').onclick=()=>{
+  snd=!snd; try{localStorage.setItem('sk-sound',snd?'on':'off')}catch(e){}
+  if(snd){audio(); if(ac){ac.resume(); out.gain.setTargetAtTime(1.6,ac.currentTime,.05); sfx.tab()}}
+  else if(ac){out.gain.setTargetAtTime(.0001,ac.currentTime,.08); setTimeout(()=>{if(!snd&&ac)ac.suspend()},500)}
+  soundLabel(); tune();
 };
+soundLabel();
 function clock(){$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,30000);
 
@@ -556,10 +642,10 @@ function frame(now){
   if(!(still&&read===1&&readT===1)&&!document.hidden)raf=requestAnimationFrame(frame);
 }
 function wake(){if(calm){zm=zmT;render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
-function setRead(on){readT=on?1:0; scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}
+function setRead(on){readT=on?1:0; tune(); scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}
 dev.addEventListener('pointerdown',e=>{if(e.target.closest('.screen'))return;drag={x:e.clientX,y:e.clientY,moved:false}});
 addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'&&!fd){ax=e.clientX/innerWidth*2-1; ay=e.clientY/innerHeight*2-1; hovT=e.target.closest&&e.target.closest('.screen')?1:0}
+  if(e.pointerType==='mouse'&&!fd){ax=e.clientX/innerWidth*2-1; ay=e.clientY/innerHeight*2-1; hovT=e.target.closest&&e.target.closest('.screen')?1:0; if(pad&&e.timeStamp-pingT>0&&e.timeStamp-(tune.t||0)>180){tune.t=e.timeStamp;tune()}}
   if(!drag)return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<4)return;
@@ -574,7 +660,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 scene.addEventListener('wheel',e=>{
   if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;            /* pinch-zoom and sideways swipes stay native */
   const pg=e.target.closest('.page'); if(pg&&pg.scrollHeight>pg.clientHeight+1)return;   /* long album text scrolls instead */
-  e.preventDefault(); zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(-e.deltaY*.0011))); wake();
+  e.preventDefault(); zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(-e.deltaY*.0011))); wake(); setTimeout(tune,120);
 },{passive:false});
 
 /* The album covers drift around the player as shortcuts: click one to open that album. */
@@ -587,6 +673,7 @@ function sats(){
     b.style.cssText=`--x:${(x*k).toFixed(0)}px;--y:${y}px;--z:${z}px;--r:${r}deg;--s:${s}px;--d:${7+i*1.3}s;--dl:${-i*2.1}s;opacity:${(.95+z/1300).toFixed(2)}`;
     b.innerHTML=`<span class="cover" style="--h:${+a.h}">${coverHTML(a)}</span>`;
     b.onclick=()=>{show('lib');tgt=i;flow.scrollLeft=i*W;paint();openAlbum(i)};
+    b.onpointerenter=()=>sfx.ping();
     box.append(b);
   });
 }
