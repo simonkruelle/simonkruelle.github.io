@@ -116,6 +116,8 @@ a{color:inherit}
 .device.glf .edge{display:none}
 /* nothing painted hides the screen from behind any more, so the screen itself must not show through from the back */
 .device.glf .screen,.device.glf .chin{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* Firefox does not honour that here: seen from behind, the screen showed through the metal, mirrored. There it is switched off by hand while the back faces you. */
+.device.away .screen,.device.away .chin{visibility:hidden}
 /* with a real graphics chip the rim around the screen and the pill are computed too; only the plain black seal stays */
 .device.hi .screen{box-shadow:0 0 0 1px #040506}
 .device.hi .pill{background:none;box-shadow:none}
@@ -1068,6 +1070,7 @@ const mm=(A,B)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(A[i*3
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(!fine)$('#hint').textContent='Drag beside the screen to turn it';
 const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent); if(WK)document.documentElement.classList.add('wk');
+const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
 let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2;
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
@@ -1097,6 +1100,7 @@ function render(now){
     const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
     const E=[stage.clientWidth/2-dev.offsetLeft-dev.clientWidth/2, stage.clientHeight/2-dev.offsetTop-dev.clientHeight/2-b, camD];   /* the eye, seen from the middle of the player */
     const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
+    if(FX){const aw=front<.01; if(aw!==wasAway){wasAway=aw; dev.classList.toggle('away',aw)}}   /* the back faces you: Firefox would still draw the screen */
     MIR.forEach(m=>m.draw(M,eye,R,b,front));
   }
   {const a=(ry+yaw)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
