@@ -476,7 +476,7 @@ function openAlbum(i,from){
 }
 /* ---------- Sound: everything is made in the browser, there are no audio files.
    A quiet chord hums in the room and follows what you do: it turns with the view, gets brighter when you step
-   closer and calmer while you read. Every album has its own note, so flipping through the gallery plays a tune,
+   closer and calmer while you read, and it fades out a few seconds after your last click. Every album has its own note, so flipping through the gallery plays a tune,
    and opening an album plays a chord on that note. Sound is on by default; browsers only let it start with the
    first click, tap or key press. The choice is remembered. ---------- */
 let snd=true, ac=null, out=null, rev=null, nz=null, pad=null, pingT=0, lastAct=0, idle=false;
@@ -539,7 +539,7 @@ function tune(){
   const t=ac.currentTime, near=Math.max(0,Math.min(1,(zm-zmin)/((zmax-zmin)||1)));
   pad.f.frequency.setTargetAtTime((readT?300:380)+near*560,t,.4);
   const on=snd&&!idle;
-  pad.g.gain.setTargetAtTime(on?(readT?.024:.042):.0001,t,idle?1.6:.6); pad.d2.gain.setTargetAtTime(on?.007:0,t,idle?1.6:.6);
+  pad.g.gain.setTargetAtTime(on?(readT?.024:.042):.0001,t,idle?.4:.35); pad.d2.gain.setTargetAtTime(on?.007:0,t,.3);
   if(pad.pn)pad.pn.pan.setTargetAtTime(Math.max(-1,Math.min(1,ax*.45)),t,.4);
 }
 function soundLabel(){const b=$('#snd'); b.textContent=snd?'Sound on':'Sound off'; b.setAttribute('aria-pressed',String(snd))}
@@ -550,17 +550,16 @@ function soundLabel(){const b=$('#snd'); b.textContent=snd?'Sound on':'Sound off
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
 },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden||!snd)?ac.suspend():ac.resume()});
-/* Nobody wants a hum from a tab they forgot: after 14 s without any input the chord fades out and the sound
-   engine goes to sleep. It comes back softly as soon as you move, click, scroll or type. */
-['pointermove','pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{
-  lastAct=performance.now(); if(!idle)return; idle=false;
+/* Nobody wants a hum from a tab they left open: 3 s after your last click, key press or scroll the chord fades
+   out smoothly, and by 5 s it is silent. The next click, key or scroll brings it back. Moving the mouse alone
+   does not count (a moving page also sends mouse events on its own). The short effect sounds stay as they are. */
+let idleT=0;
+function active(){
+  lastAct=performance.now(); clearTimeout(idleT); idleT=setTimeout(()=>{idle=true;tune()},3000);
+  if(!idle)return; idle=false;
   if(ac&&snd){if(ac.state!=='running'&&!document.hidden)ac.resume(); tune()}
-},{capture:true,passive:true}));
-setInterval(()=>{
-  if(!ac||!snd)return; const quiet=performance.now()-lastAct;
-  if(!idle&&quiet>14000){idle=true;tune()}
-  else if(idle&&quiet>26000&&ac.state==='running')ac.suspend();
-},2000);
+}
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,active,{capture:true,passive:true}));
 /* Clicks in the gallery go by position, because the tilted covers do not sit where they appear:
    the middle opens the album, the sides flip one or two albums on. Keyboard presses use the focused cover. */
 $('#lib').addEventListener('click',e=>{
