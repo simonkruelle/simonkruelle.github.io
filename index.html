@@ -120,8 +120,10 @@ a{color:inherit}
    two soft reflections of the studio lights slide a little as the player turns. No dark band along the top. */
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:5;background:linear-gradient(112deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 16%,rgba(255,255,255,0) 29%,rgba(255,255,255,0) 58%,rgba(255,255,255,.04) 66%,rgba(255,255,255,.015) 74%,rgba(255,255,255,0) 82%);background-size:170% 100%;background-position:calc(40% + var(--sh,0%) * 2.2) 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -1px 0 rgba(255,255,255,.1)}
 .chin{height:50px;display:grid;place-items:center}
-.pill{width:72px;height:10px;border-radius:10px;background:linear-gradient(color-mix(in srgb,var(--bg) 45%,#5d6168),color-mix(in srgb,var(--bg) 20%,#f3f4f6));box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.75);transition:transform .15s}
+.pill{width:88px;height:17px;border-radius:17px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:linear-gradient(color-mix(in srgb,var(--bg) 45%,#5d6168),color-mix(in srgb,var(--bg) 20%,#f3f4f6));box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.75);transition:transform .15s}
 .pill:active{filter:brightness(.85)}
+/* held down: a ring of light grows for two seconds, then the private part opens */
+.device .pill.hold{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 16px 4px rgba(255,255,255,.5);transition:box-shadow 1.9s ease-in}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 24px 10px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim);position:relative;z-index:2}
 .bar b{font-weight:500;color:var(--ink)}
 /* the same mark as an eye: rays in blue, the light in the text colour */
@@ -685,7 +687,22 @@ flow.addEventListener('scroll',()=>{requestAnimationFrame(paint);if(byHand){clea
 $('#prev').onclick=()=>go(tgt-1);
 $('#next').onclick=()=>go(tgt+1);
 $('#open').onclick=()=>openAlbum(idx);
-$('#home').onclick=()=>show('lib');
+/* The home button. A click goes home. Held for two seconds it opens the private part: for now a page that says so,
+   later the sign-in (set PRIVATE to its address and the hold goes there). Nothing private is in this file. */
+const PRIVATE='';
+{const hb=$('#home'); let ht=0, held=false;
+ const stop=()=>{clearTimeout(ht);ht=0;hb.classList.remove('hold')};
+ hb.addEventListener('pointerdown',()=>{held=false;hb.classList.add('hold');ht=setTimeout(()=>{held=true;stop();openPrivate()},2000)});
+ ['pointerup','pointerleave','pointercancel'].forEach(k=>hb.addEventListener(k,stop));
+ hb.addEventListener('contextmenu',e=>e.preventDefault());
+ hb.onclick=()=>{if(held){held=false;return} show('lib')}}
+function openPrivate(){
+  if(PRIVATE){location.href=PRIVATE;return}
+  $('#album').innerHTML=`<div class="page"><button class="backbtn" id="back">‹ Portfolio</button>
+    <div class="hero" style="margin-top:56px"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" style="color:var(--ink)"><rect x="17" y="29" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 29v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="40.5" r="3" fill="currentColor"/></svg>
+    <h3>Private</h3><p>Nothing to sign in to yet. This door will open later.</p></div></div>`;
+  $('#back').onclick=()=>show('lib'); show('album'); sfx.open(0);
+}
 $('#veil').onclick=()=>show('lib');
 document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus();sfx.pop(1)};
@@ -814,10 +831,10 @@ void main(){
       if(e<4.2){                                                                  /* the metal dips towards the glass: a small bevel */
         vec2 gs=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx))); float t=(e-1.7)/2.5;
         nL=normalize(nL+vec3(-gs*1.6*(1.-t)*(1.-t),0.)); dim=mix(.55,1.,t);}
-      vec2 q=vec2(sign(h.x)*max(abs(h.x)-31.,0.),h.y-(uHalf.y-25.)); float dp=length(q)-5.;
-      if(dp<0.){                                                                  /* the pill: a round groove milled into the chin */
-        float u=1.+dp/5., sl=min(.7*u/sqrt(1.02-u*u),2.4);
-        nL=normalize(nL+vec3(-q/max(length(q),.001)*sl,0.)); dim=mix(.5,1.,u*u);}
+      vec2 q=vec2(sign(h.x)*max(abs(h.x)-35.5,0.),h.y-(uHalf.y-25.)); float dp=length(q)-8.5;
+      if(dp<0.){                                                                  /* the home button: a wide pill set flush into the chin. A thin chamfered ring, a flat face a touch darker */
+        float t=clamp(-dp/1.7,0.,1.);
+        nL=normalize(nL+vec3(-q/max(length(q),.001)*.85*(1.-t)*(1.-t),0.)); dim*=mix(.74,.9,t);}
     }
   }
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
