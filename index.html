@@ -687,8 +687,8 @@ const sfx={
 /* Background music, chosen with the round note button: "hum" is the quiet chord, "keys" is a slow piece that the
    page plays live (soft chords, a bass note, a light beat, now and then a high note), "none" leaves only the
    effect sounds. Nothing is a recording. The choice is remembered. */
-let music='hum', mg=null, beatT=0, beatN=0, beatTimer=0;
-try{const m=localStorage.getItem('sk-music'); if(m==='keys'||m==='none'||m==='hum')music=m}catch(e){}
+let music='keys', mg=null, beatT=0, beatN=0, beatTimer=0;   /* the piece plays unless you choose otherwise (new key, so everyone starts with it once) */
+try{const m=localStorage.getItem('sk-music2'); if(m==='keys'||m==='none'||m==='hum')music=m}catch(e){}
 const HZ=m=>440*2**((m-69)/12), BEAT=60/72;
 const BARS=[[38,[50,54,57,61,64]],[35,[47,50,54,57,61]],[31,[43,47,50,54,57]],[33,[45,50,52,55,59]]];   /* D, Bm, G, A in soft voicings */
 function voice(hz,t,d,v,type,pan,wet){   /* one note of the piece, through the music volume */
@@ -729,9 +729,13 @@ function tune(){
 function soundLabel(){const b=$('#snd'); b.dataset.on=snd?'1':'0'; b.setAttribute('aria-pressed',String(snd)); b.setAttribute('aria-label',snd?'Sound on. Tap to mute':'Sound off. Tap to switch it on')}
 /* The first click, tap or key press starts the sound. On a touch screen browsers accept only the moment the
    finger lifts as permission, so the same handler also listens for that. */
+let unlocked=false;
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,e=>{
   if(!snd)return; const first=!ac; audio(); if(!ac){soundLabel();return}
-  if(ac.state!=='running'&&!document.hidden)ac.resume();
+  /* iPhones stay silent until a sound is started in the very moment a finger lifts (a press alone does not count). Without this
+     the first sound only came after tapping one of the sound buttons. */
+  if(!unlocked&&(ev!=='pointerdown'||e.pointerType==='mouse')){unlocked=true; try{const b=ac.createBufferSource(); b.buffer=ac.createBuffer(1,1,22050); b.connect(ac.destination); b.start(0)}catch(_){}}
+  if(ac.state!=='running'&&!document.hidden){const w=ac.resume(); if(w&&w.then)w.then(()=>tune()).catch(()=>{})}
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
 },{capture:true,passive:true}));
 /* a hidden tab goes quiet, but only after a moment, so the sound of a link you just opened can still ring out */
@@ -833,7 +837,7 @@ $('#snd').onclick=()=>{
 };
 soundLabel();
 $('#mus').onclick=()=>{
-  music=music==='hum'?'keys':music==='keys'?'none':'hum'; try{localStorage.setItem('sk-music',music)}catch(e){}
+  music=music==='hum'?'keys':music==='keys'?'none':'hum'; try{localStorage.setItem('sk-music2',music)}catch(e){}
   musicLabel(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}} tune(); $('#clock').textContent=music==='none'?'music off':music; clearTimeout(clock.t); clock.t=setTimeout(clock,1400);
 };
 musicLabel();
