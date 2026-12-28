@@ -1049,7 +1049,7 @@ const stage=document.querySelector('.stage');
 function limits(first){
   const ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
   const nat=ph?Math.max(440,Math.min(700,innerHeight-160))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?56:110))/nat);
-  zmax=Math.max(fit,Math.min(1.35,(innerHeight-20)/nat)); zmin=.75*fit;
+  zmax=Math.max(fit,Math.min(2,(innerHeight-20)/nat));   /* step closer until the player fills the height of the window (was capped at 1.35, too little on a big screen) */ zmin=.75*fit;
   zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
 }
 const t0=performance.now();
