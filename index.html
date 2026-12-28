@@ -940,6 +940,11 @@ void main(){
         nL=normalize(nL+vec3(-q/max(length(q),.001)*.85*(1.-t)*(1.-t),0.)); dim*=mix(.74,.9,t);}
     }
   }
+  float rim=0.;
+  if(uCut>1.5){                                                                   /* the glass is not a flat pane: over its last 18 px it curves down to the metal, like a phone's */
+    vec2 go=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx)));     /* which way the nearest edge lies */
+    rim=clamp(1.+scr(h)/18.,0.,1.); rim*=rim;
+    nL=normalize(nL+vec3(go*1.25*rim,0.));}                                        /* so reflections bend round the edge and the rim catches the light */
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
   vec3 col=env(r); float best=1e9;
   for(int i=0;i<8;i++){                                                           /* the covers: flat squares in the room */
@@ -949,7 +954,7 @@ void main(){
     best=tt; float fi=float(i); vec2 tile=vec2(mod(fi,4.),floor(fi/4.));
     col=texture2D(uT,(tile+clamp(q+.5,.02,.98))/vec2(4.,2.)).rgb*(.92+.2*max(0.,-r.y));}
   if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f; c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),uBW);   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
-    gl_FragColor=vec4(c,clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.));return;}
+    gl_FragColor=vec4(c,max(clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.),.34*rim*rim));return;}   /* where the glass curves away, the picture under it gets a little darker */
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
   col=mix(col,vec3(.8,.81,.83)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
   col=mix(col,vec3(dot(col,vec3(.299,.587,.114))),uBW);                               /* Photography: the room it mirrors is black and white */
