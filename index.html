@@ -142,6 +142,28 @@ a{color:inherit}
 .pill{position:relative}
 .pill::after{content:"";position:absolute;inset:-15px -30px}   /* the whole chin around it counts as the button, down to the very edge: easy to hit and to hold with a thumb */
 .pill:active{filter:brightness(.85)}
+/* Crossing between the public site and the private side. It is another page on another address, so it has to load; this hides the seam.
+   Leaving: the rim of the screen lights up white and the screen fills with light. Arriving: the other side starts in that same light,
+   at the same distance, turned the same way, on the same album. Then the light lifts and the tabs come up one by one. */
+.screen .flash{position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:inherit;opacity:0;background:radial-gradient(120% 90% at 50% 42%,#fff 0,#f4f7ff 55%,#dde6ff 100%)}
+.device.warp .screen{box-shadow:0 0 0 2px rgba(255,255,255,.92),0 0 34px 10px rgba(255,255,255,.55);transition:box-shadow .45s ease-in}
+.device.warp .flash{opacity:1;transition:opacity .45s ease-in}
+html.arriving .device .screen{box-shadow:0 0 0 2px rgba(255,255,255,.92),0 0 34px 10px rgba(255,255,255,.55)}
+html.arriving .flash{opacity:1}
+html.crossed .hud{animation:none}                                   /* no fade-in of the corners: they were there a moment ago */
+html.opened .device .screen{transition:box-shadow 1s ease-out}
+html.opened .flash{transition:opacity .75s ease-out}
+html.opened .dock button{animation:unfold .6s var(--spring) both}
+html.opened .dock button:nth-child(2){animation-delay:.09s}
+html.opened .dock button:nth-child(3){animation-delay:.18s}
+html.opened .dock button:nth-child(4){animation-delay:.27s}
+html.opened .dock button:nth-child(5){animation-delay:.36s}
+@keyframes unfold{from{opacity:0;transform:translateY(14px)}}
+/* the key field on the closed door: no label, no button, just a line */
+.key{display:block;width:150px;margin:22px auto 0;padding:7px 4px;text-align:center;font:500 14px var(--mono);letter-spacing:.3em;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;outline:0;transition:border-color .2s}
+.key:focus{border-bottom-color:var(--ink)}
+.key.no{animation:no .32s}
+@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 /* clicked: the same light, a step stronger with every click that follows quickly. The third click opens the private part, like the hold.
    Afterwards the light fades out instead of switching off. */
 .device .pill{transition:transform .15s,box-shadow .7s ease-out}
@@ -257,6 +279,7 @@ a{color:inherit}
 /* Phones: the player floats low, close to the thumb. It reaches up to just below the line of links, so the screen is as long as the phone allows. (Same numbers as in limits().) */
 @media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
 </style>
+<script>if(/^#arrive=/.test(location.hash))document.documentElement.className+=' arriving crossed'</script>
 </head>
 <body>
 <div class="scene" id="scene">
@@ -274,6 +297,7 @@ a{color:inherit}
       <i class="grip l" aria-hidden="true"></i><i class="grip r" aria-hidden="true"></i>
       <div class="rear" aria-hidden="true"><svg class="mark" viewBox="0 0 64 64"><mask id="mkE"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g mask="url(#mkE)"><path d="M46.8 34.6L59.6 36.9M45 39.5L51.5 43.2M41.6 43.5L50 53.4M37.1 46.1L39.7 53.1M32 47L32 60M26.9 46.1L24.3 53.1M22.4 43.5L14 53.4M19 39.5L12.5 43.2M17.2 34.6L4.4 36.9M17.2 29.4L9.8 28.1M19 24.5L7.8 18M22.4 20.5L17.5 14.8M26.9 17.9L22.4 5.7M32 17L32 9.5M37.1 17.9L41.6 5.7M41.6 20.5L46.5 14.8M45 24.5L56.2 18M46.8 29.4L54.2 28.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="10.5" fill="currentColor"/></g><circle cx="41.3" cy="22.7" r="3.9" fill="currentColor"/></svg></div>
       <div class="screen">
+        <div class="flash" aria-hidden="true"></div>
         <header class="bar">
           <span><svg class="eye" viewBox="0 0 64 64" aria-hidden="true"><mask id="mkB"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g mask="url(#mkB)"><path d="M46.8 34.6L59.6 36.9M45 39.5L51.5 43.2M41.6 43.5L50 53.4M37.1 46.1L39.7 53.1M32 47L32 60M26.9 46.1L24.3 53.1M22.4 43.5L14 53.4M19 39.5L12.5 43.2M17.2 34.6L4.4 36.9M17.2 29.4L9.8 28.1M19 24.5L7.8 18M22.4 20.5L17.5 14.8M26.9 17.9L22.4 5.7M32 17L32 9.5M37.1 17.9L41.6 5.7M41.6 20.5L46.5 14.8M45 24.5L56.2 18M46.8 29.4L54.2 28.1" fill="none" style="stroke:var(--eye,#6ea6e0)" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="10.2" fill="none" style="stroke:var(--eye,#6ea6e0)" stroke-width="2"/></g><circle cx="41.3" cy="22.7" r="3.9" fill="currentColor"/></svg><b>Simon Krülle</b> · <span id="clock">Portfolio</span></span>
           <span class="tools"><button class="dotbtn" id="tilt" data-on="0" hidden aria-pressed="false" aria-label="Tilt control: off. Tap to steer the view by tilting the phone"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.3" y="2.6" width="5.4" height="10.8" rx="1.4" transform="rotate(-18 8 8)" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.6 5.2a7.2 7.2 0 0 0 0 5.6M14.4 5.2a7.2 7.2 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button><button class="dotbtn" id="mus" data-m="hum" aria-label="Background music: hum. Tap to change"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.2V3.4l7-1.6v8.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.3" cy="12.3" rx="2.1" ry="1.7" fill="currentColor"/><ellipse cx="11.3" cy="10.5" rx="2.1" ry="1.7" fill="currentColor"/></svg></button><button class="dotbtn" id="snd" data-on="1" aria-pressed="true" aria-label="Sound on. Tap to mute"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 6.2h2.3L8 3.3v9.4L4.5 9.8H2.2z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M10.4 6a2.9 2.9 0 0 1 0 4"/><path d="M12.3 4.2a5.4 5.4 0 0 1 0 7.6"/></g><path class="off" d="M10.6 6.2l3.4 3.6M14 6.2l-3.4 3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></span>
@@ -828,12 +852,55 @@ function doorLink(){
   $('#doorYes').onclick=()=>{let ok=true; try{localStorage.setItem('sk-door',u)}catch(e){ok=false} doorPage(ok?'Linked':'Private',ok?'Hold the home button for two seconds, or click it three times, to open it.':'This browser does not keep settings, so the link could not be saved.')};
   $('#doorNo').onclick=()=>show('lib');
 }
+/* ----- crossing over. The other side gets the album, the distance and the turn of the player in the address (#arrive=...),
+   numbers only, so it can open exactly where this side stopped. */
+function cross(url,album){
+  const to=url+'#arrive='+[album==null?idx:album,zm.toFixed(3),rx.toFixed(1),ry.toFixed(1)].join(',');
+  if(calm){location.href=to;return}
+  dev.classList.add('warp'); setTimeout(()=>{location.href=to},470);
+}
+/* Is the private side reachable from here at all? It only is while this device is in the same private network. Asking first saves a browser error page. */
+function knock(u){return new Promise(done=>{
+  const c=new AbortController(), t=setTimeout(()=>{c.abort();done(false)},2500);
+  fetch(u+'/knock',{mode:'no-cors',cache:'no-store',signal:c.signal}).then(()=>{clearTimeout(t);done(true)},()=>{clearTimeout(t);done(false)})})}
+function enter(u){
+  if(!calm)dev.classList.add('warp');
+  const at=Date.now();
+  knock(u).then(ok=>{
+    if(ok){setTimeout(()=>cross(u+'/'),Math.max(0,300-(Date.now()-at)));return}
+    dev.classList.remove('warp');
+    doorPage('Private','The private side cannot be reached from this device right now. It needs Tailscale switched on.','<button class="open" id="doorGo" style="margin-top:18px">Try anyway</button>');
+    $('#doorGo').onclick=()=>cross(u+'/');
+  });
+}
+/* The address of the private side is in this page only as a locked box. The right word opens the box on this device, once.
+   The word hides the address from visitors; it is not what protects the private side. That is the private network and the passkey. */
+const DOOR_BOX='v1.2000000.Ow9wK4ZkVBUxYmat_25wiw.dnQfLPZTsZ6xwaj9.wAHaFgDnp1wKEAc4GnUQDm_KR9g26ZEVbRJm3hYdVS7qSRStmFoYcNtUEl0q_MGt';
+async function unlock(word){
+  const [v,n,salt,iv,box]=DOOR_BOX.split('.'); if(v!=='v1'||!window.crypto||!crypto.subtle)return '';
+  const b=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),ch=>ch.charCodeAt(0));
+  try{
+    const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(word.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(salt),iterations:+n,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+    const u=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(iv)},key,b(box)));
+    return DOOR_OK.test(u)?u:'';
+  }catch(e){return ''}
+}
 function openPrivate(){
-  const u=PRIVATE||door(); if(u){location.href=u;return}
+  if(PRIVATE){cross(PRIVATE);return}
+  const u=door(); if(u){enter(u);return}
   $('#album').innerHTML=`<div class="page"><button class="backbtn" id="back">‹ Portfolio</button>
     <div class="hero" style="margin-top:56px"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" style="color:var(--ink)"><rect x="17" y="29" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 29v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="40.5" r="3" fill="currentColor"/></svg>
-    <h3>Private</h3><p>This part is not open to visitors.</p></div></div>`;
+    <h3>Private</h3><p>This part is not open to visitors.</p>
+    ${DOOR_BOX?'<form id="keyform"><input class="key" id="key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Key"></form>':''}</div></div>`;
   $('#back').onclick=()=>show('lib'); show('album'); sfx.open(0);
+  const f=$('#keyform'); if(f)f.onsubmit=async e=>{
+    e.preventDefault(); const k=$('#key'), w=k.value; if(!w||k.disabled)return; k.disabled=true;
+    const u=await unlock(w);
+    if(!u){k.disabled=false; k.value=''; k.classList.remove('no'); void k.offsetWidth; k.classList.add('no'); k.focus(); return}
+    try{localStorage.setItem('sk-door',u)}catch(_){}   /* from now on this device goes straight through */
+    k.blur(); enter(u);
+  };
 }
 $('#veil').onclick=()=>show('lib');
 document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
@@ -1232,7 +1299,22 @@ function sats(){
   MIR.forEach(m=>m.quads(SAT.map(([x,y,z,r,s])=>[x*k,y,z,r,s])));   /* the computed mirrors get the same eight covers */
 }
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
-build(); sats(); limits(true); MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
+build(); sats(); limits(true);
+/* arriving from the other side: same album, same distance, same turn, in the light the other side left in. Then the light lifts. */
+{const m=/^#arrive=(\d{1,2}),(\d(?:\.\d{1,3})?),(-?\d{1,3}(?:\.\d)?),(-?\d{1,4}(?:\.\d)?)$/.exec(location.hash);
+ if(m||document.documentElement.classList.contains('arriving')){
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(m){
+    idx=tgt=Math.min(DATA.length-1,+m[1]); flow.scrollLeft=idx*W; paint(); meta(); bgC=null; if(DATA[idx])setBg(DATA[idx]);
+    zm=zmT=Math.max(zmin,Math.min(zmax,+m[2])); stage.style.zoom=zm.toFixed(3);
+    rx=rxT=Math.max(-40,Math.min(40,+m[3])); ry=ryT=+m[4];
+  }
+  const lift=()=>{const h=document.documentElement; h.classList.add('opened'); h.classList.remove('arriving'); setTimeout(()=>h.classList.remove('opened'),1600)};
+  addEventListener('pageshow',e=>{if(e.persisted)lift()});   /* coming back with the browser's Back button: no light left standing */
+  setTimeout(lift,calm?0:420);
+ }}
+addEventListener('pageshow',e=>{if(e.persisted)dev.classList.remove('warp')});   /* Back to a page that was left in the light: switch it off */
+MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
 {const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k); else doorLink()}
 </script>
 </body>
