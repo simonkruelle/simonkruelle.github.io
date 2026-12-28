@@ -533,6 +533,9 @@ const ART={
 
 /* ---------- Player ---------- */
 const $=s=>document.querySelector(s), W=168, flow=$('#flow'), scene=$('#scene');
+/* Phones get a lighter picture: their graphics chip is small and gets hot, and the browser inside apps such as Instagram gives a page
+   little memory and closes it when it asks for too much. TOUCH: any phone or tablet. INAPP: opened inside another app. */
+const TOUCH=!matchMedia('(hover:hover) and (pointer:fine)').matches, INAPP=/Instagram|FBAN|FBAV|FB_IAB|LinkedInApp|Line\/|TikTok|Snapchat|musical_ly/i.test(navigator.userAgent);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let idx=0, tgt=0, settle=0, dragged=false;
 function coverHTML(a){
@@ -895,7 +898,7 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
   const FS=`precision highp float;
 varying vec2 v;
-uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
+uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
   vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
@@ -922,8 +925,8 @@ void main(){
   vec3 iv=1./(d+vec3(1e-5)*(1.-abs(sign(d)))), t1=(vec3(-uHalf-G,-T)-eL)*iv, t2=(vec3(uHalf+G,0.)-eL)*iv, ta=min(t1,t2), tb=max(t1,t2);
   float tn=max(max(ta.x,ta.y),max(ta.z,0.)), tf=min(min(tb.x,tb.y),tb.z);        /* where the line enters and leaves the box around the player */
   if(tf<=tn){gl_FragColor=vec4(0.);return;}
-  float dt=(tf-tn)/64., t=tn, hit=-1.;
-  for(int i=0;i<65;i++){if(F(eL+d*t)<=0.){hit=t;break;} t+=dt;}                   /* walk along it until it meets the metal */
+  float dt=(tf-tn)/uN, t=tn, hit=-1.;                                             /* uN steps: 64 on a desk, 40 on a phone */
+  for(int i=0;i<65;i++){if(float(i)>uN)break; if(F(eL+d*t)<=0.){hit=t;break;} t+=dt;}                   /* walk along it until it meets the metal */
   if(hit<0.){gl_FragColor=vec4(0.);return;}                                       /* it passes the player: nothing to draw */
   float lo=max(hit-dt,tn), hi=hit; for(int i=0;i<7;i++){float m=.5*(lo+hi); if(F(eL+d*m)<=0.)hi=m; else lo=m;}
   vec3 hL=eL+d*hi; vec2 h=hL.xy; const vec2 E=vec2(.5,0.);
@@ -1014,11 +1017,11 @@ void main(){
     try{gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sc);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(U('uS'),1); gl.activeTexture(gl.TEXTURE0)}catch(e){}
   }
-  let bg=[.16,.29,.81], lost=false, res=soft?.75:2;   /* twice as fine as the page, so edges come out smooth; without a graphics chip coarser */
+  let bg=[.16,.29,.81], lost=false, res=soft?.75:INAPP?1:TOUCH?1.25:2;   /* twice as fine as the page, so edges come out smooth; without a graphics chip coarser */
   const scrn=dev.querySelector('.screen'), rear=dev.querySelector('.rear'), off=()=>{lost=true;cv.style.visibility='hidden'; if(glass)scrn.classList.remove('glg'); else{dev.classList.remove('glf','hi');rear.classList.remove('gl')}}; let hid=false, box='';
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();off()});
   if(glass){scrn.prepend(cv);scrn.classList.add('glg')} else {dev.parentNode.insertBefore(cv,dev);dev.classList.add('glf');rear.classList.add('gl');if(!soft)dev.classList.add('hi')}
-  gl.uniform1f(U('uFine'),soft?0:1);
+  gl.uniform1f(U('uFine'),soft?0:1); gl.uniform1f(U('uN'),TOUCH?40:64);
   const uBW=U('uBW'); let bw=0;
   return {
     off, bg(c){bg=c.map(x=>x/255)}, bw(v){bw=v},
@@ -1048,7 +1051,7 @@ void main(){
     get res(){return res}, set res(x){res=x}, get soft(){return soft}
   };
 }
-const GLB=mkMirror('body'), MIR=[GLB].concat(GLB&&!GLB.soft?[mkMirror('glass')]:[]).filter(Boolean);
+const GLB=mkMirror('body'), MIR=[GLB].concat(GLB&&!GLB.soft&&!INAPP?[mkMirror('glass')]:[]).filter(Boolean);   /* inside other apps: one computed picture only, the glass is painted */
 /* How far the eye is from the player, measured on the page itself (browsers differ on whether zooming moves it). */
 let camD=1600, camKey='';
 function camera(){const k=stage.style.zoom+'|'+innerWidth+'x'+innerHeight; if(k===camKey)return; camKey=k;
@@ -1072,7 +1075,7 @@ function limits(first){
 }
 const t0=performance.now();
 function render(now){
-  {const q=!fine&&drag&&drag.moved?1.2:tiltOn?1.5:2; MIR.forEach(m=>{if(!m.soft&&m.res!==q)m.res=q})}   /* phones: while the player is being turned the mirror is computed coarser, so it keeps up with the finger */
+  {const q=INAPP?1:TOUCH?((drag&&drag.moved)||tiltOn?1:1.25):2; MIR.forEach(m=>{if(!m.soft&&m.res!==q)m.res=q})}   /* phones: while the player is being turned the mirror is computed coarser, so it keeps up with the finger */
   const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?1.7:1; /* almost still while the pointer is on the screen */
   const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
   const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05&&zm===zmT;
@@ -1096,8 +1099,11 @@ function render(now){
    shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
 }
+let skip=false;
 function frame(now){
   raf=0;
+  /* phones: when nobody has touched the page for a moment, the room is drawn 30 times a second instead of 60: half the work, same calm drift */
+  if(TOUCH&&!drag&&!tiltOn&&now-lastAct>1500&&(skip=!skip)){raf=requestAnimationFrame(frame);return}
   const dt=Math.min(.1,(now-(last||now))/1000), k=r=>1-Math.exp(-dt*r); last=now;
   read+=(readT-read)*k(7); if(Math.abs(readT-read)<.003)read=readT;
   {const r=tiltOn?10:3.2; cx+=(ax-cx)*k(r); cy+=(ay-cy)*k(r)}   /* a tilt is followed quickly, so the player feels fixed in the room */ hov+=(hovT-hov)*k(5);
