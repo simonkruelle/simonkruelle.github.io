@@ -76,7 +76,7 @@ a{color:inherit}
 .hud .ic{display:none;width:17px;height:17px}
 .tl{left:24px;top:22px}.tr{right:24px;top:22px;display:flex;gap:18px}.bl{left:24px;bottom:20px}.br{right:24px;bottom:20px;display:flex;gap:18px}
 /* Phones: one line at the very bottom (three symbols, then the legal links), so the player can be longer and sit lower, nearer the thumb */
-@media (max-width:720px){.tl{left:0;right:0;top:14px;text-align:center}.tl b,.tl .sep{display:none}.bl{display:none}
+@media (max-width:720px){.tl{display:none}.bl{display:none}
   .tr{left:0;right:calc(50% + 22px);top:auto;bottom:5px;justify-content:flex-end;gap:2px}.tr a{padding:6px;display:block}.tr .ic{display:block}.tr span{display:none}
   .br{left:calc(50% - 4px);right:0;bottom:14px;justify-content:flex-start;gap:16px;font-size:10px}}
 
@@ -232,7 +232,7 @@ a{color:inherit}
 .zoom[hidden]{display:none}
 .zoom img{width:min(82%,310px);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.7);animation:arrive .35s var(--spring) both}
 /* Phones: a longer player that takes more of the height (same numbers as in limits()) */
-@media (max-width:720px){.scene{padding:40px 12px 30px}.stage{width:min(89vw,400px)}.screen{height:clamp(440px,calc(100svh - 174px),700px)}}
+@media (max-width:720px){.scene{padding:26px 12px 30px}.stage{width:min(89vw,400px)}.screen{height:clamp(440px,calc(100svh - 160px),700px)}}
 </style>
 </head>
 <body>
@@ -300,7 +300,7 @@ a{color:inherit}
     <div class="shadow" id="shadow" aria-hidden="true"></div>
   </main>
 
-  <p class="hud tl"><b>Simon Krülle</b><span class="sep"> · </span>Robotics and machine learning · Munich</p>
+  <p class="hud tl"><b>Simon Krülle</b></p>
   <nav class="hud tr" id="links" aria-label="Elsewhere"></nav>
   <p class="hud bl" id="hint">Move the mouse · scroll to step closer · drag the chrome edge to turn it</p>
   <p class="hud br"><a href="#imprint" data-legal="imprint">Imprint</a><a href="#privacy" data-legal="privacy">Privacy</a></p>
@@ -1022,7 +1022,7 @@ const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
   const ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
-  const nat=ph?Math.max(440,Math.min(700,innerHeight-174))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?70:110))/nat);
+  const nat=ph?Math.max(440,Math.min(700,innerHeight-160))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?56:110))/nat);
   zmax=Math.max(fit,Math.min(1.35,(innerHeight-20)/nat)); zmin=.75*fit;
   zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
 }
