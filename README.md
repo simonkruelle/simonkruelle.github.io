@@ -1,8 +1,8 @@
-# simonkruelle.github.io
+# simonkruelle.com
 
 This is the code behind my personal site:
 
-**→ [simonkruelle.github.io](https://simonkruelle.github.io)**
+**→ [simonkruelle.com](https://simonkruelle.com)**
 
 Robotics and machine learning, Munich. The site is a small player you can turn around in your hand. Every album on it is one of my projects.
 
