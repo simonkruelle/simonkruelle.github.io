@@ -763,11 +763,33 @@ const PRIVATE='';
  ['pointerup','pointerleave','pointercancel'].forEach(k=>hb.addEventListener(k,stop));
  hb.addEventListener('contextmenu',e=>e.preventDefault());
  hb.onclick=()=>{if(held){held=false;return} show('lib')}}
-function openPrivate(){
-  if(PRIVATE){location.href=PRIVATE;return}
+/* The private part has its own server and its own sign-in. Its address is not in this page: a device learns it once
+   (from the private side, through an address ending in #door=...) and keeps it in its own storage. Everyone else sees a closed door. */
+const DOOR_OK=/^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i;
+function door(){try{const u=localStorage.getItem('sk-door')||''; return DOOR_OK.test(u)?u:''}catch(e){return ''}}
+function doorPage(title,line,buttons){
   $('#album').innerHTML=`<div class="page"><button class="backbtn" id="back">‹ Portfolio</button>
     <div class="hero" style="margin-top:56px"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" style="color:var(--ink)"><rect x="17" y="29" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 29v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="40.5" r="3" fill="currentColor"/></svg>
-    <h3>Private</h3><p>Nothing to sign in to yet. This door will open later.</p></div></div>`;
+    <h3>${esc(title)}</h3><p>${esc(line)}</p>${buttons||''}</div></div>`;
+  $('#back').onclick=()=>show('lib'); show('album');
+}
+/* #door=<address> asks first, because a link could come from anyone; #door=off forgets the address */
+function doorLink(){
+  const m=/^#door=(.*)$/.exec(location.hash); if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  let u=''; try{u=decodeURIComponent(m[1]).replace(/\/$/,'')}catch(e){}
+  if(u==='off'){try{localStorage.removeItem('sk-door')}catch(e){} doorPage('Unlinked','The home button on this device no longer opens anything.');return}
+  if(!DOOR_OK.test(u)){doorPage('Private','That link is not valid.');return}
+  doorPage('Link this device?','Holding the home button for two seconds will open '+u.replace(/^https:\/\//,'')+' on this device.',
+    '<button class="open" id="doorYes" style="margin-top:18px">Link</button><button class="backbtn" id="doorNo" style="margin-top:6px">Cancel</button>');
+  $('#doorYes').onclick=()=>{let ok=true; try{localStorage.setItem('sk-door',u)}catch(e){ok=false} doorPage(ok?'Linked':'Private',ok?'Hold the home button for two seconds to open it.':'This browser does not keep settings, so the link could not be saved.')};
+  $('#doorNo').onclick=()=>show('lib');
+}
+function openPrivate(){
+  const u=PRIVATE||door(); if(u){location.href=u;return}
+  $('#album').innerHTML=`<div class="page"><button class="backbtn" id="back">‹ Portfolio</button>
+    <div class="hero" style="margin-top:56px"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" style="color:var(--ink)"><rect x="17" y="29" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 29v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="40.5" r="3" fill="currentColor"/></svg>
+    <h3>Private</h3><p>This part is not open to visitors.</p></div></div>`;
   $('#back').onclick=()=>show('lib'); show('album'); sfx.open(0);
 }
 $('#veil').onclick=()=>show('lib');
@@ -781,7 +803,7 @@ function openLegal(k){
   show('album'); try{history.replaceState(null,'','#'+k)}catch(e){}
 }
 document.querySelectorAll('[data-legal]').forEach(a=>a.onclick=e=>{e.preventDefault(); openLegal(a.dataset.legal)});
-addEventListener('hashchange',()=>{const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k)});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k); else doorLink()});
 $('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus();sfx.pop(1)};
 $('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus();sfx.pop(0)};
 document.addEventListener('keydown',e=>{
@@ -1140,7 +1162,7 @@ function sats(){
 }
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
 build(); sats(); limits(true); MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
-{const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k)}
+{const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k); else doorLink()}
 </script>
 </body>
 </html>
