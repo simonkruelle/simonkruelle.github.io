@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simon Krülle · Robotics and machine learning</title>
-<meta name="description" content="Simon Krülle works on robot learning, dexterous manipulation and computer vision. His projects, shown as albums in a chrome music player.">
+<meta name="description" content="Simon Krülle, Robotics M.Sc. at TUM: dexterous robot hands and learning from human demonstration. His projects, shown as albums in a chrome music player.">
 <meta property="og:title" content="Simon Krülle · Robotics and machine learning">
 <meta property="og:description" content="Projects in robot learning, dexterous manipulation and computer vision, shown as albums in a chrome music player.">
 <meta property="og:type" content="website">
@@ -34,13 +34,10 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---- the room ---- */
-.scene{position:relative;min-height:100svh;overflow:hidden;display:grid;place-items:center;padding:52px 16px 58px;perspective:1500px;perspective-origin:50% 46%}
+.scene{position:relative;height:100svh;overflow:hidden;display:grid;place-items:center;padding:52px 16px 58px;perspective:1500px;perspective-origin:50% 46%}
 .world{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;will-change:transform}
 .world>*{position:absolute;left:50%;top:50%}
 .wall{width:3400px;height:2000px;margin:-1000px 0 0 -1700px;transform:translateZ(-900px);background:radial-gradient(34% 44% at 50% 46%,#2a2e37 0,#14161b 46%,#08090b 100%)}
-.name{position:absolute;left:50%;top:46%;width:calc(160vw - 120px);max-width:3000px;transform:translate(-50%,-50%);margin:0;display:flex;justify-content:space-between;gap:720px;font:700 clamp(64px,calc(21vw - 116px),300px)/1.15 var(--sans);letter-spacing:-.045em;text-transform:uppercase;color:rgba(255,255,255,.035);-webkit-text-stroke:1.5px rgba(255,255,255,.2)}
-.name span{flex:1}
-.name span:first-child{text-align:right}
 .ground{width:3400px;height:1700px;margin-left:-1700px;transform-origin:50% 0;transform:translate3d(0,440px,-900px) rotateX(90deg);background:radial-gradient(60% 75% at 50% 45%,transparent 18%,#08090b 76%),radial-gradient(22% 30% at 50% 53%,rgba(180,200,255,.13),transparent),repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 140px),repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 140px),#0a0b0e}
 #sats,#dust{transform-style:preserve-3d;width:0;height:0}
 .sat{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);transform:translate3d(var(--x),var(--y),var(--z)) rotateY(var(--r));pointer-events:auto;transition:opacity .3s}
@@ -57,10 +54,11 @@ a{color:inherit}
 /* ---- corner texts ---- */
 .hud{position:absolute;z-index:3;margin:0;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);animation:fadein 1.2s ease .3s both}
 @keyframes fadein{from{opacity:0}}
+.hud b{font-weight:500;color:var(--ink)}
 .hud a{color:var(--soft);text-decoration:none;text-underline-offset:4px;transition:color .2s}
 .hud a:hover{color:var(--ink);text-decoration:underline}
 .tl{left:24px;top:22px}.tr{right:24px;top:22px;display:flex;gap:18px}.bl{left:24px;bottom:20px}.br{right:24px;bottom:20px;display:flex;gap:18px}
-@media (max-width:720px){.tl{left:0;right:0;top:16px;text-align:center}.tr{left:0;right:0;top:auto;bottom:38px;justify-content:center}.bl{display:none}.br{left:0;right:0;bottom:14px;justify-content:center;font-size:10px}}
+@media (max-width:720px){.tl{left:0;right:0;top:16px;text-align:center}.tl b,.tl .sep{display:none}.tr{left:0;right:0;top:auto;bottom:38px;justify-content:center}.bl{display:none}.br{left:0;right:0;bottom:14px;justify-content:center;font-size:10px}}
 
 /* ---- the player: a slab with a real back and edge ---- */
 .stage{position:relative;z-index:2;width:min(92vw,400px);display:grid;gap:14px;perspective:1600px;user-select:none;-webkit-user-select:none;animation:arrive 1.1s var(--spring) both}
@@ -78,7 +76,7 @@ a{color:inherit}
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.02) 22%,transparent 36%);z-index:5}
 .chin{height:56px;display:grid;place-items:center}
 .pill{width:72px;height:10px;border-radius:10px;background:linear-gradient(#70747b,#f0f1f3);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.7);transition:transform .15s}
-.pill:active{transform:scale(.94)}
+.pill:active{filter:brightness(.85)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 20px 10px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim);position:relative;z-index:2}
 .bar b{font-weight:500;color:var(--ink)}
 .chip{padding:4px 10px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);color:var(--dim);transition:color .2s,box-shadow .2s}
@@ -100,13 +98,13 @@ a{color:inherit}
 .now h3{margin:0;font:600 20px/1.2 var(--sans);letter-spacing:-.015em}
 .now p{margin:5px 0 0;color:var(--dim);font-size:13px;min-height:2.9em;text-wrap:balance}
 .open{display:block;margin:8px auto 0;padding:8px 18px;border-radius:20px;font:600 12px var(--sans);color:var(--glass);background:var(--ink);transition:transform .15s}
-.open:active{transform:scale(.96)}
+.open:active{opacity:.8}
 .step{display:flex;align-items:center;justify-content:center;gap:18px;align-self:end;padding:6px 0 14px;font:400 11px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums}
 .step{min-height:0}
 @media (max-height:770px){.step{display:none}}
 .step button{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);font-size:16px;color:var(--ink);transition:background .2s,transform .15s}
 .step button:hover{background:rgba(255,255,255,.08)}
-.step button:active{transform:scale(.92)}
+.step button:active{background:rgba(255,255,255,.16)}
 .step button:disabled{opacity:.3;cursor:default}
 .page{height:100%;overflow-y:auto;padding:0 20px 24px;user-select:text;-webkit-user-select:text;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
 .page::-webkit-scrollbar{width:4px}.page::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px}
@@ -127,17 +125,37 @@ a{color:inherit}
 .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--line);background:rgba(6,7,10,.9);position:relative;z-index:2}
 .dock button{padding:14px 0 16px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);box-shadow:inset 0 2px 0 transparent;transition:color .2s}
 .dock button[aria-current="true"]{color:var(--ink);box-shadow:inset 0 2px 0 var(--accent)}
-.about{padding-top:8px}
-.about h3{margin:10px 0 14px;font:600 21px var(--sans);letter-spacing:-.015em}
-.about p{margin:0 0 12px;color:var(--soft)}
-.about a{color:var(--accent);text-underline-offset:3px;margin-right:14px}
+.about{padding-top:6px}
+#about{position:relative}
+.handle{margin:10px 0 12px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--dim)}
+.who{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:16px;margin:0 0 14px}
+/* The photo sits in a thin chrome ring, like the player itself. Tap it to see it large. */
+.ava{width:92px;height:92px;border-radius:50%;padding:5px;cursor:zoom-in;background:conic-gradient(from 200deg,#fdfdfd,#878b92,#eef0f2,#74787f,#fdfdfd,#9da1a8,#fdfdfd);box-shadow:0 8px 20px rgba(0,0,0,.55)}
+.ava img,.zoom img{display:block;width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover}
+.ava img{height:100%;box-shadow:0 0 0 3px var(--glass)}
+.stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.stats b{display:block;font:600 17px/1.2 var(--sans);letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats span{font-size:11.5px;color:var(--dim)}
+.about h3{margin:0;font:600 15px var(--sans);letter-spacing:-.005em}
+.about .cat{margin:1px 0 8px;font-size:12.5px;color:var(--dim)}
+.about p{margin:0 0 6px;color:var(--soft)}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 18px!important}
+.btns a{display:block;padding:8px 0;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);text-align:center;font:600 12px var(--sans);text-decoration:none;transition:background .2s}
+.btns a:hover{background:rgba(255,255,255,.16)}
+.cap{margin:0 0 10px!important;padding-top:12px;border-top:1px solid var(--line);font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)!important}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 -8px}
+.grid .cover{width:100%;height:auto;aspect-ratio:1;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:filter .2s}
+.grid .cover:hover{filter:brightness(1.25)}
+.zoom{position:absolute;inset:0;z-index:3;display:grid;place-items:center;width:100%;background:rgba(6,7,10,.94);cursor:zoom-out;animation:fade .2s}
+.zoom[hidden]{display:none}
+.zoom img{width:min(82%,310px);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.7);animation:arrive .35s var(--spring) both}
 </style>
 </head>
 <body>
 <div class="scene" id="scene">
 
   <div class="world" id="world">
-    <div class="wall"><h1 class="name"><span>Simon</span><span>Krülle</span></h1></div>
+    <div class="wall"></div>
     <div class="ground"></div>
     <div id="sats"></div>
     <div id="dust" aria-hidden="true"></div>
@@ -169,12 +187,24 @@ a{color:inherit}
         <section class="view" id="album" hidden></section>
         <section class="view" id="about" hidden>
           <div class="page about">
-            <h3>About</h3>
-            <p>I am Simon, a master's student in Robotics, Cognition, Intelligence at the Technical University of Munich.</p>
-            <p>I work on robot learning, dexterous manipulation and computer vision, and I like to build the hardware too.</p>
-            <p>Each album in this player is one project. Flip through them and open one to see what is inside.</p>
-            <p id="aboutlinks"></p>
+            <p class="handle">@simonkruelle</p>
+            <div class="who">
+              <button class="ava" id="ava" aria-label="Show the photo larger"><img src="me.jpg" width="640" height="640" alt="Simon Krülle, a black-and-white double exposure: his face behind tall flowers, in front of a brick wall"></button>
+              <ul class="stats">
+                <li><b id="nalb"></b><span>albums</span></li>
+                <li><b id="ntr"></b><span>tracks</span></li>
+                <li><b>TUM</b><span>Munich</span></li>
+              </ul>
+            </div>
+            <h3>Simon Krülle</h3>
+            <p class="cat">Robotics M.Sc. @ TUM</p>
+            <p>I work on dexterous robot hands and on robots that learn from human demonstration, and I like to build the hardware too.</p>
+            <p>Cognitive science background. Into human-robot interaction, rehabilitation and bio-inspired robots.</p>
+            <p class="btns" id="aboutlinks"></p>
+            <p class="cap">Albums · one project each</p>
+            <div class="grid" id="grid"></div>
           </div>
+          <button class="zoom" id="zoom" hidden aria-label="Close the photo"><img src="me.jpg" alt=""></button>
         </section>
         <nav class="dock" aria-label="Sections">
           <button data-tab="lib" aria-current="true">Library</button>
@@ -186,15 +216,16 @@ a{color:inherit}
     <div class="shadow" id="shadow" aria-hidden="true"></div>
   </main>
 
-  <p class="hud tl">Robotics and machine learning · Munich</p>
+  <p class="hud tl"><b>Simon Krülle</b><span class="sep"> · </span>Robotics and machine learning · Munich</p>
   <nav class="hud tr" id="links" aria-label="Elsewhere"></nav>
-  <p class="hud bl" id="hint">Move the mouse · drag the chrome edge to turn it</p>
+  <p class="hud bl" id="hint">Move the mouse · scroll to step closer · drag the chrome edge to turn it</p>
   <p class="hud br"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></p>
 </div>
 
 <section class="sr">
-  <h2>About Simon Krülle</h2>
-  <p>Master's student in Robotics, Cognition, Intelligence at the Technical University of Munich. Works on robot learning, dexterous manipulation and computer vision.</p>
+  <h1>Simon Krülle</h1>
+  <h2>About</h2>
+  <p>Robotics M.Sc. student at the Technical University of Munich. Works on dexterous robot hands and on robots that learn from human demonstration. Cognitive science background. Into human-robot interaction, rehabilitation and bio-inspired robots.</p>
   <h2>Projects</h2>
   <ol>
     <li><b>dex-sbto</b>: Master&#x27;s thesis · TUM · 2026–27. Dexterous manipulation on the Kyber arm and hand. RL policies run on top of SBTO plans. Written at the ATARI chair with Prof. Majid Khadiv.</li>
@@ -254,6 +285,8 @@ const ci=(x,y,r,o=.95,f='none',w=3)=>`<circle cx="${P(x)}" cy="${P(y)}" r="${r}"
 const dot=(x,y,r,o=.95)=>`<circle cx="${P(x)}" cy="${P(y)}" r="${r}" fill="#fff" fill-opacity="${o}"/>`;
 const jt=(x,y,r=3.4)=>`<circle cx="${P(x)}" cy="${P(y)}" r="${r}" fill="#000" fill-opacity=".5"/>`;
 const WH='rgba(255,255,255,.95)', RAD=Math.PI/180;
+const chainOf=(x,y,a,lens,k,curl)=>{const c=[[x,y]];let g=a;lens.forEach(l=>{const p=c[c.length-1];c.push([p[0]+Math.cos((g-90)*RAD)*l*k,p[1]+Math.sin((g-90)*RAD)*l*k]);g+=curl});return c};
+const shade=c=>`<polyline points="${pts(c)}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`;
 const ART={
  'dex-sbto':()=>{ // a robot hand reaching for a target
   const chain=(x,y,a,lens,k,curl)=>{const c=[[x,y]];let g=a;lens.forEach(l=>{const p=c[c.length-1];c.push([p[0]+Math.cos((g-90)*RAD)*l*k,p[1]+Math.sin((g-90)*RAD)*l*k]);g+=curl});return c};
@@ -263,13 +296,16 @@ const ART={
   return tips.map(t=>ln([t,[150,46]],.42,1.6,'stroke-dasharray="1 7"')).join('')
    +pa('M100,186 Q100,172 114,172 L186,172 Q200,172 200,186 L200,238 Q200,252 186,252 L114,252 Q100,252 100,238 Z',0,WH,0)
    +pa('M130,252 L170,252 L166,284 L134,284 Z',0,'rgba(255,255,255,.5)',0)+f+ln(th,.95,11)+th.slice(0,2).map(q=>jt(q[0],q[1])).join('')+ci(150,46,13)},
- 'Wuji-Quartet':()=>{ // a robot arm pressing a piano key
-  const x0=36,w=28.5,y0=178,y1=264;let s=pa(`M${x0+w*3},${y0+52} h${w} v${y1-y0-52} h${-w} Z`,0,'rgba(255,255,255,.32)',0)+pa(`M${x0},${y0} h${w*8} v${y1-y0} h${-w*8} Z`);
+ 'Wuji-Quartet':()=>{ // a robot hand playing the piano
+  const x0=36,w=28.5,y0=54,y1=146;let s='';
+  [3,5].forEach(i=>s+=pa(`M${x0+w*i},${y0+52} h${w} v${y1-y0-52} h${-w} Z`,0,'rgba(255,255,255,.34)',0));
+  s+=pa(`M${x0},${y0} h${w*8} v${y1-y0} h${-w*8} Z`);
   for(let i=1;i<8;i++)s+=ln([[x0+w*i,y0],[x0+w*i,y1]],.95,2);
   [1,2,4,5,6].forEach(i=>s+=pa(`M${x0+w*i-9},${y0} h18 v52 h-18 Z`,0,WH,0));
-  const arm=[[246,46],[188,66],[140,114],[131,240]];
-  s+=ci(246,46,14,.5,'none',2)+ln(arm,.95,9)+arm.slice(0,3).map(q=>jt(q[0],q[1],3.4)).join('');
-  [18,32,46].forEach((r,i)=>s+=pa(`M${P(84+r*Math.cos(200*RAD))},${P(142+r*Math.sin(200*RAD))} A${r},${r} 0 0 1 ${P(84+r*Math.cos(285*RAD))},${P(142+r*Math.sin(285*RAD))}`,.78-.22*i,'none',2.5));
+  const fingers=[[118,216,-13,.82],[139,212,-5,.95],[162,212,3,1],[185,216,11,.88]].map(([x,y,a,k])=>chainOf(x,y,a,[36,29,23],k,a*.3)), th=chainOf(103,262,-58,[34,26],1,14);
+  s+=fingers.map(shade).join('')+shade(th)
+   +pa('M100,228 Q100,212 116,212 L184,212 Q200,212 200,228 L200,300 L100,300 Z',0,WH,0)
+   +fingers.map(c=>ln(c,.97,11)+c.slice(0,3).map(q=>jt(q[0],q[1])).join('')).join('')+ln(th,.97,11)+th.slice(0,2).map(q=>jt(q[0],q[1])).join('');
   return s},
  'MagPilot':()=>{ // field lines around a magnet, steering a small robot
   let s='';for(let k=4;k>=1;k--)[-1,1].forEach(d=>s+=pa(`M150,120 C${150+d*42*k},${120-36*k} ${150+d*42*k},${184+36*k} 150,184`,.86-.16*k,'none',2.5));
@@ -324,7 +360,7 @@ function coverHTML(a){
   return `<span class="gl">${esc(a.g)}</span>`;
 }
 function show(v){
-  ['lib','album','about'].forEach(x=>$('#'+x).hidden=x!==v);
+  ['lib','album','about'].forEach(x=>$('#'+x).hidden=x!==v); $('#zoom').hidden=true;
   document.querySelectorAll('.dock button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===(v==='about'?'about':'lib'))));
   setRead(v!=='lib');
 }
@@ -333,13 +369,21 @@ function build(){
   DATA.forEach((a,i)=>{
     const b=document.createElement('button');
     b.className='cover'; b.style.setProperty('--h',a.h); b.innerHTML=coverHTML(a); b.setAttribute('aria-label',a.t);
-    b.onclick=()=>{if(dragged)return; i===idx?openAlbum(i):go(i)};
     const slot=document.createElement('div'); slot.className='slot'; slot.append(b); flow.append(slot);
   });
   flow.insertAdjacentHTML('beforeend','<div class="sp"></div>');
   $('#shelf').textContent='Work · '+DATA.length+' albums';
   const html=LINKS.map(l=>`<a href="${esc(l[1])}" rel="me noopener">${esc(l[0])}</a>`).join('');
   $('#links').innerHTML=html; $('#aboutlinks').innerHTML=html;
+  /* About: the numbers and the grid of covers come from the same album list */
+  $('#nalb').textContent=DATA.length; $('#ntr').textContent=DATA.reduce((n,a)=>n+a.tr.length,0);
+  const grid=$('#grid'); grid.innerHTML='';
+  DATA.forEach((a,i)=>{
+    const t=document.createElement('button');
+    t.className='cover'; t.style.setProperty('--h',a.h); t.innerHTML=coverHTML(a); t.setAttribute('aria-label',a.t);
+    t.onclick=()=>openAlbum(i,'about');
+    grid.append(t);
+  });
   paint(); meta();
 }
 function paint(){
@@ -359,16 +403,16 @@ function meta(){
   $('#prev').disabled=idx===0&&tgt===0; $('#next').disabled=idx===DATA.length-1&&tgt===idx;
 }
 function go(i){tgt=i=Math.max(0,Math.min(DATA.length-1,i));flow.scrollTo({left:i*W,behavior:'smooth'})}
-function openAlbum(i){
+function openAlbum(i,from){
   const a=DATA[i]; if(!a)return;
   const rows=a.tr.map((x,j)=>{const [tt,ly]=Array.isArray(x)?x:[x,[]];
     return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${ly.map(l=>`<p>${esc(l)}</p>`).join('')}</span></li>`}).join('');
   const insta=LINKS.find(l=>l[0]==='Instagram');
-  $('#album').innerHTML=`<div class="page" style="--h:${+a.h}"><button class="backbtn" id="back">‹ Library</button>
+  $('#album').innerHTML=`<div class="page" style="--h:${+a.h}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Library'}</button>
     <div class="hero"><div class="cover" style="--h:${+a.h}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
     <p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
     ${a.t==='Photography'&&insta?`<a class="more" href="${esc(insta[1])}" rel="me noopener">See my photos on Instagram</a>`:''}</div>`;
-  $('#back').onclick=()=>show('lib');
+  $('#back').onclick=()=>show(from==='about'?'about':'lib');
   show('album'); tick();
 }
 function tick(){
@@ -377,6 +421,16 @@ function tick(){
     o.frequency.value=1700;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);
     o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.05)}catch(e){}
 }
+/* Clicks in the gallery go by position, because the tilted covers do not sit where they appear:
+   the middle opens the album, the sides flip one or two albums on. Keyboard presses use the focused cover. */
+$('#lib').addEventListener('click',e=>{
+  if(dragged||e.target.closest('.now,.step'))return;
+  const c=e.target.closest('.cover');
+  if(e.detail===0){if(c){const i=[...flow.querySelectorAll('.cover')].indexOf(c);i===idx?openAlbum(i):go(i)}return}
+  const r=flow.getBoundingClientRect(), k=(r.width/flow.offsetWidth)||1, dx=(e.clientX-(r.left+r.width/2))/k, dy=(e.clientY-(r.top+r.height/2))/k;
+  if(Math.abs(dy)>105||Math.abs(dx)>flow.offsetWidth/2)return;
+  if(Math.abs(dx)<82)openAlbum(idx); else go(tgt+Math.sign(dx)*(Math.abs(dx)<150?1:2));
+});
 /* When you scroll the gallery yourself (touch, trackpad), the buttons continue from where you stopped. */
 let byHand=false;
 ['touchstart','wheel'].forEach(ev=>flow.addEventListener(ev,()=>{byHand=true},{passive:true}));
@@ -387,8 +441,10 @@ $('#open').onclick=()=>openAlbum(idx);
 $('#home').onclick=()=>show('lib');
 $('#veil').onclick=()=>show('lib');
 document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus()};
+$('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus()};
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){show('lib');return}
+  if(e.key==='Escape'){if(!$('#zoom').hidden){$('#zoom').hidden=true;return} show('lib');return}
   if($('#lib').hidden)return;
   if(e.key==='ArrowLeft'){go(tgt-1);e.preventDefault()}
   if(e.key==='ArrowRight'){go(tgt+1);e.preventDefault()}
@@ -407,7 +463,7 @@ addEventListener('pointermove',e=>{
   if(!fd)return;
   const dx=e.clientX-fd.x; if(!fd.moved&&Math.abs(dx)<5)return;
   if(!fd.moved){fd.moved=true;flow.style.scrollSnapType='none';flow.classList.add('grab')}
-  flow.scrollLeft=fd.s-dx;
+  flow.scrollLeft=fd.s-dx/zm;
 });
 addEventListener('pointerup',()=>{
   if(!fd)return;
@@ -423,13 +479,21 @@ const world=$('#world'), dev=$('#dev'), shadow=$('#shadow');
 for(let z=1;z<=13;z++){const e=document.createElement('div');e.className='edge';e.style.transform=`translateZ(${-z}px)`;e.setAttribute('aria-hidden','true');dev.prepend(e)}
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(!fine)$('#hint').textContent='Drag the chrome edge to turn it';
-let rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0;
+let rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2;
+const stage=document.querySelector('.stage');
+/* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
+function limits(first){
+  const nat=Math.max(440,Math.min(640,innerHeight-228))+115, fit=Math.min(1,(innerHeight-110)/nat);
+  zmax=Math.max(fit,Math.min(1.35,(innerHeight-20)/nat)); zmin=.75*fit;
+  zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
+}
 const t0=performance.now();
 function render(now){
-  const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.7*hov), amp=fine?1:1.8; /* calmer while the pointer is on the screen */
+  const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=fine?1:1.8; /* almost still while the pointer is on the screen */
   const yaw=(cx*7+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
-  const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05;
-  world.style.transform=`rotateX(${pitch.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)`;
+  const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05&&zm===zmT;
+  world.style.transform=`translateZ(${((zm-1)*620).toFixed(1)}px) rotateX(${pitch.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)`;
+  if(stage.style.zoom!==zm.toFixed(3))stage.style.zoom=zm.toFixed(3);
   dev.style.transform=still?'none':`translateY(${bob.toFixed(2)}px) rotateX(${(rx+pitch).toFixed(3)}deg) rotateY(${(ry+yaw).toFixed(3)}deg)`;
   dev.style.setProperty('--sh',((ry+yaw)*.509).toFixed(2)+'%');
   shadow.style.transform=`scale(${(1-bob/60).toFixed(3)})`;
@@ -440,11 +504,12 @@ function frame(now){
   const dt=Math.min(.1,(now-(last||now))/1000), k=r=>1-Math.exp(-dt*r); last=now;
   read+=(readT-read)*k(7); if(Math.abs(readT-read)<.003)read=readT;
   cx+=(ax-cx)*k(3.2); cy+=(ay-cy)*k(3.2); hov+=(hovT-hov)*k(5);
+  zm+=(zmT-zm)*k(9); if(Math.abs(zmT-zm)<.002)zm=zmT;
   if(!drag){rx+=(rxT-rx)*k(4.5); ry+=(ryT-ry)*k(4.5); if(Math.abs(rxT-rx)<.02)rx=rxT; if(Math.abs(ryT-ry)<.02)ry=ryT}
   const still=render(now);
   if(!(still&&read===1&&readT===1)&&!document.hidden)raf=requestAnimationFrame(frame);
 }
-function wake(){if(calm){render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
+function wake(){if(calm){zm=zmT;render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
 function setRead(on){readT=on?1:0; scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}
 dev.addEventListener('pointerdown',e=>{if(e.target.closest('.screen'))return;drag={x:e.clientX,y:e.clientY,moved:false}});
 addEventListener('pointermove',e=>{
@@ -460,6 +525,11 @@ addEventListener('pointercancel',()=>{drag=null;fd=null});
 document.documentElement.addEventListener('pointerleave',()=>{ax=ay=hovT=0});
 dev.addEventListener('dblclick',e=>{if(e.target.closest('.screen'))return;ry=((ry+180)%360+360)%360-180;rxT=ryT=0;if(calm){rx=ry=0}wake()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+scene.addEventListener('wheel',e=>{
+  if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;            /* pinch-zoom and sideways swipes stay native */
+  const pg=e.target.closest('.page'); if(pg&&pg.scrollHeight>pg.clientHeight+1)return;   /* long album text scrolls instead */
+  e.preventDefault(); zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(-e.deltaY*.0011))); wake();
+},{passive:false});
 
 /* The album covers drift around the player as shortcuts: click one to open that album. */
 const SAT=[[-520,-170,-260,24,150],[500,-215,-340,-22,160],[-650,150,-480,30,170],[620,175,-200,-28,140],[-330,-335,-560,14,130],[350,305,-520,-12,150],[-430,300,-150,20,120],[770,-40,-620,-34,180]];
@@ -479,8 +549,8 @@ function dust(){
   for(let i=0;i<18;i++){const e=document.createElement('span');e.className='speck';
     e.style.cssText=`--x:${((rnd()-.5)*1700).toFixed(0)}px;--y:${((rnd()-.5)*760).toFixed(0)}px;--z:${(-rnd()*800+150).toFixed(0)}px;--d:${(9+rnd()*10).toFixed(1)}s;--dl:${(-rnd()*18).toFixed(1)}s`;box.append(e)}
 }
-let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(sats,150)});
-build(); sats(); dust(); wake();
+let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
+build(); sats(); dust(); limits(true); wake();
 </script>
 </body>
 </html>
