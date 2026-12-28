@@ -89,8 +89,8 @@ a{color:inherit}
 .flow::-webkit-scrollbar{display:none}
 .flow .sp{flex:0 0 calc(50% - 84px);height:1px}
 .flow .slot{flex:0 0 168px;scroll-snap-align:center;transform-style:preserve-3d}
-.cover{position:relative;display:block;width:168px;height:168px;border-radius:5px;overflow:hidden;color:#fff;background:linear-gradient(140deg,hsl(var(--h) 38% 34%),hsl(calc(var(--h) + 26) 46% 10%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 20px 34px rgba(0,0,0,.6)}
-.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,0) 42%);pointer-events:none}
+.cover{position:relative;display:block;width:168px;height:168px;border-radius:5px;overflow:hidden;color:#fff;background:var(--c,hsl(var(--h) 60% 45%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 20px 34px rgba(0,0,0,.6)}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 40%,rgba(0,0,0,.1));pointer-events:none}
 .cover .art{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .cover .gl{position:absolute;left:12px;bottom:10px;font:300 58px/.9 var(--sans);letter-spacing:-.05em}
 .flow .cover{-webkit-box-reflect:below 3px linear-gradient(transparent 60%,rgba(0,0,0,.3));will-change:transform}
@@ -108,7 +108,7 @@ a{color:inherit}
 .step button:disabled{opacity:.3;cursor:default}
 .page{height:100%;overflow-y:auto;padding:0 20px 24px;user-select:text;-webkit-user-select:text;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
 .page::-webkit-scrollbar{width:4px}.page::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px}
-#album .page{background:linear-gradient(180deg,hsl(var(--h) 36% 17%) 0,hsl(var(--h) 30% 9%) 190px,rgba(6,7,10,0) 330px);margin-top:-44px;padding-top:44px;height:calc(100% + 44px);animation:fade .35s ease-out}
+#album .page{background:linear-gradient(180deg,hsl(var(--h) 36% 17%) 0,hsl(var(--h) 30% 9%) 190px,rgba(6,7,10,0) 330px);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 46%,#06070a) 0,color-mix(in srgb,var(--c) 20%,#06070a) 190px,rgba(6,7,10,0) 340px);margin-top:-44px;padding-top:44px;height:calc(100% + 44px);animation:fade .35s ease-out}
 @keyframes fade{from{opacity:0}}
 .backbtn{font:500 12px var(--sans);color:var(--ink);opacity:.8;padding:8px 0}
 .hero{display:grid;justify-items:center;text-align:center;margin:4px 0 18px}
@@ -119,7 +119,7 @@ a{color:inherit}
 .notes{margin:0 0 14px;color:var(--soft)}
 .tr-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .tr-list li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
-.tr-list .n{font:400 11px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums;padding-top:2px}
+.tr-list .n{font:400 11px var(--mono);color:var(--dim);color:color-mix(in srgb,var(--c) 62%,#fff);font-variant-numeric:tabular-nums;padding-top:2px}
 .tr-list p{margin:4px 0 0;font-size:13px;color:var(--soft)}
 .more{display:inline-block;margin:16px 16px 0 0;color:var(--accent);text-underline-offset:3px}
 .go{display:block;margin:0 0 18px;padding:11px 14px;border-radius:12px;background:var(--c,var(--ink));color:var(--k,var(--glass));text-align:center;font:600 13px var(--sans);text-decoration:none;transition:opacity .2s}
@@ -312,6 +312,11 @@ const jt=(x,y,r=3.4)=>`<circle cx="${P(x)}" cy="${P(y)}" r="${r}" fill="#000" fi
 const WH='rgba(255,255,255,.95)', RAD=Math.PI/180;
 const chainOf=(x,y,a,lens,k,curl)=>{const c=[[x,y]];let g=a;lens.forEach(l=>{const p=c[c.length-1];c.push([p[0]+Math.cos((g-90)*RAD)*l*k,p[1]+Math.sin((g-90)*RAD)*l*k]);g+=curl});return c};
 const shade=c=>`<polyline points="${pts(c)}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* One flat pop colour per album. The second value is 1 where the colour is light, so the drawing is inked dark. */
+const POP={'dex-sbto':['#2f5bff',0],'Wuji-Quartet':['#ff4f9a',0],'MagPilot':['#8b4dff',0],'Dodo Alive':['#ff7a1a',0],
+  'Neural_Grasps':['#62dccb',1],'Chess Vision':['#ffd034',1],'CR-V Camper':['#1ea85a',0],'Photography':['#e8262d',0]};
+const col=a=>POP[a.t]||[`hsl(${+a.h} 60% 45%)`,0], tint=a=>`--h:${+a.h};--c:${col(a)[0]};--k:${col(a)[1]?'#14151a':'#fff'}`;
+const inked=(a,svg)=>col(a)[1]?svg.replace(/#fff|#000|rgba\(255,255,255|rgba\((?:10|8),(?:12|9),(?:1[02]|8)/g,m=>m==='#fff'?'#14151a':m==='#000'?'#fff':m[5]==='2'?'rgba(20,21,26':'rgba(255,255,255'):svg;
 const ART={
  'dex-sbto':()=>{ // a robot hand reaching for a target
   const chain=(x,y,a,lens,k,curl)=>{const c=[[x,y]];let g=a;lens.forEach(l=>{const p=c[c.length-1];c.push([p[0]+Math.cos((g-90)*RAD)*l*k,p[1]+Math.sin((g-90)*RAD)*l*k]);g+=curl});return c};
@@ -401,7 +406,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let idx=0, tgt=0, settle=0, dragged=false;
 function coverHTML(a){
   if(a.img)return `<img class="art" src="${esc(a.img)}" alt="" draggable="false">`;
-  if(ART[a.t])return `<svg class="art" viewBox="0 0 300 300" aria-hidden="true">${ART[a.t]()}</svg>`;
+  if(ART[a.t])return `<svg class="art" viewBox="0 0 300 300" aria-hidden="true">${inked(a,ART[a.t]())}</svg>`;
   return `<span class="gl">${esc(a.g)}</span>`;
 }
 function show(v){
@@ -415,7 +420,7 @@ function build(){
   flow.innerHTML='<div class="sp"></div>';
   DATA.forEach((a,i)=>{
     const b=document.createElement('button');
-    b.className='cover'; b.style.setProperty('--h',a.h); b.innerHTML=coverHTML(a); b.setAttribute('aria-label',a.t);
+    b.className='cover'; b.style.cssText=tint(a); b.innerHTML=coverHTML(a); b.setAttribute('aria-label',a.t);
     const slot=document.createElement('div'); slot.className='slot'; slot.append(b); flow.append(slot);
   });
   flow.insertAdjacentHTML('beforeend','<div class="sp"></div>');
@@ -427,7 +432,7 @@ function build(){
   const grid=$('#grid'); grid.innerHTML='';
   DATA.forEach((a,i)=>{
     const t=document.createElement('button');
-    t.className='cover'; t.style.setProperty('--h',a.h); t.innerHTML=coverHTML(a); t.setAttribute('aria-label',a.t);
+    t.className='cover'; t.style.cssText=tint(a); t.innerHTML=coverHTML(a); t.setAttribute('aria-label',a.t);
     t.onclick=()=>openAlbum(i,'about');
     grid.append(t);
   });
@@ -456,8 +461,8 @@ function openAlbum(i,from){
     return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${ly.map(l=>`<p>${esc(l)}</p>`).join('')}</span></li>`}).join('');
   const insta=LINKS.find(l=>l[0]==='Instagram'), L=(a.l||[]).concat(a.t==='Photography'&&insta?[['See my photos on Instagram',insta[1]]]:[]);
   const link=(x,c)=>`<a class="${c}" href="${esc(x[1])}" target="_blank" rel="me noopener">${esc(x[0])}</a>`;
-  $('#album').innerHTML=`<div class="page" style="--h:${+a.h}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Library'}</button>
-    <div class="hero"><div class="cover" style="--h:${+a.h}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
+  $('#album').innerHTML=`<div class="page" style="${tint(a)}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Library'}</button>
+    <div class="hero"><div class="cover" style="${tint(a)}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
     ${a.l?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
     ${L.slice(a.l?1:0).map(x=>link(x,'more')).join('')}</div>`;
   $('#back').onclick=()=>show(from==='about'?'about':'lib');
@@ -671,7 +676,7 @@ function sats(){
     const [x,y,z,r,s]=SAT[i], b=document.createElement('button');
     b.className='sat'; b.tabIndex=-1; b.setAttribute('aria-hidden','true');
     b.style.cssText=`--x:${(x*k).toFixed(0)}px;--y:${y}px;--z:${z}px;--r:${r}deg;--s:${s}px;--d:${7+i*1.3}s;--dl:${-i*2.1}s;opacity:${(.95+z/1300).toFixed(2)}`;
-    b.innerHTML=`<span class="cover" style="--h:${+a.h}">${coverHTML(a)}</span>`;
+    b.innerHTML=`<span class="cover" style="${tint(a)}">${coverHTML(a)}</span>`;
     b.onclick=()=>{show('lib');tgt=i;flow.scrollLeft=i*W;paint();openAlbum(i)};
     b.onpointerenter=()=>sfx.ping();
     box.append(b);
