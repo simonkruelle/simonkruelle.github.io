@@ -121,7 +121,10 @@ a{color:inherit}
 .tr-list li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .tr-list .n{font:400 11px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums;padding-top:2px}
 .tr-list p{margin:4px 0 0;font-size:13px;color:var(--soft)}
-.more{display:inline-block;margin-top:16px;color:var(--accent);text-underline-offset:3px}
+.more{display:inline-block;margin:16px 16px 0 0;color:var(--accent);text-underline-offset:3px}
+.go{display:block;margin:0 0 18px;padding:11px 14px;border-radius:12px;background:var(--c,var(--ink));color:var(--k,var(--glass));text-align:center;font:600 13px var(--sans);text-decoration:none;transition:opacity .2s}
+.go:hover{opacity:.86}
+.go::after{content:" ↗";opacity:.6}
 .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--line);background:rgba(6,7,10,.9);position:relative;z-index:2}
 .dock button{padding:14px 0 16px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);box-shadow:inset 0 2px 0 transparent;transition:color .2s}
 .dock button[aria-current="true"]{color:var(--ink);box-shadow:inset 0 2px 0 var(--accent)}
@@ -228,14 +231,14 @@ a{color:inherit}
   <p>Robotics M.Sc. student at the Technical University of Munich. Works on dexterous robot hands and on robots that learn from human demonstration. Cognitive science background. Into human-robot interaction, rehabilitation and bio-inspired robots.</p>
   <h2>Projects</h2>
   <ol>
-    <li><b>dex-sbto</b>: Master&#x27;s thesis · TUM · 2026–27. Dexterous manipulation on the Kyber arm and hand. RL policies run on top of SBTO plans. Written at the ATARI chair with Prof. Majid Khadiv.</li>
-    <li><b>Wuji-Quartet</b>: Hackathon · Leukerbad Robotics Carnival · Nov 2026. A robot that plays the piano. My own idea, built with a small team I led. 3rd place out of 31 teams.</li>
-    <li><b>MagPilot</b>: Guided research · TUM · winter 2026/27. Magnetic robot control. It grew out of the COLMAG seminar and is meant to become a paper.</li>
-    <li><b>Dodo Alive</b>: Robotics practical · ATARI chair · 2025–26. Simulation team. Locomotion with reinforcement and imitation learning, including backflips. Simulation only.</li>
-    <li><b>Neural_Grasps</b>: Bachelor thesis · Tübingen · 2024. NeRF-based object recognition and 3D reconstruction for pick-and-place with a Franka Emika Panda, including sim-to-real.</li>
-    <li><b>Chess Vision</b>: Research assistant · Cognitive Systems, Tübingen · 2023–24. A vision system that detects and classifies chess pieces for a chess robot.</li>
-    <li><b>CR-V Camper</b>: Build · Honda CR-V, 2002. A camper conversion with a modular interior.</li>
-    <li><b>Photography</b>: Film and digital. Film on a Leica M4-P, plus digital and video.</li>
+    <li><b>dex-sbto</b>: Master&#x27;s thesis · TUM · 2026–27. My master&#x27;s thesis: getting a robot hand to do what a human hand does. Recordings of a human hand handling an object are turned into motions for the Kyber arm and its 20-joint hand, and made physically plausible in simulation. Written at the ATARI chair with Prof. Majid Khadiv.</li>
+    <li><b>Wuji-Quartet</b>: Hackathon · Leukerbad Robotics Carnival · Nov 2026. A MIDI file goes in. Two robot hands play it on a real piano, and teach it to your fingers. My own idea, built with a small team I led. 3rd place overall out of 31 teams, and category winner in Elderly and Rehabilitation. <a href="https://simonkruelle.github.io/Wuji-Quartet/">Open the project page</a>. <a href="https://github.com/simonkruelle/Wuji-Quartet">Code on GitHub</a>.</li>
+    <li><b>MagPilot</b>: Guided research · TUM · winter 2026/27. Pilot a robot arm with nothing but a magnet. A permanent magnet over a small sensor board is the whole controller for a Franka arm: write a character in the air and the robot acts, or pick the magnet up like a stick and fly the arm in real time. It grew out of the COLMAG seminar and is meant to become a paper. <a href="https://github.com/simonkruelle/MagPilot">Code on GitHub</a>.</li>
+    <li><b>Dodo Alive</b>: Robotics practical · ATARI chair, TUM · 2025–26. Teaching the Dodo robot to move, in simulation. I worked in the simulation team on locomotion with reinforcement and imitation learning: walking, hopping, jumping and a backflip. Simulation only, not on the real robot.</li>
+    <li><b>Neural_Grasps</b>: Bachelor thesis · University of Tübingen · 2024. Can a robot grasp what it only sees in ordinary colour images? My bachelor thesis compares two ways to reconstruct a scene and find grasps for a Franka Emika Panda: GraspNeRF, which builds a neural radiance field from RGB images, and VGN, which works on depth. <a href="https://github.com/simonkruelle/Neural_Grasps">Code and thesis on GitHub</a>.</li>
+    <li><b>Chess Vision</b>: Research assistant · Cognitive Systems, Tübingen · 2023–24. The eyes of a chess robot. As a student assistant at the chair of Cognitive Systems I built the vision system that detects the chess pieces and tells them apart.</li>
+    <li><b>CR-V Camper</b>: Build · Honda CR-V, 2002. My 2002 Honda CR-V, which I turned into a camper myself. The interior is a modular system that would fit other cars too. Built at the TUM MakerSpace, and in use on trips in summer and winter.</li>
+    <li><b>Photography</b>: Film and digital. I shoot film, mostly at 28 mm, and develop black-and-white film at home. Digital and video come along too.</li>
   </ol>
 </section>
 
@@ -250,29 +253,51 @@ const LINKS=[
 /* Albums: generated from the private source by build_public.py. Only albums marked k:'work' are copied. */
 const DATA=[
  {k:'work',t:'dex-sbto',s:"Master's thesis · TUM · 2026–27",g:'DX',h:214,
-  n:'Dexterous manipulation on the Kyber arm and hand. RL policies run on top of SBTO plans. Written at the ATARI chair with Prof. Majid Khadiv.',
-  tr:['Kyber arm and hand','SBTO plans','RL residual policy','Thesis, due January 2027']},
+  n:"My master's thesis: getting a robot hand to do what a human hand does. Recordings of a human hand handling an object are turned into motions for the Kyber arm and its 20-joint hand, and made physically plausible in simulation. Written at the ATARI chair with Prof. Majid Khadiv.",
+  tr:[['From human to robot',['It starts from the geometry of a human hand and the object it handles.']],
+      ['Trajectory optimization',['Sampling-based trajectory optimization (SBTO) in MuJoCo searches for a motion the robot can really do.']],
+      ['Learning on top',['A reinforcement-learning policy runs on top of the optimized plan.']],
+      ['Thesis',['Due January 2027. Code and paper are not public yet.']]]},
  {k:'work',t:'Wuji-Quartet',s:'Hackathon · Leukerbad Robotics Carnival · Nov 2026',g:'WQ',h:338,
-  n:'A robot that plays the piano. My own idea, built with a small team I led. 3rd place out of 31 teams.',
-  tr:['The idea','The build','3rd of 31 teams','Code on GitHub: simonkruelle']},
+  n:'A MIDI file goes in. Two robot hands play it on a real piano, and teach it to your fingers. My own idea, built with a small team I led. 3rd place overall out of 31 teams, and category winner in Elderly and Rehabilitation.',
+  l:[['Open the project page','https://simonkruelle.github.io/Wuji-Quartet/'],['Code on GitHub','https://github.com/simonkruelle/Wuji-Quartet']],
+  tr:[['Retarget',['Any MIDI file becomes a finger plan, found in simulation.']],
+      ['Play',['Two robot hands with 40 joints play it on an acoustic upright piano.']],
+      ['Teach',['The robot shows your fingers the piece.']],
+      ['Everything else',['Videos with sound, the pitch, photos and the team are on the project page.']]]},
  {k:'work',t:'MagPilot',s:'Guided research · TUM · winter 2026/27',g:'MP',h:268,
-  n:'Magnetic robot control. It grew out of the COLMAG seminar and is meant to become a paper.',
-  tr:['Magnetic control','User experiment','Paper draft']},
- {k:'work',t:'Dodo Alive',s:'Robotics practical · ATARI chair · 2025–26',g:'DO',h:24,
-  n:'Simulation team. Locomotion with reinforcement and imitation learning, including backflips. Simulation only.',
-  tr:['RL locomotion','Imitation learning','Backflips in simulation']},
- {k:'work',t:'Neural_Grasps',s:'Bachelor thesis · Tübingen · 2024',g:'NG',h:158,
-  n:'NeRF-based object recognition and 3D reconstruction for pick-and-place with a Franka Emika Panda, including sim-to-real.',
-  tr:['NeRF reconstruction','Grasping with the Panda','Sim-to-real']},
+  n:'Pilot a robot arm with nothing but a magnet. A permanent magnet over a small sensor board is the whole controller for a Franka arm: write a character in the air and the robot acts, or pick the magnet up like a stick and fly the arm in real time. It grew out of the COLMAG seminar and is meant to become a paper.',
+  l:[['Code on GitHub','https://github.com/simonkruelle/MagPilot']],
+  tr:[['A magnet as the controller',['A magnetometer grid tracks its position, height, tilt and twist.']],
+      ['Writing mode',['Write a letter or digit in the air. It is classified, and the arm runs the action mapped to it.']],
+      ['Flight mode',['Glide, raise, tilt and twist the magnet, and the end of the arm follows.']],
+      'User experiment','Paper draft']},
+ {k:'work',t:'Dodo Alive',s:'Robotics practical · ATARI chair, TUM · 2025–26',g:'DO',h:24,
+  n:'Teaching the Dodo robot to move, in simulation. I worked in the simulation team on locomotion with reinforcement and imitation learning: walking, hopping, jumping and a backflip. Simulation only, not on the real robot.',
+  tr:[['RL locomotion',['Walking, hopping and jumping, trained in Isaac Lab.']],
+      ['Motion tracking',['Imitation learning with BeyondMimic motion tracking. That is what made the backflip work.']],
+      ['Debugging in simulation',['Slow motion, freeze on failure, checkpoint loading and a debug camera in Isaac Sim.']],
+      ['Backflip',['In simulation only.']]]},
+ {k:'work',t:'Neural_Grasps',s:'Bachelor thesis · University of Tübingen · 2024',g:'NG',h:158,
+  n:'Can a robot grasp what it only sees in ordinary colour images? My bachelor thesis compares two ways to reconstruct a scene and find grasps for a Franka Emika Panda: GraspNeRF, which builds a neural radiance field from RGB images, and VGN, which works on depth.',
+  l:[['Code and thesis on GitHub','https://github.com/simonkruelle/Neural_Grasps']],
+  tr:[['GraspNeRF',['NeRF-based scene reconstruction and 6-DoF grasps from RGB images.']],
+      ['VGN',['Grasp detection on a depth-based TSDF reconstruction.']],
+      ['On the real robot',['Both run on a Franka Emika Panda. Videos of grasps and of failures are in the repository.']],
+      ['Thesis',['The full PDF is in the repository.']]]},
  {k:'work',t:'Chess Vision',s:'Research assistant · Cognitive Systems, Tübingen · 2023–24',g:'CV',h:46,
-  n:'A vision system that detects and classifies chess pieces for a chess robot.',
+  n:'The eyes of a chess robot. As a student assistant at the chair of Cognitive Systems I built the vision system that detects the chess pieces and tells them apart.',
   tr:['Piece detection','Piece classification']},
  {k:'work',t:'CR-V Camper',s:'Build · Honda CR-V, 2002',g:'CR',h:96,
-  n:'A camper conversion with a modular interior.',
-  tr:['Solar','Power station','Fridge','Modular interior']},
+  n:'My 2002 Honda CR-V, which I turned into a camper myself. The interior is a modular system that would fit other cars too. Built at the TUM MakerSpace, and in use on trips in summer and winter.',
+  tr:[['Sleep',['A bed platform in the back.']],
+      ['Power',['A solar panel and a power station.']],
+      ['Kitchen',['A fridge and a stove.']],
+      ['Water',['A shower for the road.']],
+      ['Built by hand',['Wood, CAD and 3D-printed mounts.']]]},
  {k:'work',t:'Photography',s:'Film and digital',g:'PH',h:0,
-  n:'Film on a Leica M4-P, plus digital and video.',
-  tr:['Film','Digital','Video']}
+  n:'I shoot film, mostly at 28 mm, and develop black-and-white film at home. Digital and video come along too.',
+  tr:[['Film',['Black and white, developed at home.']],'Digital','Video']}
 ];
 
 /* ---------- Cover drawings: one original line drawing per project, keyed by album title.
@@ -407,11 +432,12 @@ function openAlbum(i,from){
   const a=DATA[i]; if(!a)return;
   const rows=a.tr.map((x,j)=>{const [tt,ly]=Array.isArray(x)?x:[x,[]];
     return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${ly.map(l=>`<p>${esc(l)}</p>`).join('')}</span></li>`}).join('');
-  const insta=LINKS.find(l=>l[0]==='Instagram');
+  const insta=LINKS.find(l=>l[0]==='Instagram'), L=(a.l||[]).concat(a.t==='Photography'&&insta?[['See my photos on Instagram',insta[1]]]:[]);
+  const link=(x,c)=>`<a class="${c}" href="${esc(x[1])}" target="_blank" rel="me noopener">${esc(x[0])}</a>`;
   $('#album').innerHTML=`<div class="page" style="--h:${+a.h}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Library'}</button>
     <div class="hero"><div class="cover" style="--h:${+a.h}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
-    <p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
-    ${a.t==='Photography'&&insta?`<a class="more" href="${esc(insta[1])}" rel="me noopener">See my photos on Instagram</a>`:''}</div>`;
+    ${a.l?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
+    ${L.slice(a.l?1:0).map(x=>link(x,'more')).join('')}</div>`;
   $('#back').onclick=()=>show(from==='about'?'about':'lib');
   show('album'); tick();
 }
