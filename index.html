@@ -80,21 +80,31 @@ a{color:inherit}
 .device{position:relative;padding:5px 5px 0;transform-style:preserve-3d;touch-action:pan-y;cursor:grab;will-change:transform;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -4px 7px rgba(0,0,0,.26)}
 .device:active{cursor:grabbing}
 .edge{position:absolute;pointer-events:none;--D:color-mix(in srgb,var(--bg) 68%,#14161b);--M:color-mix(in srgb,var(--bg) 86%,#fff);--L:color-mix(in srgb,var(--bg) 34%,#fff);background:linear-gradient(rgba(255,255,255,var(--w,0)),rgba(255,255,255,var(--w,0))),linear-gradient(rgba(0,0,0,var(--a,0)),rgba(0,0,0,var(--a,0))),conic-gradient(from var(--ca,24deg),var(--D) 0,var(--M) 6%,#fff 10%,var(--L) 14%,var(--M) 23%,var(--D) 35%,var(--M) 45%,var(--L) 51%,#fff 54%,var(--M) 60%,var(--D) 72%,var(--M) 84%,var(--L) 90%,#fff 93%,var(--M) 97%,var(--D) 100%)}
-.rear{position:absolute;inset:0;overflow:hidden;transform:translateZ(-11px) rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-content:center;justify-items:center;gap:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 62%,#11131a) 0,color-mix(in srgb,var(--bg) 82%,#fff) 26%,color-mix(in srgb,var(--bg) 46%,#fff) 43%,#fff 49.4%,color-mix(in srgb,var(--bg) 80%,#000) 50.6%,color-mix(in srgb,var(--bg) 92%,#000) 68%,color-mix(in srgb,var(--bg) 48%,#000) 100%);background-size:100% 190%;background-position:0 calc(47% + var(--bv,0%));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85),inset 0 0 20px rgba(0,0,0,.3)}
+.rear{position:absolute;inset:0;overflow:hidden;transform:translateZ(-16.5px) rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-content:center;justify-items:center;gap:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 62%,#11131a) 0,color-mix(in srgb,var(--bg) 82%,#fff) 26%,color-mix(in srgb,var(--bg) 46%,#fff) 43%,#fff 49.4%,color-mix(in srgb,var(--bg) 80%,#000) 50.6%,color-mix(in srgb,var(--bg) 92%,#000) 68%,color-mix(in srgb,var(--bg) 48%,#000) 100%);background-size:100% 190%;background-position:0 calc(47% + var(--bv,0%));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85),inset 0 0 20px rgba(0,0,0,.3)}
 /* the floating covers, mirrored as soft patches of their colours */
 .rear::before{content:"";position:absolute;inset:-6%;background:var(--refl,none);background-size:140% 125%;background-repeat:no-repeat;background-position:calc(50% + var(--bh,0%) * 1.5) calc(50% + var(--bv,0%) * .9);filter:blur(2.5px);opacity:.95}
 /* the studio light: a bright band that glides across as the player turns */
 .rear::after{content:"";position:absolute;inset:0;background:linear-gradient(104deg,transparent 34%,rgba(255,255,255,.5) 44%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.25) 53%,transparent 63%),linear-gradient(104deg,transparent 60%,rgba(255,255,255,.28) 70%,transparent 78%);background-size:300% 100%;background-repeat:no-repeat;background-position:calc(42% + var(--bh,0%) * 1.3) 0;mix-blend-mode:screen}
 .rear b,.rear span{position:relative;z-index:1;mix-blend-mode:multiply}
-.mirror{position:absolute;left:-24px;top:-24px;width:calc(100% + 48px);height:calc(100% + 48px);display:block;pointer-events:none}
+.mirror{position:absolute;display:block;pointer-events:none}
 /* iPhone browsers (all of them use Safari's engine) do not sort 3D layers pixel by pixel. Status bar, covers and
    tabs are layers of their own and lay in the same plane as the player face, so while turning they slipped
    behind it and vanished. On that engine the whole screen is therefore one layer, lifted a hair in front of
    the face; it stays on all the time. Other browsers are left as they were, there it worked. */
 .wk .screen{transform:translateZ(.4px)}
 .kick .screen{opacity:.999}
-.mirror.front{transform:translateZ(-.3px);z-index:-1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* When the graphics chip computes the metal, all painted metal is switched off: front, back and the side slices.
+   One picture, drawn flat behind the player, shows the whole body from every angle. */
 .device.glf{background:none;box-shadow:none}
+.device.glf .edge{display:none}
+/* nothing painted hides the screen from behind any more, so the screen itself must not show through from the back */
+.device.glf .screen,.device.glf .chin{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* with a real graphics chip the rim around the screen and the pill are computed too; only the plain black seal stays */
+.device.hi .screen{box-shadow:0 0 0 1px #040506}
+.device.hi .pill{background:none;box-shadow:none}
+/* the glass: one more window lies on the screen and adds what the glass reflects (lights, room, covers), weak when you look straight at it, strong at a flat angle */
+.mirror.glass{left:0;top:0;width:100%;height:100%;z-index:6;border-radius:inherit}
+.screen.glg::after{background:none}
 .rear.gl{overflow:visible;background:none;box-shadow:none}
 .rear.gl::before,.rear.gl::after{display:none}
 .rear:not(.gl){inset:16px;border-radius:32px}
@@ -714,13 +724,14 @@ addEventListener('pointerup',()=>{
    an edge, and it can be turned by its chrome. Opening an album or About is "reading": everything eases to rest, the
    room dims, and the player lies exactly flat so the text is sharp. */
 const world=$('#world'), dev=$('#dev'), shadow=$('#shadow');
-/* The body: 11 px deep, cut into thin slices. Near the glass the side rounds out over 3 px; from there the back
-   curves in over 26 px, like a pebble. The computed mirror below uses exactly the same curve. */
-{const T=11, RF=3, G=4.2, S=22;   /* S: how far the back curves in from the rim */
- for(let z=.5;z<T;z+=.5){
-  const m=(z-RF)/(T-RF), g=z<RF?G*Math.sqrt(1-(1-z/RF)**2):G-(1-Math.sqrt(1-m*m))*(G+S), e=document.createElement('div'), lit=Math.max(0,1-Math.abs(z-2.2)/1.6);
+/* The body: 16.5 px deep, cut into thin slices. Near the glass the side rounds out over 4 px; from there the back
+   curves in over 30 px, like a pebble. The computed mirror below uses exactly the same shape and draws over the
+   slices almost everywhere; they only show when you look at the player exactly edge-on, or without WebGL. */
+{const T=16.5, RF=4, G=4.6, S=26;   /* depth, front rounding, how far the side bulges, how far the back curves in */
+ for(let z=.5;z<T;z+=z<4.5?.5:1){
+  const m=(z-RF)/(T-RF), g=z<RF?G*Math.sqrt(1-(1-z/RF)**2):G-(1-Math.sqrt(1-m*m))*(G+S), e=document.createElement('div'), lit=Math.max(0,1-Math.abs(z-3)/2);
   e.className='edge'; e.setAttribute('aria-hidden','true');
-  e.style.cssText=`transform:translateZ(${-z}px);inset:${(-g).toFixed(2)}px;border-radius:${Math.max(6,48+g).toFixed(1)}px;--w:${(lit*.5).toFixed(2)};--a:${(Math.max(0,(z-3.5)/T)*.55).toFixed(2)}`;
+  e.style.cssText=`transform:translateZ(${-z}px);inset:${(-g).toFixed(2)}px;border-radius:${Math.max(6,48+g).toFixed(1)}px;--w:${(lit*.5).toFixed(2)};--a:${(Math.max(0,(z-5)/T)*.55).toFixed(2)}`;
   dev.prepend(e)}}
 /* ---------- The mirror, computed by the graphics chip (WebGL), without any library.
    The whole metal body is one mirror: the curved back, the round shoulders, and on the front the thin frame and
@@ -728,18 +739,22 @@ const world=$('#world'), dev=$('#dev'), shadow=$('#shadow');
    the shape), and from there works out what you would see: the studio in the colour of the album in front, its
    lights, the floor and the floating covers. Front and back use the same code and the same room, so the picture
    carries on round the edge when you turn the player.
-   Each side only runs while it faces you. Without a graphics chip only the back is computed, and coarser, and
-   the front keeps its painted metal; without WebGL both stay painted. ---------- */
-function mkMirror(side){   /* side: 1 = front, -1 = back */
-  const host=side>0?dev:dev.querySelector('.rear'), cv=document.createElement('canvas'); let gl=null;
-  cv.className='mirror'+(side>0?' front':''); cv.setAttribute('aria-hidden','true');
+   The body is drawn as ONE picture: a flat canvas behind the player that does not turn with it. For each pixel the
+   line of sight is worked out with the page's own camera (same eye point as the browser uses for the 3D turn), so
+   the picture sits exactly under the screen at every angle, edge-on included; nothing is stitched together.
+   A second, small window lies on the glass of the screen and adds its reflection.
+   Without a graphics chip the body is computed coarser and rim, pill and glass stay painted; without WebGL
+   everything stays painted. ---------- */
+function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the reflection on the screen) */
+  const T=16.5, G=4.6, glass=kind==='glass', cv=document.createElement('canvas'); let gl=null;
+  cv.className='mirror '+kind; cv.setAttribute('aria-hidden','true');
   try{gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true})}catch(e){}
   if(!gl)return null;
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
   const FS=`precision highp float;
 varying vec2 v;
-uniform mat3 uM; uniform vec3 uEye,uBg; uniform vec2 uHalf; uniform float uS; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT;
-const float T=11.,G=4.2,S=22.;
+uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT;
+const float T=16.5,RF=4.,G=4.6,S=26.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
   vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
 vec3 env(vec3 d){float e=-d.y;                                   /* e: how far the ray points up */
@@ -749,24 +764,44 @@ vec3 env(vec3 d){float e=-d.y;                                   /* e: how far t
   c+=vec3(1.2)*box(d,normalize(vec3(.82,-.12,.56)),vec2(.07,.55));               /* tall strip light, right */
   c+=vec3(.45)*box(d,normalize(vec3(.1,-.98,.15)),vec2(.9,.35));                 /* ceiling panel */
   return c;}
-/* the shape: distance to the outline of the player, and from that where the metal surface lies at a point.
-   Front: flat, rounding off over the last 3 px. Back: curving in from the rim over 26 px. */
+/* The shape is one closed solid: flat in front, rounding off over 4 px to its widest line, then curving in towards
+   the back. F says for any point in space how far it is from the metal (below 0 means inside). Because the solid
+   is whole, a line of sight from the front can also land on the round side or on the start of the back, and the
+   other way round: the edges are computed like everything else. */
 float sd(vec2 q){vec2 a=abs(q)-(uHalf-48.); return length(max(a,0.))+min(max(a.x,a.y),0.)-48.;}
-float zs(vec2 q){float e=sd(q);
-  if(uS>0.){ if(e>G)return -99.; float k=clamp(e/G,0.,1.); return -3.*(1.-sqrt(1.-k*k)); }
-  if(e>G)return 9.; float u=clamp((G-e)/(G+S),0.,1.); return -3.-(T-3.)*sqrt(1.-(1.-u)*(1.-u));}
-float zc(vec2 q){return clamp(zs(q),-T-1.,0.);}
+float F(vec3 p){float e=sd(p.xy); if(e>G)return 2.+e-G;
+  float k=clamp(e/G,0.,1.), u=clamp((G-e)/(G+S),0.,1.);
+  return max(p.z+RF*(1.-sqrt(1.-k*k)),-RF-(T-RF)*sqrt(1.-(1.-u)*(1.-u))-p.z);}
+float scr(vec2 q){q-=vec2(0.,-22.5); float r=q.y>0.?30.:43.; vec2 a=abs(q)-(vec2(uHalf.x-5.,uHalf.y-27.5)-r); return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}   /* the screen opening: how far outside its edge a point is */
 void main(){
-  vec2 px=vec2(v.x,-v.y)*(uHalf+24.);
-  vec3 eL=uEye*uM, P0=vec3(uS*px.x,px.y,uS>0.?0.:-T), d=normalize(P0-eL);         /* your eye and line of sight, seen from the player */
-  if(d.z*uS>-.02){gl_FragColor=vec4(0.);return;}
-  float dt=(uS>0.?3.:T-3.)/abs(d.z)/28., t=0., hit=-1.;
-  for(int i=0;i<29;i++){vec3 q=P0+d*t; if(uS*(q.z-zs(q.xy))<=0.){hit=t;break;} t+=dt;}   /* walk along it until it meets the metal */
+  vec2 px=vec2(v.x,-v.y)*uHc;
+  vec3 eL=uEye*uM, P0=uO+uAx*px.x+uAy*px.y, d=normalize(P0-eL);                   /* your eye and line of sight, seen from the player */
+  if(dot(d,cross(uAx,uAy))>-.02){gl_FragColor=vec4(0.);return;}
+  vec3 iv=1./(d+vec3(1e-5)*(1.-abs(sign(d)))), t1=(vec3(-uHalf-G,-T)-eL)*iv, t2=(vec3(uHalf+G,0.)-eL)*iv, ta=min(t1,t2), tb=max(t1,t2);
+  float tn=max(max(ta.x,ta.y),max(ta.z,0.)), tf=min(min(tb.x,tb.y),tb.z);        /* where the line enters and leaves the box around the player */
+  if(tf<=tn){gl_FragColor=vec4(0.);return;}
+  float dt=(tf-tn)/64., t=tn, hit=-1.;
+  for(int i=0;i<65;i++){if(F(eL+d*t)<=0.){hit=t;break;} t+=dt;}                   /* walk along it until it meets the metal */
   if(hit<0.){gl_FragColor=vec4(0.);return;}                                       /* it passes the player: nothing to draw */
-  float lo=max(hit-dt,0.), hi=hit; for(int i=0;i<5;i++){float m=.5*(lo+hi); vec3 q=P0+d*m; if(uS*(q.z-zs(q.xy))<=0.)hi=m; else lo=m;}
-  vec3 hL=P0+d*hi; vec2 h=hL.xy;
-  float gx=(zc(h+vec2(.6,0.))-zc(h-vec2(.6,0.)))/1.2, gy=(zc(h+vec2(0.,.6))-zc(h-vec2(0.,.6)))/1.2;
-  vec3 nL=normalize(uS*vec3(-gx,-gy,1.)+vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.));   /* which way the metal faces there */
+  float lo=max(hit-dt,tn), hi=hit; for(int i=0;i<7;i++){float m=.5*(lo+hi); if(F(eL+d*m)<=0.)hi=m; else lo=m;}
+  vec3 hL=eL+d*hi; vec2 h=hL.xy; const vec2 E=vec2(.5,0.);
+  if(uCut>1.5&&hL.z<-.05){gl_FragColor=vec4(0.);return;}                          /* the glass window only shows the flat front */
+  vec3 g=normalize(vec3(F(hL+E.xyy)-F(hL-E.xyy),F(hL+E.yxy)-F(hL-E.yxy),F(hL+E.yyx)-F(hL-E.yyx)));   /* which way the metal faces there */
+  vec3 nL=normalize(g+abs(g.z)*vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.));        /* the flat parts are very slightly domed */
+  float dim=1.;
+  if(uCut<1.5&&hL.z>-.02){                                                        /* on the flat front: screen opening and pill */
+    float e=scr(h);
+    if(e<1.7){gl_FragColor=vec4(.012,.014,.018,1.);return;}                       /* under the screen, and the black seal around it */
+    if(uFine>.5){
+      if(e<4.2){                                                                  /* the metal dips towards the glass: a small bevel */
+        vec2 gs=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx))); float t=(e-1.7)/2.5;
+        nL=normalize(nL+vec3(-gs*1.6*(1.-t)*(1.-t),0.)); dim=mix(.55,1.,t);}
+      vec2 q=vec2(sign(h.x)*max(abs(h.x)-31.,0.),h.y-(uHalf.y-25.)); float dp=length(q)-5.;
+      if(dp<0.){                                                                  /* the pill: a round groove milled into the chin */
+        float u=1.+dp/5., sl=min(.7*u/sqrt(1.02-u*u),2.4);
+        nL=normalize(nL+vec3(-q/max(length(q),.001)*sl,0.)); dim=mix(.5,1.,u*u);}
+    }
+  }
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
   vec3 col=env(r); float best=1e9;
   for(int i=0;i<8;i++){                                                           /* the covers: flat squares in the room */
@@ -775,22 +810,26 @@ void main(){
     vec3 k=pos+r*tt-uC[i]; vec2 q=vec2(dot(k,u),k.y)/s; if(abs(q.x)>.5||abs(q.y)>.5)continue;
     best=tt; float fi=float(i); vec2 tile=vec2(mod(fi,4.),floor(fi/4.));
     col=texture2D(uT,(tile+clamp(q+.5,.02,.98))/vec2(4.,2.)).rgb*(.92+.2*max(0.,-r.y));}
+  if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f;   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
+    gl_FragColor=vec4(c,clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.));return;}
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
-  gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*vec3(.97,.98,1.),1.);}`;
+  gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*vec3(.97,.98,1.)*dim,1.);}`;
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
   const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS), pr=gl.createProgram(); if(!vs||!fs)return null;
   gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const la=gl.getAttribLocation(pr,'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
-  const U=n=>gl.getUniformLocation(pr,n), uM=U('uM'), uEye=U('uEye'), uBg=U('uBg'), uHalf=U('uHalf'), uC=U('uC'), uU=U('uU');
+  const U=n=>gl.getUniformLocation(pr,n), uM=U('uM'), uEye=U('uEye'), uBg=U('uBg'), uHalf=U('uHalf'), uC=U('uC'), uU=U('uU'), uO=U('uO'), uAx=U('uAx'), uAy=U('uAy'), uHc=U('uHc');
   const tex=gl.createTexture(), atlas=document.createElement('canvas'), ax=atlas.getContext('2d'); atlas.width=1024; atlas.height=512;
-  gl.bindTexture(gl.TEXTURE_2D,tex); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(U('uT'),0); gl.uniform1f(U('uS'),side);
+  gl.bindTexture(gl.TEXTURE_2D,tex); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(U('uT'),0); gl.uniform1f(U('uCut'),glass?2:0);
   const up=()=>{try{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D)}catch(e){}};
   let soft=false; try{const x=gl.getExtension('WEBGL_debug_renderer_info'); soft=/swiftshader|llvmpipe|software/i.test(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):'')}catch(e){}
-  let bg=[.16,.29,.81], lost=false, res=soft?.6:Math.min(devicePixelRatio||1,2);   /* no graphics chip: draw coarser */
-  const flag=side>0?'glf':'gl', off=()=>{lost=true;host.classList.remove(flag)};
+  if(/[?&]mirror=full/.test(location.search))soft=false;   /* add ?mirror=full to the address to get the full version on a machine without a graphics chip */
+  let bg=[.16,.29,.81], lost=false, res=soft?.75:2;   /* twice as fine as the page, so edges come out smooth; without a graphics chip coarser */
+  const scrn=dev.querySelector('.screen'), rear=dev.querySelector('.rear'), off=()=>{lost=true;cv.style.visibility='hidden'; if(glass)scrn.classList.remove('glg'); else{dev.classList.remove('glf','hi');rear.classList.remove('gl')}}; let hid=false, box='';
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();off()});
-  host.prepend(cv); host.classList.add(flag);
+  if(glass){scrn.prepend(cv);scrn.classList.add('glg')} else {dev.parentNode.insertBefore(cv,dev);dev.classList.add('glf');rear.classList.add('gl');if(!soft)dev.classList.add('hi')}
+  gl.uniform1f(U('uFine'),soft?0:1);
   return {
     off, bg(c){bg=c.map(x=>x/255)},
     /* the covers as one picture: colour first, the drawing as soon as the browser has rasterised it */
@@ -803,17 +842,30 @@ void main(){
     quads(q){const c=new Float32Array(24), u=new Float32Array(32);
       q.slice(0,8).forEach(([x,y,z,r,s],i)=>{c.set([x,y,z],i*3);u.set([Math.cos(r*RAD),0,-Math.sin(r*RAD),s],i*4)});
       gl.uniform3fv(uC,c); gl.uniform4fv(uU,u)},
-    draw(M,eye){
-      if(lost)return; const W=dev.clientWidth, H=dev.clientHeight, w=Math.max(2,Math.round((W+48)*res)), h=Math.max(2,Math.round((H+48)*res));
+    /* M: room from player. eye: your eye in the room. R: how the player is turned on the page. bob: how far it floats down. */
+    draw(M,eye,R,bob,front){
+      if(lost)return; const W=dev.clientWidth, H=dev.clientHeight, mx=64, my=112;
+      if(glass){ if(front<.03){if(!hid){hid=true;cv.style.visibility='hidden'} return}  if(hid){hid=false;cv.style.visibility=''} }
+      else{const b=[dev.offsetLeft-mx,dev.offsetTop-my,W+2*mx,H+2*my].join(); if(b!==box){box=b;cv.style.cssText=`left:${dev.offsetLeft-mx}px;top:${dev.offsetTop-my}px;width:${W+2*mx}px;height:${H+2*my}px`}}
+      const hc=glass?[W/2-5,H/2-27.5]:[W/2+mx,H/2+my], w=Math.max(2,Math.round(hc[0]*2*res)), h=Math.max(2,Math.round(hc[1]*2*res));
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
       gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniformMatrix3fv(uM,false,[M[0],M[3],M[6],M[1],M[4],M[7],M[2],M[5],M[8]]);
-      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform2f(uHalf,W/2,H/2); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc);
+      if(glass){gl.uniform3f(uO,0,-22.5,0); gl.uniform3f(uAx,1,0,0); gl.uniform3f(uAy,0,1,0)}                 /* the glass window lies on the player */
+      else{gl.uniform3f(uO,-bob*R[3],-bob*R[4],-bob*R[5]); gl.uniform3f(uAx,R[0],R[1],R[2]); gl.uniform3f(uAy,R[3],R[4],R[5])}   /* the body picture lies flat on the page */
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     },
     get res(){return res}, set res(x){res=x}, get soft(){return soft}
   };
 }
-/* add ?mirror=full to the address to compute the front too on a machine without a graphics chip */
-const GLB=mkMirror(-1), GLF=GLB&&(!GLB.soft||/[?&]mirror=full/.test(location.search))?mkMirror(1):null, MIR=[GLB,GLF].filter(Boolean);
+const GLB=mkMirror('body'), MIR=[GLB].concat(GLB&&!GLB.soft?[mkMirror('glass')]:[]).filter(Boolean);
+/* How far the eye is from the player, measured on the page itself (browsers differ on whether zooming moves it). */
+let camD=1600, camKey='';
+function camera(){const k=stage.style.zoom+'|'+innerWidth+'x'+innerHeight; if(k===camKey)return; camKey=k;
+  const p=document.createElement('i'); p.style.cssText='position:absolute;left:50%;top:50%;width:200px;height:1px;margin-left:-100px;visibility:hidden;pointer-events:none';
+  stage.append(p); const w0=p.getBoundingClientRect().width; p.style.transform='translateZ(-800px)'; const r=p.getBoundingClientRect().width/w0; p.remove();
+  camD=r>.2&&r<.9?800*r/(1-r):1600}
+
 const RX=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0, 0,c,-s, 0,s,c]}, RY=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s, 0,1,0, -s,0,c]};
 const mm=(A,B)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j]);return r};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -841,12 +893,15 @@ function render(now){
   const facing=Math.abs(back)>90;
   if(facing!==wasFacing){wasFacing=facing;   /* front is back in view on Safari's engine: nudge the screen so it is rebuilt */
     if(facing&&WK){dev.classList.add('kick'); requestAnimationFrame(()=>requestAnimationFrame(()=>dev.classList.remove('kick')))}}
-  if(MIR.length){   /* work out the mirror picture for this exact angle, for the side that faces you */
-    const V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD))), eye=[Vi[2]*1600,Vi[5]*1600,Vi[8]*1600];
-    if(GLB&&Math.abs(back)<97)GLB.draw(M,eye);
-    if(GLF&&Math.abs(back)>83)GLF.draw(M,eye);
+  if(MIR.length){   /* work out the picture of the body for this exact angle, from the page's own eye point */
+    camera();
+    const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
+    const E=[stage.clientWidth/2-dev.offsetLeft-dev.clientWidth/2, stage.clientHeight/2-dev.offsetTop-dev.clientHeight/2-b, camD];   /* the eye, seen from the middle of the player */
+    const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
+    MIR.forEach(m=>m.draw(M,eye,R,b,front));
   }
-  shadow.style.transform=`scale(${(1-bob/60).toFixed(3)})`;
+  {const a=(ry+yaw)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
+   shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
 }
 function frame(now){
