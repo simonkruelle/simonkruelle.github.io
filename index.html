@@ -159,10 +159,19 @@ html.opened .dock button:nth-child(3){animation-delay:.18s}
 html.opened .dock button:nth-child(4){animation-delay:.27s}
 html.opened .dock button:nth-child(5){animation-delay:.36s}
 @keyframes unfold{from{opacity:0;transform:translateY(14px)}}
-/* the key field on the closed door: no label, no button, just a line */
-.key{display:block;width:150px;margin:22px auto 0;padding:7px 4px;text-align:center;font:500 14px var(--mono);letter-spacing:.3em;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;outline:0;transition:border-color .2s}
-.key:focus{border-bottom-color:var(--ink)}
-.key.no{animation:no .32s}
+/* the key field on the closed door: one rounded field with a round button in it, lit like the home button while you type.
+   16 px letters on purpose: below that an iPhone zooms the whole page in as soon as the field is tapped. Not a password field,
+   so no phone offers to fill it in or to save it; the letters are shown as dots all the same. */
+.keyrow{display:flex;align-items:center;gap:6px;width:min(236px,84%);margin:24px auto 0;padding:4px 4px 4px 18px;border-radius:26px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .3s,background .3s}
+.keyrow:focus-within{background:rgba(255,255,255,.1);box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 16px 4px rgba(255,255,255,.3)}
+.key{flex:1;min-width:0;height:36px;padding:0;font:500 16px var(--sans);letter-spacing:.2em;color:var(--ink);background:none;border:0;border-radius:0;outline:0;-webkit-text-security:disc;-webkit-appearance:none;appearance:none}
+.key::placeholder{letter-spacing:.04em;font-weight:400;color:var(--soft);opacity:.5}
+.keygo{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--glass);background:var(--ink);transition:opacity .2s,transform .15s}
+.keygo:disabled{opacity:.22}
+.keygo:not(:disabled):active{transform:scale(.92)}
+.keyrow.busy .keygo{animation:keybusy .9s ease-in-out infinite}
+.keyrow.no{animation:no .32s}
+@keyframes keybusy{50%{opacity:.35}}
 @keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 /* clicked: the same light, a step stronger with every click that follows quickly. The third click opens the private part, like the hold.
    Afterwards the light fades out instead of switching off. */
@@ -727,8 +736,23 @@ const sfx={
   pop(up){tone(note(up?0:4,2),{v:.06,d:.25,wet:.6}); tone(note(up?4:0,2),{at:.05,v:.06,d:.5,wet:.6})},
   ping(){const now=performance.now(); if(now-pingT<220)return; pingT=now; tone(note(Math.random()*5|0,3),{v:.022,d:.7,wet:.9,pan:Math.random()*1.4-.7})},
   link(){hiss({f:500,to:3600,a:.03,d:.28,v:.03,q:1.4,wet:.5}); [0,2,4].forEach((k,j)=>tone(note(k,2+(j>1)),{at:j*.065,v:.07,d:j>1?.9:.3,wet:.7,pan:(j-1)*.3}))},
-  hello(){[0,2,4,7].forEach((k,j)=>tone(note(k,1),{at:.12+j*.12,v:.06,d:2,type:'triangle',wet:.9,pan:(j-1.5)*.3}))}
+  hello(){[0,2,4,7].forEach((k,j)=>tone(note(k,1),{at:.12+j*.12,v:.06,d:2,type:'triangle',wet:.9,pan:(j-1.5)*.3}))},
+  /* The hidden way. step: the second and third click on the home button, each a note higher. charge: while the button is held a
+     tone climbs two octaves with the growing light and stops the moment you let go. cross: air rushing up, a run of notes
+     climbing three octaves and a chord that opens out, all within the moment before the other side appears. no: a wrong key. */
+  step(n){tone(note(n*2,2),{v:.06,d:.4,wet:.7,pan:(n-2)*.2}); tone(note(n*2,4),{v:.014,d:.12,wet:.3})},
+  charge(on){
+    try{if(hum){const t=ac.currentTime; hum.g.gain.cancelScheduledValues(t); hum.g.gain.setTargetAtTime(.0001,t,.03); hum.os.stop(t+.25); hum=null}
+      if(!on||!snd||!ac)return;
+      const t=ac.currentTime, os=ac.createOscillator(), g=ac.createGain(); os.type='sine';
+      os.frequency.setValueAtTime(note(0,1),t); os.frequency.exponentialRampToValueAtTime(note(0,3),t+2);
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.05,t+1.9); wire(os,g,{wet:.8}); os.start(t); os.stop(t+2.6); hum={os,g}}catch(e){hum=null}},
+  cross(){hiss({f:220,to:6400,a:.4,d:.45,v:.05,q:1.1,wet:.7});
+    [0,1,2,3,4,5,6,7,8,9].forEach((k,j)=>tone(note(k,1),{at:j*.038,v:.05,d:.8,type:'triangle',wet:.9,pan:(j-4.5)*.16}));
+    [0,2,4].forEach((k,j)=>{tone(note(k,3),{at:.4,v:.075,d:1.9,wet:.95,pan:(j-1)*.35}); tone(note(k,4),{at:.42,v:.02,d:1.2,wet:.95,pan:(1-j)*.35})})},
+  no(){tone(note(1,1),{v:.06,d:.16,wet:.3}); tone(note(0,1),{at:.09,v:.06,d:.3,wet:.3})}
 };
+let hum=null;
 /* keep the hum in step with the room: view angle, distance and reading */
 /* Background music, chosen with the round note button: "hum" is the quiet chord, "keys" is a slow piece that the
    page plays live (soft chords, a bass note, a light beat, now and then a high note), "none" leaves only the
@@ -775,9 +799,9 @@ function tune(){
 function soundLabel(){const b=$('#snd'); b.dataset.on=snd?'1':'0'; b.setAttribute('aria-pressed',String(snd)); b.setAttribute('aria-label',snd?'Sound on. Tap to mute':'Sound off. Tap to switch it on')}
 /* The first click, tap or key press starts the sound. On a touch screen browsers accept only the moment the
    finger lifts as permission, so the same handler also listens for that. */
-let unlocked=false;
+let unlocked=false, greeted=false;
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,e=>{
-  if(!snd)return; const first=!ac; audio(); if(!ac){soundLabel();return}
+  if(!snd)return; const first=!greeted; greeted=true; audio(); if(!ac){soundLabel();return}
   /* iPhones stay silent until a sound is started in the very moment a finger lifts (a press alone does not count). Without this
      the first sound only came after tapping one of the sound buttons. */
   if(!unlocked&&(ev!=='pointerdown'||e.pointerType==='mouse')){unlocked=true; try{const b=ac.createBufferSource(); b.buffer=ac.createBuffer(1,1,22050); b.connect(ac.destination); b.start(0)}catch(_){}}
@@ -785,7 +809,14 @@ let unlocked=false;
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
 },{capture:true,passive:true}));
 /* a hidden tab goes quiet, but only after a moment, so the sound of a link you just opened can still ring out */
-document.addEventListener('visibilitychange',()=>{if(!ac)return; if(!document.hidden&&snd)ac.resume(); else setTimeout(()=>{if(ac&&(document.hidden||!snd))ac.suspend()},700)});
+document.addEventListener('visibilitychange',()=>{if(!ac)return; if(!document.hidden&&snd)returned(); else setTimeout(()=>{if(ac&&(document.hidden||!snd))ac.suspend()},700)});
+/* Coming back to the page (another tab, another app, the Back button): the music picks up again by itself, where the browser lets it.
+   A page that was only just loaded is a different matter: phones do not let any page make a sound before the first tap on it. */
+function returned(){
+  if(document.hidden||!snd||!ac)return;
+  const w=ac.resume(); if(w&&w.then)w.then(()=>{idle=true;active()}).catch(()=>{}); idle=true; active();
+}
+addEventListener('pageshow',returned); addEventListener('focus',returned);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('a[href^="http"]'))sfx.link()});
 /* Nobody wants a hum from a tab they left open: 3 s after your last click, key press or scroll the chord fades
    out smoothly, and by 5 s it is silent. The next click, key or scroll brings it back. Moving the mouse alone
@@ -819,15 +850,16 @@ $('#open').onclick=()=>openAlbum(idx);
 const PRIVATE='';
 {const hb=$('#home'); let ht=0, held=false, taps=0, tt=0;
  const glow=n=>{hb.classList.remove('g1','g2','g3'); if(n)hb.classList.add('g'+n)};   /* the light around the button, a step stronger per click */
- const stop=()=>{clearTimeout(ht);ht=0;hb.classList.remove('hold')};
+ const stop=()=>{clearTimeout(ht);ht=0;hb.classList.remove('hold');sfx.charge(0)};
  let hx=0, hy=0;
- hb.addEventListener('pointerdown',e=>{held=false;hx=e.clientX;hy=e.clientY;hb.classList.add('hold'); try{hb.setPointerCapture(e.pointerId)}catch(_){}
+ hb.addEventListener('pointerdown',e=>{held=false;hx=e.clientX;hy=e.clientY;hb.classList.add('hold'); sfx.charge(1); try{hb.setPointerCapture(e.pointerId)}catch(_){}
    ht=setTimeout(()=>{held=true;stop();openPrivate()},2000)});
  hb.addEventListener('pointermove',e=>{if(ht&&Math.hypot(e.clientX-hx,e.clientY-hy)>40)stop()});   /* a thumb never rests perfectly still: only a real move away ends the hold */
  ['pointerup','pointercancel'].forEach(k=>hb.addEventListener(k,stop));
  hb.addEventListener('contextmenu',e=>e.preventDefault());
  hb.onclick=()=>{if(held){held=false;return}
    clearTimeout(tt); taps++; glow(taps); tt=setTimeout(()=>{taps=0;glow(0)},taps<3?700:900);   /* a pause of 0.7 s and the count starts over */
+   if(taps>1)sfx.step(taps);
    if(taps<3){show('lib');return}
    taps=0; openPrivate()}}
 /* The private part has its own server and its own sign-in. Its address is not in this page: a device learns it once
@@ -854,21 +886,21 @@ function doorLink(){
 }
 /* ----- crossing over. The other side gets the album, the distance and the turn of the player in the address (#arrive=...),
    numbers only, so it can open exactly where this side stopped. */
-function cross(url,album){
-  const to=url+'#arrive='+[album==null?idx:album,zm.toFixed(3),rx.toFixed(1),ry.toFixed(1)].join(',');
-  if(calm){location.href=to;return}
-  dev.classList.add('warp'); setTimeout(()=>{location.href=to},470);
+function light(){if(dev.classList.contains('warp'))return 0; sfx.charge(0); sfx.cross(); if(!calm)dev.classList.add('warp'); return Date.now()}
+function cross(url,album,since){
+  const to=url+'#arrive='+[album==null?idx:album,zmOwn?zm.toFixed(3):0,rx.toFixed(1),ry.toFixed(1)].join(',');   /* the distance only if you set it yourself; otherwise the other side fits its own window */
+  const at=light()||since||Date.now();
+  setTimeout(()=>{location.href=to},Math.max(0,(calm?0:640)-(Date.now()-at)));   /* long enough for the light to fill the screen and the chord to sound */
 }
 /* Is the private side reachable from here at all? It only is while this device is in the same private network. Asking first saves a browser error page. */
 function knock(u){return new Promise(done=>{
   const c=new AbortController(), t=setTimeout(()=>{c.abort();done(false)},2500);
   fetch(u+'/knock',{mode:'no-cors',cache:'no-store',signal:c.signal}).then(()=>{clearTimeout(t);done(true)},()=>{clearTimeout(t);done(false)})})}
 function enter(u){
-  if(!calm)dev.classList.add('warp');
-  const at=Date.now();
+  const at=light()||Date.now();
   knock(u).then(ok=>{
-    if(ok){setTimeout(()=>cross(u+'/'),Math.max(0,300-(Date.now()-at)));return}
-    dev.classList.remove('warp');
+    if(ok){cross(u+'/',null,at);return}
+    dev.classList.remove('warp'); sfx.no();
     doorPage('Private','The private side cannot be reached from this device right now. It needs Tailscale switched on.','<button class="open" id="doorGo" style="margin-top:18px">Try anyway</button>');
     $('#doorGo').onclick=()=>cross(u+'/');
   });
@@ -892,15 +924,24 @@ function openPrivate(){
   $('#album').innerHTML=`<div class="page"><button class="backbtn" id="back">‹ Portfolio</button>
     <div class="hero" style="margin-top:56px"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" style="color:var(--ink)"><rect x="17" y="29" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 29v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="40.5" r="3" fill="currentColor"/></svg>
     <h3>Private</h3><p>This part is not open to visitors.</p>
-    ${DOOR_BOX?'<form id="keyform"><input class="key" id="key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Key"></form>':''}</div></div>`;
+    ${DOOR_BOX?'<form class="keyrow" id="keyform" autocomplete="off"><input class="key" id="key" type="text" name="k" placeholder="Key" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Key" data-1p-ignore data-lpignore="true"><button class="keygo" id="keygo" aria-label="Open" disabled><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9M8.5 4.2 12.3 8l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>':''}</div></div>`;
   $('#back').onclick=()=>show('lib'); show('album'); sfx.open(0);
-  const f=$('#keyform'); if(f)f.onsubmit=async e=>{
-    e.preventDefault(); const k=$('#key'), w=k.value; if(!w||k.disabled)return; k.disabled=true;
-    const u=await unlock(w);
-    if(!u){k.disabled=false; k.value=''; k.classList.remove('no'); void k.offsetWidth; k.classList.add('no'); k.focus(); return}
-    try{localStorage.setItem('sk-door',u)}catch(_){}   /* from now on this device goes straight through */
-    k.blur(); enter(u);
-  };
+  const f=$('#keyform'); if(f){
+    /* Three ways to confirm, all the same: the round button, the Go key of the keyboard, or simply stopping to type.
+       The right word opens the door by itself; a wrong one only shakes when you asked. */
+    const k=$('#key'), go=$('#keygo'); let turn=0, wait=0;
+    const tryIt=async asked=>{
+      const w=k.value; if(!w.trim())return; const mine=++turn; f.classList.add('busy');
+      const u=await unlock(w); if(mine!==turn)return; f.classList.remove('busy');
+      if(!u){if(asked){k.value=''; go.disabled=true; f.classList.remove('no'); void f.offsetWidth; f.classList.add('no'); sfx.no()} return}
+      try{localStorage.setItem('sk-door',u)}catch(_){}   /* from now on this device goes straight through */
+      k.blur(); enter(u);
+    };
+    k.oninput=()=>{go.disabled=!k.value.trim(); turn++; f.classList.remove('busy','no'); clearTimeout(wait); wait=setTimeout(()=>tryIt(false),700)};
+    k.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault(); clearTimeout(wait); tryIt(true)}};
+    f.onsubmit=e=>{e.preventDefault(); clearTimeout(wait); tryIt(true)};
+    k.onblur=()=>{try{scrollTo(0,0)}catch(_){}};   /* an iPhone sometimes leaves the page pushed up after its keyboard closes */
+  }
 }
 $('#veil').onclick=()=>show('lib');
 document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
@@ -1159,14 +1200,14 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedi
 if(!fine)$('#hint').textContent='Drag beside the screen to turn it';
 const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent); if(WK)document.documentElement.classList.add('wk');
 const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
-let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2;
+let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window */
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
   const ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
   const nat=ph?Math.max(440,Math.min(760,innerHeight-128))+104:Math.max(440,Math.min(640,innerHeight-196))+115, fit=Math.min(1,(innerHeight-(ph?22:110))/nat);
   zmax=Math.max(fit,Math.min(2,(innerHeight-20)/nat));   /* step closer until the player fills the height of the window (was capped at 1.35, too little on a big screen) */ zmin=.75*fit;
-  zmT=first?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}
+  zmT=first||!zmOwn?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}   /* a window that shrank and grew again gets its full size back */
 }
 const t0=performance.now();
 function render(now){
@@ -1275,7 +1316,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 scene.addEventListener('wheel',e=>{
   if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;            /* pinch-zoom and sideways swipes stay native */
   const pg=e.target.closest('.page'); if(pg&&pg.scrollHeight>pg.clientHeight+1)return;   /* long album text scrolls instead */
-  e.preventDefault(); zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(e.deltaY*.0011)));   /* scroll down: step closer; scroll up: step back */ wake(); setTimeout(tune,120);
+  e.preventDefault(); zmOwn=true; zmT=Math.max(zmin,Math.min(zmax,zmT*Math.exp(e.deltaY*.0011)));   /* scroll down: step closer; scroll up: step back */ wake(); setTimeout(tune,120);
 },{passive:false});
 
 /* The album covers drift around the player as shortcuts: click one to open that album. */
@@ -1298,7 +1339,11 @@ function sats(){
   dev.style.setProperty('--refl',refl.join(','));
   MIR.forEach(m=>m.quads(SAT.map(([x,y,z,r,s])=>[x*k,y,z,r,s])));   /* the computed mirrors get the same eight covers */
 }
-let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sats();limits();wake()},150)});
+/* A phone's keyboard makes the window smaller while you type. That is not a new window size: the player keeps its size and place
+   until the keyboard is gone, then everything is measured again. */
+const typing=()=>{const a=document.activeElement; return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&TOUCH};
+let rz=0; const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(typing())return; sats();limits();wake()},150)};
+addEventListener('resize',resized); addEventListener('focusout',()=>setTimeout(resized,350));
 build(); sats(); limits(true);
 /* arriving from the other side: same album, same distance, same turn, in the light the other side left in. Then the light lifts. */
 {const m=/^#arrive=(\d{1,2}),(\d(?:\.\d{1,3})?),(-?\d{1,3}(?:\.\d)?),(-?\d{1,4}(?:\.\d)?)$/.exec(location.hash);
@@ -1306,7 +1351,7 @@ build(); sats(); limits(true);
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   if(m){
     idx=tgt=Math.min(DATA.length-1,+m[1]); flow.scrollLeft=idx*W; paint(); meta(); bgC=null; if(DATA[idx])setBg(DATA[idx]);
-    zm=zmT=Math.max(zmin,Math.min(zmax,+m[2])); stage.style.zoom=zm.toFixed(3);
+    if(+m[2]>0){zmOwn=true; zm=zmT=Math.max(zmin,Math.min(zmax,+m[2])); stage.style.zoom=zm.toFixed(3)}
     rx=rxT=Math.max(-40,Math.min(40,+m[3])); ry=ryT=+m[4];
   }
   const lift=()=>{const h=document.documentElement; h.classList.add('opened'); h.classList.remove('arriving'); setTimeout(()=>h.classList.remove('opened'),1600)};
@@ -1315,6 +1360,9 @@ build(); sats(); limits(true);
  }}
 addEventListener('pageshow',e=>{if(e.persisted)dev.classList.remove('warp')});   /* Back to a page that was left in the light: switch it off */
 MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
+/* On a computer some browsers let a page they know play at once. Ask for it; where the answer is no, the first click starts it as before.
+   Phones are left alone here: they never allow it, and their first tap has its own careful start further up. */
+if(!TOUCH&&snd)setTimeout(()=>{try{audio(); if(ac&&ac.state!=='running'){const w=ac.resume(); if(w&&w.then)w.then(()=>{if(ac.state==='running')tune()}).catch(()=>{})} else if(ac)tune()}catch(e){}},900);
 {const k=location.hash.slice(1); if(k==='imprint'||k==='privacy')openLegal(k); else doorLink()}
 </script>
 </body>
