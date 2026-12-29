@@ -510,7 +510,7 @@ if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=060f1b5c5a';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=6735c782bc';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){
@@ -1478,13 +1478,15 @@ function render(now){
   {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft)m.res=q*(window.outside?.ease||1)})}
   const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?1.7:1; /* almost still while the pointer is on the screen */
   const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
+  /* Tilt control turns the room round the player, not the player: that only turns under your finger (yd, pd: how the player itself stands). */
+  const yd=tiltOn?yaw-cx*7*tk*live:yaw, pd=tiltOn?pitch+cy*4*tk*live:pitch;
   const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05&&zm===zmT;
   world.style.transform=`translateZ(${((zm-1)*620).toFixed(1)}px) rotateX(${pitch.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)`;
   {const z=(zm*S).toFixed(3); if(stage.style.zoom!==z)stage.style.zoom=z}
-  dev.style.transform=still?'none':`translateY(${bob.toFixed(2)}px) rotateX(${(rx+pitch).toFixed(3)}deg) rotateY(${(ry+yaw).toFixed(3)}deg)`;
-  dev.style.setProperty('--sh',((ry+yaw)*.509).toFixed(2)+'%'); dev.style.setProperty('--fv',((rx+pitch)*2.2).toFixed(2)+'%'); dev.style.setProperty('--ca',(24+(ry+yaw)*1.15+(rx+pitch)*.8).toFixed(1)+'deg');
-  const back=(((ry+yaw-180)%360)+540)%360-180;   /* how far the back is turned away from facing you */
-  dev.style.setProperty('--bh',(back*.6).toFixed(2)+'%'); dev.style.setProperty('--bv',((rx+pitch)*1.6).toFixed(2)+'%');
+  dev.style.transform=still?'none':`translateY(${bob.toFixed(2)}px) rotateX(${(rx+pd).toFixed(3)}deg) rotateY(${(ry+yd).toFixed(3)}deg)`;
+  dev.style.setProperty('--sh',((ry+yd)*.509).toFixed(2)+'%'); dev.style.setProperty('--fv',((rx+pd)*2.2).toFixed(2)+'%'); dev.style.setProperty('--ca',(24+(ry+yd)*1.15+(rx+pd)*.8).toFixed(1)+'deg');
+  const back=(((ry+yd-180)%360)+540)%360-180;   /* how far the back is turned away from facing you */
+  dev.style.setProperty('--bh',(back*.6).toFixed(2)+'%'); dev.style.setProperty('--bv',((rx+pd)*1.6).toFixed(2)+'%');
   const facing=Math.abs(back)>90;
   if(facing!==wasFacing){wasFacing=facing;   /* front is back in view on Safari's engine: nudge the screen so it is rebuilt */
     if(facing&&WK){dev.classList.add('kick'); requestAnimationFrame(()=>requestAnimationFrame(()=>dev.classList.remove('kick')))}}
@@ -1492,7 +1494,7 @@ function render(now){
   if(window.outside)outside.frame(now,yaw,pitch);
   if(MIR.length){   /* work out the picture of the body for this exact angle, from the page's own eye point */
     camera();
-    const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
+    const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pd)*RAD),RY((ry+yd)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
     const E=[stage.clientWidth/2-dev.offsetLeft-dev.clientWidth/2, stage.clientHeight/2-dev.offsetTop-dev.clientHeight/2-b, camD];   /* the eye, seen from the middle of the player */
     const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
     turned=front<.01;
@@ -1502,7 +1504,7 @@ function render(now){
   }
   if(!MIR.length)filmed();
   if(turned!==behind){behind=turned; dev.classList.toggle('behind',behind); dev.querySelectorAll('.screen,.chin').forEach(e=>{e.inert=behind}); lamp.inert=!behind}
-  {const a=(ry+yaw)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
+  {const a=(ry+yd)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
    shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
 }
@@ -1522,7 +1524,7 @@ function frame(now){
   lights(dt);
   if(!drag){rx+=(rxT-rx)*k(4.5); ry+=(ryT-ry)*k(4.5); if(Math.abs(rxT-rx)<.02)rx=rxT; if(Math.abs(ryT-ry)<.02)ry=ryT}
   const still=render(now);
-  if(!raf&&!calm&&!(still&&read===1&&readT===1)&&!document.hidden)raf=requestAnimationFrame(frame);
+  if(!raf&&!calm&&!(still&&read===1&&readT===1&&night===nightT&&!press)&&!document.hidden)raf=requestAnimationFrame(frame);   /* at rest with an album open nothing is drawn, unless day is just turning to night */
 }
 function wake(){if(calm){zm=zmT;lights(0);render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
 function setRead(on){readT=on?1:0; tune(); window.outside?.reading(); scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}

@@ -845,7 +845,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   }
   /* Standing in the scene: with tilt control on, the phone is a window. Where you point it is where you look, all the
      way round and up and down. Dragging still turns the view; that only moves the direction which counts as "ahead". */
-  const windowed=true; let pose=null, held=null, north=null, stood=null;
+  const windowed=true; let pose=null, held=null, north=null, stood=null, dusky=0;
   const spin=Math.sign(Math.atan2(RY(.1)[2],RY(.1)[8]))||1;   /* which way pan turns the view */
   if(windowed)addEventListener('deviceorientation',e=>{
     if(e.alpha==null||e.beta==null||e.gamma==null||!tiltOn||!ready)return;
@@ -908,6 +908,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     const usual=mm(RY(angle),RX(elevation)), camera=through(dt,usual)||usual;
     if(engine?.night&&(night>0||turning()))kindle(camera,yaw,pitch);
     if(engine)boxes();
+    if(night!==dusky){dusky=night;dirty=true}   /* day turns to night (or back) while the scene stands still behind an open album: paint it again all the same */
     if(ready&&(still||clock-inked>120)){inked=clock;ink(camera)}
     if(ready&&(live||dirty)){
       dirty=false;
