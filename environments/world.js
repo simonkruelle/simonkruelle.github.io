@@ -6,7 +6,7 @@ window.outside=(()=>{
   const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), transpose=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];
   const small=TOUCH||innerWidth<721, reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let gl, meadow, current='', wanted='', ready=false, start=0, way=0, blend=0, time=0, lastFrame=0;
-  let pan=0, down=0, lookX=0, lookY=0, vx=0, vy=0, hand, px=0, py=0, quality=1, cost=0, ticks=0;
+  let pan=0, down=0, lookX=0, lookY=0, vx=0, vy=0, hand, px=0, py=0, quality=1, cost=0, ticks=0, roof=1, roofAt=0;
   /* Asks for another frame once this one is finished. Never call wake() while a frame is being worked out: the frame asks
      for the next one itself, so there would be two, then four, then eight of them in every picture. */
   const later=()=>queueMicrotask(wake);
@@ -650,7 +650,8 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     }
     function draw(camera,cover){
       const size=scene.clientHeight, aspect=scene.clientWidth/size;
-      const scale=Math.min(devicePixelRatio,small?2:1.5,Math.sqrt((small?1.1e6:3.3e6)/aspect)/size)*quality;
+      const seen=size-UNDER;   /* the points are counted for the part you see; what runs on behind Safari's bar comes on top */
+      const scale=Math.min(devicePixelRatio,small?2:1.5,Math.sqrt((!small?3.3e6:finest>512?1.4e6:1.1e6)*seen/scene.clientWidth)/seen)*quality;
       const width=Math.round(size*aspect*scale), height=Math.round(size*scale);
       if(!width||!height)return;
       const base=size-UNDER, lens=wide(scene.clientWidth/base);   /* the view is worked out for the part you see; the picture only goes on further down */
@@ -896,8 +897,11 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
         cost+=Math.min(delta,100);ticks++;
         if(ticks>=45){
           const ms=cost/ticks;
-          if(ms>(small?36:21))quality=Math.max(.64,quality-.12);
-          else if(ms<(small?24:17.1))quality=Math.min(1,quality+.06);
+          /* A phone that saves power draws only 30 pictures a second (33 ms each). That is not slowness: there the sharpness climbs back
+             step by step, and only a real miss takes it down again (then it waits 20 s before it tries once more). */
+          const halved=small&&ms>31.5&&ms<35.5;
+          if(ms>(small?38:21)){quality=Math.max(.64,quality-.12);roof=quality;roofAt=clock}
+          else if(ms<(small?24:17.1)||(halved&&(quality<roof-.01||clock-roofAt>20000)))quality=Math.min(1,quality+.06);
           ticks=cost=0
         }
       }
