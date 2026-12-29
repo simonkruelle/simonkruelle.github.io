@@ -119,6 +119,10 @@ a{color:inherit}
 .device.glf .screen,.device.glf .chin{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 /* Firefox does not honour that here: seen from behind, the screen showed through the metal, mirrored. There it is switched off by hand while the back faces you. */
 .device.away .screen,.device.away .chin{visibility:hidden}
+/* While the back faces you the screen cannot be used either (render() also sets inert on it). Hidden from sight is not enough: an iPhone swipes
+   the albums by itself and does not ask which way the screen looks. As long as any of the glass faces you, however slanted, it works. */
+.device.behind .screen,.device.behind .screen *,.device.behind .chin,.device.behind .chin *{pointer-events:none!important;touch-action:none!important}
+.device.behind .flow,.device.behind .page{overflow:hidden!important}
 /* with a real graphics chip the rim around the screen and the pill are computed too; only the plain black seal stays */
 .device.hi .screen{box-shadow:0 0 0 1px #040506}
 .device.hi .pill{background:none;box-shadow:none}
@@ -1032,7 +1036,7 @@ $('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus();sfx.pop(1)};
 $('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus();sfx.pop(0)};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('#zoom').hidden){$('#zoom').hidden=true;return} show('lib');return}
-  if($('#lib').hidden)return;
+  if($('#lib').hidden||behind)return;
   if(e.key==='ArrowLeft'){go(tgt-1);e.preventDefault()}
   if(e.key==='ArrowRight'){go(tgt+1);e.preventDefault()}
 });
@@ -1361,7 +1365,7 @@ const mm=(A,B)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(A[i*3
 let calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(!fine)$('#hint').textContent='Drag beside the screen to turn it';
 const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent); if(WK)document.documentElement.classList.add('wk');
-const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
+const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false, behind=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
 let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window. */
 /* S: the scale of the whole page. 1, unless you came from the other side and the browser zooms the two addresses differently. It is kept until you change the zoom here. */
 /* The strip behind the clock (html.strip, see the styles): keep the page exactly 64 px down, whatever moved it. */
@@ -1393,15 +1397,18 @@ function render(now){
   const facing=Math.abs(back)>90;
   if(facing!==wasFacing){wasFacing=facing;   /* front is back in view on Safari's engine: nudge the screen so it is rebuilt */
     if(facing&&WK){dev.classList.add('kick'); requestAnimationFrame(()=>requestAnimationFrame(()=>dev.classList.remove('kick')))}}
+  let turned=!facing;
   if(window.outside)outside.frame(now,yaw,pitch);
   if(MIR.length){   /* work out the picture of the body for this exact angle, from the page's own eye point */
     camera();
     const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
     const E=[stage.clientWidth/2-dev.offsetLeft-dev.clientWidth/2, stage.clientHeight/2-dev.offsetTop-dev.clientHeight/2-b, camD];   /* the eye, seen from the middle of the player */
     const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
-    if(FX){const aw=front<.01; if(aw!==wasAway){wasAway=aw; dev.classList.toggle('away',aw)}}   /* the back faces you: Firefox would still draw the screen */
+    turned=front<.01;
+    if(FX){const aw=turned; if(aw!==wasAway){wasAway=aw; dev.classList.toggle('away',aw)}}   /* the back faces you: Firefox would still draw the screen */
     MIR.forEach(m=>m.draw(M,eye,R,b,front));
   }
+  if(turned!==behind){behind=turned; dev.classList.toggle('behind',behind); dev.querySelectorAll('.screen,.chin').forEach(e=>{e.inert=behind})}
   {const a=(ry+yaw)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
    shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
