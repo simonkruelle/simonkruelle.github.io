@@ -247,6 +247,9 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 .dotbtn svg{width:13px;height:13px;display:block}
 .dotbtn[data-m="hum"],.dotbtn[data-m="keys"],.dotbtn[data-on="1"]{color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 .dotbtn[data-m="none"] svg,.dotbtn[data-on="0"] svg{opacity:.45}
+.dotbtn.waits{animation:waits 1.5s ease-in-out infinite}
+@keyframes waits{50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 5px rgba(255,255,255,.16)}}
+@media (prefers-reduced-motion:reduce){.dotbtn.waits{animation:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.95)}}
 .dotbtn[hidden]{display:none}
 #snd[data-on="1"] .off,#snd[data-on="0"] .on{display:none}
 .view{min-height:0}
@@ -346,10 +349,18 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
    where it is in your hand, the same size, now lying on its side on the page (rotateZ in render()). Only what its screen shows turns
    upright and gets a wide layout, the way a real player turns its picture. --pw and --ph are the player's width and the height of
    its screen as they are when the phone is upright; --roll is how the player lies on the page, --unroll turns the screen's content back. */
-html.wide .scene{padding:0;align-items:center;align-content:center}   /* the player's own box is taller than the window now; it is centred all the same */
-html.wide.strip .scene{padding:64px 0 var(--under,0px);perspective-origin:50% calc(64px + (100% - 64px - var(--under,0px))*.5)}   /* on an iPhone the page stands scrolled down by 64 px (see html.strip): the player is centred in what is in view, below Safari's bar */
+html.wide .scene{height:var(--wh);padding:0;align-items:center;align-content:center}   /* the player's own box is taller than the window now; it is centred all the same */
+html.wide.strip .scene{height:calc(var(--wh) + 64px + var(--under,0px));padding:64px 0 var(--under,0px);perspective-origin:50% calc(64px + (100% - 64px - var(--under,0px))*.5)}   /* on an iPhone the page stands scrolled down by 64 px (see html.strip): the player is centred in what is in view, below Safari's bar */
 html.wide .stage{width:var(--pw);margin:0}
-html.wide .hud{display:none}
+html.wide .tl,html.wide .bl{display:none}   /* the corner links move into the free strips beside the player: the symbols on the right, the legal links at the lower left */
+html.wide .hud{animation:none}
+html.wide .tr{left:auto;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(var(--wh)/2);bottom:auto;transform:translateY(-50%);flex-direction:column;align-items:center;gap:4px}
+html.wide .tr,html.wide .br{padding:5px;border-radius:13px;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:color .8s ease,background .8s ease}   /* album covers drift through the room behind them: a soft backing keeps them readable */
+html.wide .br{padding:8px 10px}
+html.wide .tr a{padding:7px;display:block}html.wide .tr .ic{display:block}html.wide .tr span{display:none}
+html.wide .br{right:auto;left:calc(env(safe-area-inset-left,0px) + 12px);top:auto;bottom:12px;flex-direction:column;align-items:flex-start;gap:9px;font-size:10px}
+html.wide.strip .tr{top:calc(64px + var(--wh)/2)}
+html.wide.strip .br{bottom:calc(var(--under,0px) + 12px)}
 html.wide .screen{position:absolute;left:calc(50% - var(--ph)/2);top:calc(5px + var(--ph)/2 - (var(--pw) - 10px)/2);width:var(--ph);height:calc(var(--pw) - 10px);transform:rotate(var(--unroll))}
 html.wide.wk .screen{transform:translateZ(.4px) rotate(var(--unroll))}
 html.wl .screen{border-radius:43px 30px 30px 43px}   /* the rounder corners stay at the player's top, which now points left */
@@ -944,7 +955,7 @@ function beatLoop(){   /* keeps the piece a fraction of a second ahead of the cl
    sound button, the tab going into the background and three minutes of nothing silence them like everything else. */
 const SONGS=["chess-vision-2.mp3", "chess-vision.mp3", "dex-sbto.mp3", "magpilot.mp3", "neural-grasps.mp3", "photography.mp3", "wuji-quartet.mp3"];
 const SONG_BY={"dex-sbto": {"title": "Love", "by": "HoliznaCC0", "url": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/love-1/", "licence": "CC0", "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "wuji-quartet": {"title": "Gymnopédie No. 1", "by": "Erik Satie, played by Robin Alciatore (Musopen)", "url": "https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg", "licence": "Public domain", "licence_url": ""}, "magpilot": {"title": "Vivaldi, The Four Seasons: Spring, Allegro", "by": "John Harrison, violin, with the Wichita State University Chamber Players", "url": "https://archive.org/details/The_Four_Seasons_Vivaldi-10361", "licence": "CC BY-SA 3.0", "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"}, "neural-grasps": {"title": "Nightchaser", "by": "Shane Ivers", "url": "https://www.silvermansound.com", "licence": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"}, "chess-vision": {"title": "Abel, Piece in D minor, WKO 205", "by": "Phillip W. Serna, viola da gamba", "url": "https://commons.wikimedia.org/wiki/File:Carl_Friedrich_Abel_(1723-_1787)_-_Allegro,_WKO_205_from_27_Pieces_for_Unaccompanied_Viola_da_Gamba.ogg", "licence": "CC BY-SA 3.0", "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"}, "chess-vision-2": {"title": "Bach, Cello Suite No. 1, Prelude", "by": "John Michel, cello", "url": "https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Prelude.ogg", "licence": "CC BY-SA 3.0", "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"}, "photography": {"title": "Tomorrow's Times", "by": "Shane Ivers", "url": "https://www.silvermansound.com", "licence": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"}};
-const SONG_V={"chess-vision-2.mp3": "56fbbf5ace", "chess-vision.mp3": "4905b355af", "dex-sbto.mp3": "9a8f2dc2be", "magpilot.mp3": "cf364f7ae5", "neural-grasps.mp3": "87dcb86e7d", "photography.mp3": "90171b0d21", "wuji-quartet.mp3": "415aa58785"};    /* a mark per song that changes when its file does: the phone keeps the songs between visits under it */   /* who made each song, shown at the foot of its album (the licences ask for it) */
+const SONG_V={"chess-vision-2.mp3": "0abf7d4f43", "chess-vision.mp3": "05fd6a23cc", "dex-sbto.mp3": "ec5fbe21b2", "magpilot.mp3": "0f06a390d6", "neural-grasps.mp3": "1463a4de9a", "photography.mp3": "791690b6fe", "wuji-quartet.mp3": "a911435050"};    /* a mark per song that changes when its file does: the phone keeps the songs between visits under it */   /* who made each song, shown at the foot of its album (the licences ask for it) */
 const SONG=.3, HUSH='data:audio/wav;base64,UklGRt0BAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YbkBAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
 const JUKE=SONGS.length>0;   /* with songs there is no generated music any more: no piece, no hum. The music button plays or pauses the album's song */
 if(JUKE&&music==='hum')music='keys';
@@ -961,35 +972,71 @@ const songBy=a=>{const l=(t,u)=>u?`<a href="${esc(u)}" target="_blank" rel="noop
    in the first touch (songUnlock). The songs themselves are fetched ahead as whole files (songAhead: the front album, then its two
    neighbours, one at a time), so a change needs no loading and a song can go on where it stopped. Add ?songs to the address to
    see what the players are doing (songSeen). */
-const songLog=[], songSaid=t=>{songLog.push(new Date().toTimeString().slice(3,8)+' '+t); if(songLog.length>9)songLog.shift()};
+const songLog=[], songNew=[], songSaid=t=>{const l=new Date().toTimeString().slice(0,8)+' '+t; songLog.push(l); if(songLog.length>9)songLog.shift(); songNew.push(l); if(songNew.length>60)songNew.shift()};   /* songNew: what the hub's own script collects (private.html); on the public page nobody does */
 function songSeen(){   /* ?songs in the address: a small readout of the two players, for finding faults on a phone */
   let b=document.getElementById('songseen'); if(!b){b=document.createElement('pre'); b.id='songseen'; b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:6px 8px;max-width:92vw;font:10px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(b)}
   b.textContent='front '+((songFor||DATA[idx]||{}).t||'-')+' | want '+(songWant||'-')+' | now '+(songNow||'-')+'\nsound '+(snd?'on':'off')+', music '+music+', context '+(ac?ac.state:'none')+', fetched '+Object.keys(songBlobs).length+'/'+SONGS.length+'\n'
     +(decks?decks.map((d,i)=>'player '+(i+1)+': '+(d.name||'-')+(d.free?' free':' locked')+(d.el.paused?' paused':' playing')+' t='+d.el.currentTime.toFixed(1)+' ready='+d.el.readyState+' vol='+d.g.gain.value.toFixed(2)+(d.el.error?' ERROR '+d.el.error.code:'')).join('\n'):'no players yet')+(songLog.length?'\n'+songLog.join('\n'):'')
 }
 if(JUKE&&/[?&]songs\b/.test(location.search))setInterval(songSeen,400);
-if(JUKE)addEventListener('load',()=>setTimeout(()=>songAhead(),500));
 const songUrl=n=>'music/'+n+(SONG_V[n]?'?v='+SONG_V[n]:'');
 const songLean=!!(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||'')));   /* a visitor who asked his phone to save data */
-function songGet(name){   /* the whole file, from the phone's own store if it was here before (Cache API), otherwise from the net and then into the store */
+/* A song is fetched whole in a way that can be put on hold and taken up again: what has arrived is kept and the rest is asked for
+   as a range. So the song that has to start right now gets the line to itself (songHold), which on a slow line is the difference
+   between one second and twenty. songRate: what the line gave lately, in bytes a second. */
+const songParts={}; let songRate=0;
+function songGet(name){   /* from the phone's own store if it was here before (Cache API), otherwise from the net and then into the store */
   if(songGets[name])return songGets[name];
-  const url=songUrl(name), t0=performance.now(); let from='net';
+  const url=songUrl(name), t0=performance.now(), part=songParts[name]||(songParts[name]={chunks:[],got:0,ctl:null}); let from='net';
   const store=window.caches&&SONG_V[name]?caches.open('songs').catch(()=>null):Promise.resolve(null);
-  return songGets[name]=store.then(c=>(c?c.match(url).catch(()=>null):Promise.resolve(null)).then(hit=>{if(hit){from='kept';return hit}
-      return fetch(url).then(r=>{if(!r.ok)throw 0; if(c)c.put(url,r.clone()).catch(()=>{}); return r})}).then(r=>r.blob()))
-    .then(b=>{songBlobs[name]=URL.createObjectURL(b); songSaid(name.slice(0,-4)+': '+(b.size/1e6).toFixed(1)+' MB '+from+', '+((performance.now()-t0)/1000).toFixed(1)+' s'); return songBlobs[name]})
-    .catch(()=>{delete songGets[name]; songSaid('fetch failed: '+name); return ''})
+  const net=c=>{
+    const had=part.got, t1=performance.now(), rate=()=>{const dt=(performance.now()-t1)/1000; if(part.got>had)songRate=(part.got-had)/Math.max(dt,.05)*Math.max(1,songAhead.n||1)};
+    part.ctl=window.AbortController?new AbortController():null;
+    return fetch(url,{signal:part.ctl?part.ctl.signal:undefined,headers:had?{Range:'bytes='+had+'-'}:{}}).then(r=>{
+      if(!r.ok)throw 0; if(had&&r.status!==206){part.chunks=[]; part.got=0}   /* the rest alone was not given: from the start */
+      if(!r.body||!r.body.getReader)return r.blob().then(b=>{part.chunks.push(b); part.got+=b.size});
+      const rd=r.body.getReader(), more=()=>rd.read().then(x=>{if(x.done)return; part.chunks.push(x.value); part.got+=x.value.length; if(performance.now()-t1>800)rate(); return more()});
+      return more()})
+      .then(()=>{rate(); part.ctl=null; const b=new Blob(part.chunks,{type:'audio/mpeg'}); if(c)c.put(url,new Response(b,{headers:{'Content-Type':'audio/mpeg'}})).catch(()=>{}); return b})
+  };
+  return songGets[name]=store.then(c=>(c?c.match(url).catch(()=>null):Promise.resolve(null)).then(hit=>{if(hit){from='kept'; return hit.blob()} return net(c)}))
+    .then(b=>{delete songParts[name]; songBlobs[name]=URL.createObjectURL(b); songSaid(name.slice(0,-4)+': '+(b.size/1e6).toFixed(1)+' MB '+from+', '+((performance.now()-t0)/1000).toFixed(1)+' s'+(from==='net'&&songRate?' ('+Math.round(songRate/1000)+' kB/s)':'')); songHave(name); return songBlobs[name]})
+    .catch(e=>{delete songGets[name]; part.ctl=null; if(!(e&&e.name==='AbortError'))songSaid('fetch failed: '+name); return ''})
 }
-/* Which songs to fetch, and when: the front album's first, then outwards to both sides, two at a time, until the whole shelf is there.
-   In the hub from the moment the page has loaded; on the public page only the front album's song before the first touch (a visitor who
-   only looks should not pay for seven songs), then all of them. A phone that asks to save data gets the front album and its neighbours. */
+function songHold(ms){   /* the fetches under way wait: a song is starting straight from the net and needs the line */
+  songAhead.hold=performance.now()+ms; let n=0;
+  Object.keys(songParts).forEach(k=>{const p=songParts[k]; if(p.ctl){n++; try{p.ctl.abort()}catch(e){} p.ctl=null}});
+  if(n)songSaid('fetching waits ('+n+')'); clearTimeout(songAhead.t); songAhead.t=setTimeout(songAhead,ms+50)
+}
+/* Which songs to fetch, and when: the front album's first and alone, then outwards to both sides until the whole shelf is there, three
+   at a time on a quick line and one at a time on a slow one. In the hub from the start; on the public page only the front album's song
+   before the first touch (a visitor who only looks should not pay for seven songs), then all of them. A phone that asks to save data
+   gets the front album and its neighbours. A song that is already playing straight from the net comes last. */
 function songAhead(){
   if(!JUKE||!snd||music!=='keys')return;
-  const order=[], add=a=>songsOf(a).forEach(n=>{if(!order.includes(n))order.push(n)}), far=songLean?(songAhead.live?1:0):songAhead.live||PRIVATE?DATA.length:0;
-  add(songFor||DATA[idx]); for(let k=1;k<=far;k++){add(DATA[idx+k]); add(DATA[idx-k])}
-  for(const n of order){if((songAhead.n||0)>=2)break; if(songGets[n])continue; songAhead.n=(songAhead.n||0)+1; songGet(n).then(()=>{songAhead.n--; songAhead()})}
+  if(performance.now()<(songAhead.hold||0)){clearTimeout(songAhead.t); songAhead.t=setTimeout(songAhead,300); return}
+  /* in the hub the page opens on the private shelf, which has no songs: there the portfolio's songs are fetched meanwhile */
+  const here=DATA.some(a=>songsOf(a).length), shelf=here?DATA:typeof ALL_ALBUMS!=='undefined'?ALL_ALBUMS.filter(a=>a.k==='work'):[], at=here?Math.max(0,shelf.indexOf(songFor||DATA[idx])):0;
+  const order=[], add=a=>songsOf(a).forEach(n=>{if(!order.includes(n))order.push(n)}), far=songLean?(songAhead.live?1:0):songAhead.live||PRIVATE?shelf.length:0;
+  add(shelf[at]); for(let k=1;k<=far;k++){add(shelf[at+k]); add(shelf[at-k])}
+  const live=decks&&decks.find(d=>d.name&&d.from==='net'&&!d.el.paused&&d.el.currentTime>0);
+  if(live&&order.includes(live.name)){order.splice(order.indexOf(live.name),1); order.push(live.name)}
+  const most=songRate>25e4?3:1;
+  for(const n of order){if((songAhead.n||0)>=most)break; if(songGets[n])continue; songAhead.n=(songAhead.n||0)+1; songGet(n).then(()=>{songAhead.n--; songAhead()})}
 }
 if(JUKE&&window.caches)addEventListener('load',()=>setTimeout(()=>caches.open('songs').then(c=>c.keys().then(ks=>{const now=SONGS.map(n=>new URL(songUrl(n),location.href).href); ks.forEach(k=>{if(!now.includes(k.url))c.delete(k)})})).catch(()=>{}),4000));   /* songs that were replaced leave the store */
+/* A song has arrived whole while a player was still waiting for its first part from the net: it starts from the file that is here. */
+function songHave(name){
+  const d=decks&&decks.find(d=>d.name===name); if(!d||d.el.paused||d.el.currentTime>.05||d.from!=='net')return;
+  songPlay(d,name,true)
+}
+/* An iPhone starts sound only in a tap. The end of a swipe does not count, so someone who first swipes through the albums hears
+   nothing however long he waits. When the phone has refused a song, the clock line says so and the music button pulses, until a tap. */
+let songShut=false, songOpen=0;
+function songWaits(on){
+  if(on===songShut)return; songShut=on; if(!on)songOpen=performance.now();
+  $('#mus').classList.toggle('waits',on); clearTimeout(clock.t); clock()
+}
 function songDecks(){
   if(decks)return true; if(!JUKE||!ac||!out)return false;
   try{sg=ac.createGain(); sg.gain.value=SONG; sg.connect(out);
@@ -1001,11 +1048,13 @@ function songRise(d,name,soft){if(d.name!==name)return; const t=ac.currentTime; 
 function songPlay(d,name,soft){
   clearTimeout(d.stop); d.name=name; const el=d.el, at=songAt[name]||0;
   const t0=performance.now(), had=!!songBlobs[name];
-  el.loop=songsOf(songFor||DATA[idx]).length<2; el.src=songBlobs[name]||songUrl(name);   /* not fetched yet: it plays straight from the net, starting as soon as the first part is there */
+  el.loop=songsOf(songFor||DATA[idx]).length<2; el.src=songBlobs[name]||songUrl(name); d.from=had?'file':'net';   /* not fetched yet: it plays straight from the net, starting as soon as the first part is there */
+  if(!had)setTimeout(()=>{if(d.name===name&&!el.paused)songHold(5000)},0);   /* only if the phone lets it start: a refused one is still paused then */
   if(at>.5)el.addEventListener('loadedmetadata',()=>{if(d.name===name)try{el.currentTime=at}catch(e){}},{once:true});   /* on from where it stopped */
   const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(.0001,t);
   let p; try{p=el.play()}catch(e){}
-  if(p&&p.then)p.then(()=>{d.free=true; songRise(d,name,soft); songSaid('start '+name.slice(0,-4)+(had?' (fetched)':' (from the net)')+': '+((performance.now()-t0)/1000).toFixed(2)+' s')}).catch(e=>{if(e&&e.name!=='AbortError')songSaid('play '+name+': '+e.name)}); else songRise(d,name,soft);
+  if(p&&p.then)p.then(()=>{d.free=true; if(!had)songHold(1200); songWaits(false); songRise(d,name,soft); songSaid('start '+name.slice(0,-4)+(had?' (fetched)':' (from the net)')+': '+((performance.now()-t0)/1000).toFixed(2)+' s')})
+    .catch(e=>{if(!e||e.name==='AbortError')return; songAhead.hold=0; songAhead(); if(e.name==='NotAllowedError'){songWaits(true); songSaid('the phone refused '+name.slice(0,-4)+': it waits for a tap')}else songSaid('play '+name+': '+e.name)}); else songRise(d,name,soft);
   setTimeout(()=>{if(d.name===name&&!el.paused)songRise(d,name,soft)},600)
 }
 function songStop(d){
@@ -1019,17 +1068,18 @@ function songNext(d){   /* a song has ended: the album's next one, on the same p
   if(list.length<2){try{d.el.currentTime=0}catch(e){} const p=d.el.play(); if(p&&p.catch)p.catch(()=>{}); return}
   songAt[d.name]=0; songIx[songSlug(a)]=(list.indexOf(d.name)+1)%list.length; const n=songOf(a); songAt[n]=0; songNow=songWant=n; songPlay(d,n,false)
 }
-function songUnlock(){   /* in every touch, until both players have started once; the very first touch also starts the front album's song */
+function songUnlock(){   /* in every touch, click and key press until both players have started once: only a real tap opens them, so it is tried again each time */
   if(!JUKE||!snd||music!=='keys'||!songDecks())return;
   decks.forEach(d=>{
-    if(d.name){if(d.name===songNow&&d.el.paused){const n=d.name; let p; try{p=d.el.play()}catch(e){} if(p&&p.then)p.then(()=>{d.free=true; songRise(d,n,true)}).catch(()=>{})} return}   /* the phone had refused it: now it may */
-    if(d.free||d.asked>2)return; d.asked=(d.asked||0)+1; d.el.src=HUSH; let p; try{p=d.el.play()}catch(e){}
-    if(p&&p.then)p.then(()=>{d.free=true; if(!d.name)d.el.pause()}).catch(e=>{if(e&&e.name!=='AbortError')songSaid('unlock: '+e.name)})});
+    if(d.name){if(d.name===songNow&&d.el.paused)songPlay(d,d.name,true); return}   /* the phone had refused it: now it may, and from the fetched file if that has come meanwhile */
+    if(d.free||!d.el.paused)return; d.el.src=HUSH; let p; try{p=d.el.play()}catch(e){}
+    if(p&&p.then)p.then(()=>{d.free=true; if(!d.name)d.el.pause()}).catch(()=>{})});
   songAhead.live=true; songAhead(); if(!songNow&&songWant!==''){songWant=null; songPick(true)}
 }
 function songPick(now){
   songAhead();
   const want=snd&&music==='keys'&&!document.hidden&&ac?songOf(songFor||DATA[idx]):'';   /* no rest while you stay: the song plays on for as long as its album is in front */
+  if(!want)songWaits(false);
   if(want===songWant&&!now)return; songWant=want; clearTimeout(songT);
   const run=()=>{
     const next=songWant||''; if(next===songNow||!songDecks())return;
@@ -1061,7 +1111,7 @@ let unlocked=false, greeted=false;
   /* iPhones stay silent until a sound is started in the very moment a finger lifts (a press alone does not count). Without this
      the first sound only came after tapping one of the sound buttons. */
   if(ev==='touchend'||ev==='click'||ev==='keydown')songUnlock();
-  if(!unlocked&&(ev!=='pointerdown'||e.pointerType==='mouse')){unlocked=true; try{const b=ac.createBufferSource(); b.buffer=ac.createBuffer(1,1,22050); b.connect(ac.destination); b.start(0)}catch(_){}}
+  if((!unlocked||ac.state!=='running')&&(ev!=='pointerdown'||e.pointerType==='mouse')){unlocked=true; try{const b=ac.createBufferSource(); b.buffer=ac.createBuffer(1,1,22050); b.connect(ac.destination); b.start(0)}catch(_){}}
   if(ac.state!=='running'&&!document.hidden){const w=ac.resume(); if(w&&w.then)w.then(()=>tune()).catch(()=>{})}
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
 },{capture:true,passive:true}));
@@ -1233,11 +1283,12 @@ $('#snd').onclick=()=>{
 };
 soundLabel();
 $('#mus').onclick=()=>{
+  if(JUKE&&snd&&music==='keys'&&(songShut||performance.now()-songOpen<900)){$('#clock').textContent='music on'; clearTimeout(clock.t); clock.t=setTimeout(clock,1400); return}   /* it was waiting for a tap: this one starts it */
   music=JUKE?(music==='none'?'keys':'none'):music==='hum'?'keys':music==='keys'?'none':'hum'; try{localStorage.setItem('sk-music2',music)}catch(e){}
   musicLabel(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}} tune(); $('#clock').textContent=music==='none'?'music off':JUKE?'music on':music; clearTimeout(clock.t); clock.t=setTimeout(clock,1400);
 };
 musicLabel();
-function clock(){$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function clock(){$('#clock').textContent=songShut?(fine?'click for music':'tap for music'):new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,30000);
 
 /* Flip through the albums by dragging with a mouse (touch and trackpads scroll natively). */
@@ -1590,20 +1641,20 @@ let portH=0; try{portH=+sessionStorage.getItem('sk-ph')||0}catch(e){}
    should run through there, so for as long as the phone is held sideways the page asks for the whole screen. */
 function edges(all){const m=document.querySelector('meta[name=viewport]'), c='width=device-width, initial-scale=1'+(all?', viewport-fit=cover':''); if(m&&m.content!==c)m.content=c}
 function widen(){
-  const h=document.documentElement, small=Math.min(screen.width,screen.height), phone=!!PRIVATE&&!fine&&small<=500;
+  const h=document.documentElement, small=Math.min(screen.width,screen.height), phone=!fine&&small<=500;
   if(!phone||innerWidth<=innerHeight){
     if(phone&&innerHeight>500){portH=innerHeight; try{sessionStorage.setItem('sk-ph',portH)}catch(e){}}
     if(roll){roll=0; h.classList.remove('wide','wl','wr'); camKey=''; edges(false)}
     return null}
   const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0, r=ang===270||ang===-90?90:-90;   /* the player's top points where the phone's top points */
   const tall=portH||Math.max(screen.width,screen.height)-105, pw=Math.min(.89*small,400), ph=Math.max(440,Math.min(760,tall-128));
-  h.style.setProperty('--pw',pw.toFixed(1)+'px'); h.style.setProperty('--ph',ph.toFixed(1)+'px'); h.style.setProperty('--roll',r+'deg'); h.style.setProperty('--unroll',-r+'deg'); edges(true);
+  h.style.setProperty('--wh',innerHeight+'px'); h.style.setProperty('--pw',pw.toFixed(1)+'px'); h.style.setProperty('--ph',ph.toFixed(1)+'px'); h.style.setProperty('--roll',r+'deg'); h.style.setProperty('--unroll',-r+'deg'); edges(true);
   if(roll!==r){roll=r; h.classList.add('wide'); h.classList.toggle('wl',r<0); h.classList.toggle('wr',r>0); camKey=''}
   return {pw,ph}
 }
 function limits(first){
   const lay=roll, wide=widen(); if(roll!==lay)first=true;   /* turned onto its side or back: the new size at once, not eased */
-  if(wide){const fit=Math.min(1,(innerHeight/S-16)/(wide.pw+22),(innerWidth/S-20)/(wide.ph+55));   /* as large as when upright, as far as the lower window allows */
+  if(wide){const fit=Math.min(1,(innerHeight/S-9)/wide.pw,(innerWidth/S-20)/(wide.ph+55));   /* as large as when upright, as far as the lower window allows: it fills the height but for a hair */
     zmax=Math.max(fit,Math.min(1.5,fit*1.4)); zmin=.75*fit; zmT=first||!zmOwn?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=(zm*S).toFixed(3)} return}
   const H=innerHeight/S, ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
   const nat=ph?Math.max(440,Math.min(760,innerHeight-128))+104:Math.max(440,Math.min(640,H-196))+115, fit=Math.min(1,(H-(ph?22:110))/nat);
@@ -1642,13 +1693,14 @@ function render(now){
   if(!dev.classList.contains('hi')){drawn.style.setProperty('--gl',glow.toFixed(3)); drawn.classList.toggle('lit',glow>0)}
   {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft)m.res=q*(window.outside?.ease||1)})}
   const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?3.1:1;   /* tilt control: the room turns about as far as the phone does (20 degrees of tilt, 22 of room) */ /* almost still while the pointer is on the screen */
-  const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
+  const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*(roll?1.5:5)*live;   /* lying on its side it fills the window's height, so it floats less */
   /* Tilt control turns the room round the player, not the player: that only turns under your finger (yd, pd: how the player itself stands). */
   const yd=tiltOn?yaw-cx*7*tk*live:yaw, pd=tiltOn?pitch+cy*4*tk*live:pitch;
   const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05&&zm===zmT;
   world.style.transform=`translateZ(${((zm-1)*620).toFixed(1)}px) rotateX(${pitch.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)`;
   {const z=(zm*S).toFixed(3); if(stage.style.zoom!==z)stage.style.zoom=z}
-  dev.style.transform=still?(roll?`rotateZ(${roll}deg)`:'none'):`translateY(${bob.toFixed(2)}px) rotateX(${(rx+pd).toFixed(3)}deg) rotateY(${(ry+yd).toFixed(3)}deg)${roll?` rotateZ(${roll}deg)`:''}`;
+  /* Held sideways the player still turns round its own long axis, as it does upright: it is turned first (rx, ry), then laid on its side (roll), and only the sway that belongs to the room (pd, yd) is added on the page. */
+  dev.style.transform=still?(roll?`rotateZ(${roll}deg)`:'none'):roll?`translateY(${bob.toFixed(2)}px) rotateX(${pd.toFixed(3)}deg) rotateY(${yd.toFixed(3)}deg) rotateZ(${roll}deg) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`:`translateY(${bob.toFixed(2)}px) rotateX(${(rx+pd).toFixed(3)}deg) rotateY(${(ry+yd).toFixed(3)}deg)`;
   dev.style.setProperty('--sh',((ry+yd)*.509).toFixed(2)+'%'); dev.style.setProperty('--fv',((rx+pd)*2.2).toFixed(2)+'%'); dev.style.setProperty('--ca',(24+(ry+yd)*1.15+(rx+pd)*.8).toFixed(1)+'deg');
   const back=(((ry+yd-180)%360)+540)%360-180;   /* how far the back is turned away from facing you */
   dev.style.setProperty('--bh',(back*.6).toFixed(2)+'%'); dev.style.setProperty('--bv',((rx+pd)*1.6).toFixed(2)+'%');
@@ -1660,7 +1712,7 @@ function render(now){
   if(window.outside)outside.frame(now,yaw,pitch);
   if(MIR.length){   /* work out the picture of the body for this exact angle, from the page's own eye point */
     camera();
-    const b=still?0:bob, R0=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pd)*RAD),RY((ry+yd)*RAD)), R=roll?mm(R0,RZ(roll*RAD)):R0, V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
+    const b=still?0:bob, R=roll?(still?RZ(roll*RAD):mm(mm(mm(RX(pd*RAD),RY(yd*RAD)),RZ(roll*RAD)),mm(RX(rx*RAD),RY(ry*RAD)))):still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pd)*RAD),RY((ry+yd)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
     const E=[stage.clientWidth/2-dev.offsetLeft-dev.clientWidth/2, stage.clientHeight/2-dev.offsetTop-dev.clientHeight/2-b, camD];   /* the eye, seen from the middle of the player */
     const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
     turned=front<(behind?.07:.01);   /* the same give for the moment the screen counts as turned away */
@@ -1671,7 +1723,7 @@ function render(now){
   if(!MIR.length)filmed();
   if(turned!==behind){behind=turned; dev.classList.toggle('behind',behind); dev.querySelectorAll('.screen,.chin').forEach(e=>{e.inert=behind}); lamp.inert=!behind}
   {const a=(ry+yd)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
-   shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
+   shadow.style.transform=roll?`scale(${k.toFixed(3)},${((.45+.55*ca)*k).toFixed(3)})`:`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
 }
 /* How finely the mirrors are computed: points per pixel of the page. A phone starts at 1.5 and goes down for good, a quarter at a time, if it cannot keep up. */
@@ -1709,7 +1761,8 @@ addEventListener('pointermove',e=>{
   if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<(drag.lamp?12:4))return;   /* a thumb on the mark never rests perfectly still */
   if(drag.lamp&&press)lampUp(false);
   drag.moved=true; drag.x=e.clientX; drag.y=e.clientY;
-  ry+=dx*.5; rx=Math.max(-30,Math.min(30,rx-dy*.3)); ryT=ry; rxT=rx; wake();
+  {const c=Math.cos(roll*RAD), s=Math.sin(roll*RAD), px=dx*c+dy*s, py=dy*c-dx*s;   /* the finger's way as the player sees it: lying on its side, up and down on the page is its left and right */
+   ry+=px*.5; rx=Math.max(-30,Math.min(30,rx-py*.3)); ryT=ry; rxT=rx; wake()}
 });
 addEventListener('pointerup',e=>{
   if(drag&&drag.grip&&!drag.moved){   /* a tap on a grab strip was meant for the screen under it: pass it on */
@@ -1741,10 +1794,13 @@ addEventListener('pointerup',e=>{
  function start(){if(tiltOn)return; tiltOn=true; b0=g0=null; got=false; addEventListener('deviceorientation',onTilt); label(true);
    clearTimeout(chk); chk=setTimeout(()=>{if(tiltOn&&!got){stop(); want=false; save(); label(false,'No tilt sensor answered on this device')}},1800)}   /* no reading arrives: say so instead of pretending */
  function stop(){clearTimeout(chk); tiltOn=false; removeEventListener('deviceorientation',onTilt); ax=ay=0; label(false); wake()}
+ let scenic=false;   /* whether the scene albums have already asked for tilt control on this visit */
  function turnOn(quiet){
    if(!ask){start();return}
    let pr; try{pr=DOE.requestPermission()}catch(e){pr=Promise.reject(e)}
-   pr.then(r=>{if(r==='granted')start(); else if(!quiet){want=false; save(); label(false,'Tilt control was not allowed. To allow it, reload the page and tap again')}}).catch(()=>start());   /* the question itself failed: try anyway, the check in start() switches it off again if nothing arrives */
+   pr.then(r=>{if(r==='granted')start(); else if(!quiet){want=false; save(); label(false,'Tilt control was not allowed. To allow it, reload the page and tap again')}})
+    .catch(e=>{if(quiet&&e&&e.name==='NotAllowedError'){scenic=false; return}   /* asked at the end of a swipe, which an iPhone does not take as a touch: asked again at the next one */
+      start()});   /* the question itself failed: try anyway, the check in start() switches it off again if nothing arrives */
  }
  const save=()=>{try{localStorage.setItem('sk-tilt',want?'on':'off')}catch(e){}};
  if(DOE&&!fine&&!calm){
@@ -1753,7 +1809,6 @@ addEventListener('pointerup',e=>{
    /* The two albums with a scene are windows into it: there the phone itself should turn the view. So the first touch while one of
       them is in front switches tilt control on (an iPhone asks for motion access then; only a touch may ask). Once per visit, and
       never again after you have used the button yourself or said no. */
-   let scenic=false;
    ['touchend','click'].forEach(n=>addEventListener(n,e=>{
      if(scenic||tiltOn||!DATA[idx]||!/^(CR|PH)$/.test(DATA[idx].g||''))return;
      if(e.target.closest&&e.target.closest('.tools,a'))return;
@@ -1808,7 +1863,7 @@ function sats(){
 const typing=()=>{const a=document.activeElement; return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&TOUCH};
 let rz=0; const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(typing())return; if(S!==1&&zoomNow()!==zoomHere){S=1;document.documentElement.classList.remove('rescaled')} sats();limits();wake()},150)};
 addEventListener('resize',resized); addEventListener('orientationchange',()=>{resized(); setTimeout(()=>{limits();wake()},40)}); addEventListener('focusout',()=>setTimeout(resized,350));
-build(); sats(); limits(true);
+build(); sats(); limits(true); if(JUKE)songAhead();   /* the first songs are asked for at once, together with the rest of the page */
 /* arriving from the other side: same album, same distance, same turn, in the light the other side left in. Then the light lifts. */
 {const m=/^#arrive=(\d{1,2}),(\d(?:\.\d{1,3})?),(-?\d{1,3}(?:\.\d)?),(-?\d{1,4}(?:\.\d)?)(?:,(\d{3,5}),(\d{3,5}),([01]),(-?\d(?:\.\d\d)?),(-?\d(?:\.\d\d)?),(\d{1,8}),(\d{1,8}))?$/.exec(location.hash);
  if(m||document.documentElement.classList.contains('arriving')){
