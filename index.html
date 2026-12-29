@@ -168,6 +168,12 @@ html:not(.moonlit) .aura{display:none}   /* only where the scenes have a night o
 .device.warp .flash{opacity:1;transition:opacity .45s ease-in}
 html.arriving .device .screen{box-shadow:0 0 0 2px rgba(255,255,255,.92),0 0 34px 10px rgba(255,255,255,.55)}
 html.arriving .flash{opacity:1}
+/* The light does not stop at the screen: on the way over it fills the whole page, and the other side opens in the same light and only lets it go
+   when everything stands (the computed metal, and the scene if the album has one). So no half-built picture is ever seen in between. */
+#veil{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(120% 90% at 50% 46%,#fff 0,#f4f7ff 55%,#dde6ff 100%)}
+html.leaving #veil{opacity:1;visibility:visible;transition:opacity .36s ease-in .16s}
+html.arriving #veil{opacity:1;visibility:visible}
+html.opened #veil{visibility:visible;transition:opacity .7s ease-out}
 /* iPhone: the strip behind the clock and the Dynamic Island. A browser fills it with the colour of the page as long as the page
    stands at its top, but lets the page run through there as soon as it is scrolled. So the room is 64 px taller at the top
    (the strip is 47 to 62 px, depending on the phone) and the page always stands scrolled by exactly that. Simon tried it in Brave on an iPhone 16 Pro. */
@@ -358,6 +364,7 @@ if(/^#arrive=/.test(location.hash)){
 .night.there body{background:#0b111d}
 </style></head>
 <body>
+<div id="veil" aria-hidden="true"></div>
 <div class="scene" id="scene">
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
 
@@ -993,7 +1000,8 @@ function cross(url,album,since){
   const pose=()=>[album==null?idx:album,zmT.toFixed(3),rx.toFixed(1),(((ry+180)%360+360)%360-180).toFixed(1),Math.round(innerWidth/S),Math.round(innerHeight/S),+zmOwn,cx.toFixed(2),cy.toFixed(2),
     Math.round(Date.now()-performance.now()+t0)%1e7,bgC?bgC.reduce((n,c)=>n*256+Math.max(0,Math.min(255,Math.round(c))),(document.documentElement.style.getPropertyValue('--fg').trim()==='#fff'?0:1)+2*nightT):0];
   const at=light()||since||Date.now();
-  setTimeout(()=>{location.href=url+'#arrive='+pose().join(',')},Math.max(0,(calm?0:640)-(Date.now()-at)));   /* long enough for the light to fill the screen and the chord to sound */
+  if(!calm)document.documentElement.classList.add('leaving');
+  setTimeout(()=>{location.href=url+'#arrive='+pose().join(',')},calm?0:Math.max(540,640-(Date.now()-at)));   /* long enough for the light to fill the page and the chord to sound */
 }
 /* Is the private side reachable from here at all? It only is while this device is in the same private network. Asking first saves a browser error page. */
 function knock(u){return new Promise(done=>{
@@ -1619,9 +1627,11 @@ build(); sats(); limits(true);
   }
   const lift=()=>{const h=document.documentElement; h.classList.add('opened'); h.classList.remove('arriving'); setTimeout(()=>h.classList.remove('opened'),1600)};
   addEventListener('pageshow',e=>{if(e.persisted)lift()});   /* coming back with the browser's Back button: no light left standing */
-  setTimeout(lift,calm?0:420);
+  /* the light lifts when the picture under it is finished: the mirrors have drawn, and an album with a scene stands in its scene (or 1.5 s have passed) */
+  const since=performance.now(), scene=()=>typeof sceneryFiles!=='undefined'&&!!DATA[idx]&&(DATA[idx].g==='CR'||DATA[idx].g==='PH');
+  (function wait(){const t=performance.now()-since; t>(calm?0:300)&&(!scene()||document.documentElement.classList.contains('there')||t>1500)?lift():setTimeout(wait,50)})();
  }}
-addEventListener('pageshow',e=>{if(e.persisted)dev.classList.remove('warp')});   /* Back to a page that was left in the light: switch it off */
+addEventListener('pageshow',e=>{if(e.persisted){dev.classList.remove('warp');document.documentElement.classList.remove('leaving')}});   /* Back to a page that was left in the light: switch it off */
 MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
 /* On a computer some browsers let a page they know play at once. Ask for it; where the answer is no, the first click starts it as before.
    Phones are left alone here: they never allow it, and their first tap has its own careful start further up. */
