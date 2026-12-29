@@ -51,8 +51,9 @@ a{color:inherit}
 .backdrop::after{content:"";position:absolute;inset:0;background:radial-gradient(125% 95% at 50% 38%,transparent 52%,rgba(0,0,0,.34) 100%),linear-gradient(180deg,rgba(0,0,0,.2) 0,rgba(0,0,0,0) 36%,rgba(255,255,255,.07) 62%,rgba(255,255,255,.15) 73%,rgba(255,255,255,.05) 84%,rgba(0,0,0,.14) 100%)}
 .world{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;will-change:transform}
 .world>*{position:absolute;left:50%;top:50%}
-.wall{width:3400px;height:2000px;margin:-1000px 0 0 -1700px;transform:translateZ(-900px);background:radial-gradient(30% 40% at 50% 43%,rgba(255,255,255,.26),transparent 74%)}
-.ground{width:3400px;height:1700px;margin-left:-1700px;transform-origin:50% 0;transform:translate3d(0,440px,-900px) rotateX(90deg);background:radial-gradient(24% 34% at 50% 54%,rgba(255,255,255,.16),transparent)}
+/* Wall and floor are only soft light, so they are drawn at a quarter of their size and scaled up. At full size they took a phone some 350 MB of memory. */
+.wall{width:850px;height:500px;margin:-250px 0 0 -425px;transform:translateZ(-900px) scale(4);background:radial-gradient(30% 40% at 50% 43%,rgba(255,255,255,.26),transparent 74%)}
+.ground{width:850px;height:425px;margin-left:-425px;transform-origin:50% 0;transform:translate3d(0,440px,-900px) rotateX(90deg) scale(4);background:radial-gradient(24% 34% at 50% 54%,rgba(255,255,255,.16),transparent)}
 .fs{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,var(--o)),transparent)}
 #sats{transform-style:preserve-3d;width:0;height:0}
 .sat{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);transform:translate3d(var(--x),var(--y),var(--z)) rotateY(var(--r));pointer-events:auto;transition:opacity .3s}
@@ -153,6 +154,9 @@ html.arriving .flash{opacity:1}
 html.crossed .hud{animation:none}                                   /* no fade-in of the corners: they were there a moment ago */
 html.crossed .stage{animation:none;zoom:var(--near,1)}               /* nor of the player: it stands there from the first picture on, at the distance and turned the way you left it */
 html.crossed .device{transform:var(--turn,none)}
+/* The browser zooms this address differently from the one you came from: then the whole page is drawn at the other one's scale (S). */
+html.rescaled .hud,html.rescaled .world{zoom:var(--S)}
+html.rescaled .scene{padding:calc(52px * var(--S)) calc(16px * var(--S)) calc(58px * var(--S));perspective:calc(1500px * var(--S))}
 html.rescaled .screen{height:var(--tall)}
 html.opened .device .screen{transition:box-shadow 1s ease-out}
 html.opened .flash{transition:opacity .75s ease-out}
@@ -295,10 +299,10 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 if(/^#arrive=/.test(location.hash)){
   const h=document.documentElement, v=location.hash.slice(8).split(',').map(Number), ok=v.every(isFinite)&&v.length>3; h.className+=' arriving crossed';
   if(ok){
-    /* Browsers remember their own zoom for every address. If it differs here, the window counts fewer or more pixels: then the player is scaled the other way, so it stays as big as it was. */
+    /* Browsers remember their own zoom for every address. If it differs here, the window counts fewer or more pixels: then everything is scaled the other way, so it stays as big as it was. */
     let k=v[4]>720&&innerWidth>720?innerWidth/v[4]:1; if(Math.abs(k-1)<.01)k=1;
     if(v[1])h.style.setProperty('--near',(v[1]*k).toFixed(3));
-    if(k!==1){h.classList.add('rescaled'); h.style.setProperty('--tall',Math.max(440,Math.min(640,v[5]-196))+'px')}
+    if(k!==1){h.classList.add('rescaled'); h.style.setProperty('--S',k.toFixed(5)); h.style.setProperty('--tall',Math.max(440,Math.min(640,v[5]-196))+'px')}
     h.style.setProperty('--turn','rotateX('+v[2]+'deg) rotateY('+v[3]+'deg)');
     if(v[10]>=0){h.style.setProperty('--bg','#'+(v[10]%16777216).toString(16).padStart(6,'0')); if(v[10]>=16777216)h.style.setProperty('--fg','#14151a')}
   }
@@ -902,11 +906,11 @@ function doorLink(){
 }
 /* ----- crossing over. The other side gets the album, the distance and the turn of the player in the address (#arrive=...),
    numbers only, so it can open exactly where this side stopped. In this order: album, distance, turn up/down and left/right,
-   width and height of the window, 1 if you chose the distance yourself, where you look (left/right, up/down), when the slow
+   width and height of the window (as if S were 1), 1 if you chose the distance yourself, where you look (left/right, up/down), when the slow
    drifting began, the colour of the room (plus 16777216 if the writing on it is dark). All of it is written down at the last moment, when the page really leaves. */
 function light(){if(dev.classList.contains('warp'))return 0; sfx.charge(0); sfx.cross(); if(!calm)dev.classList.add('warp'); return Date.now()}
 function cross(url,album,since){
-  const pose=()=>[album==null?idx:album,zmT.toFixed(3),rx.toFixed(1),(((ry+180)%360+360)%360-180).toFixed(1),innerWidth,innerHeight,+zmOwn,cx.toFixed(2),cy.toFixed(2),
+  const pose=()=>[album==null?idx:album,zmT.toFixed(3),rx.toFixed(1),(((ry+180)%360+360)%360-180).toFixed(1),Math.round(innerWidth/S),Math.round(innerHeight/S),+zmOwn,cx.toFixed(2),cy.toFixed(2),
     Math.round(Date.now()-performance.now()+t0)%1e7,bgC?bgC.reduce((n,c)=>n*256+Math.max(0,Math.min(255,Math.round(c))),document.documentElement.style.getPropertyValue('--fg').trim()==='#fff'?0:1):0];
   const at=light()||since||Date.now();
   setTimeout(()=>{location.href=url+'#arrive='+pose().join(',')},Math.max(0,(calm?0:640)-(Date.now()-at)));   /* long enough for the light to fill the screen and the chord to sound */
@@ -1004,7 +1008,7 @@ addEventListener('pointermove',e=>{
   if(!fd)return;
   const dx=e.clientX-fd.x; if(!fd.moved&&Math.abs(dx)<5)return;
   if(!fd.moved){fd.moved=true;flow.style.scrollSnapType='none';flow.classList.add('grab')}
-  flow.scrollLeft=fd.s-dx/zm;
+  flow.scrollLeft=fd.s-dx/(zm*S);
 });
 addEventListener('pointerup',()=>{
   if(!fd)return;
@@ -1048,7 +1052,7 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
   const FS=`precision highp float;
 varying vec2 v;
-uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
+uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN,uPix; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.,LI=7.,LD=4.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
   vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
@@ -1071,6 +1075,8 @@ float low(vec2 q){vec2 a=abs(q)-(uHalf-48.); float w=q.y<=0.?0.:(a.x>0.&&a.y>0.?
 float F(vec3 p){float e=sd(p.xy); if(e>G)return 2.+e-G;
   float w=low(p.xy), I=LI*w, D=RF+LD*w, k=clamp((e+I)/(G+I),0.,1.), u=clamp((G-e)/(G+S),0.,1.);
   return max(p.z+D*(1.-sqrt(1.-k*k)),-D-(T-D)*sqrt(1.-(1.-u)*(1.-u))-p.z);}
+/* The same outside the outline, but as a true distance: how far a line of sight misses the metal by. */
+float near(vec3 p){float e=sd(p.xy); return e>G?length(vec2(e-G,p.z+RF+LD*low(p.xy))):F(p);}
 float scr(vec2 q){q-=vec2(0.,-22.5); float r=q.y>0.?30.:43.; vec2 a=abs(q)-(vec2(uHalf.x-5.,uHalf.y-27.5)-r); return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}   /* the screen opening: how far outside its edge a point is */
 void main(){
   vec2 px=vec2(v.x,-v.y)*uHc;
@@ -1079,15 +1085,21 @@ void main(){
   vec3 iv=1./(d+vec3(1e-5)*(1.-abs(sign(d)))), t1=(vec3(-uHalf-G,-T)-eL)*iv, t2=(vec3(uHalf+G,0.)-eL)*iv, ta=min(t1,t2), tb=max(t1,t2);
   float tn=max(max(ta.x,ta.y),max(ta.z,0.)), tf=min(min(tb.x,tb.y),tb.z);        /* where the line enters and leaves the box around the player */
   if(tf<=tn){gl_FragColor=vec4(0.);return;}
-  float dt=(tf-tn)/uN, t=tn, hit=-1.;                                             /* uN steps: 64 on a desk, 40 on a phone */
-  for(int i=0;i<65;i++){if(float(i)>uN)break; if(F(eL+d*t)<=0.){hit=t;break;} t+=dt;}                   /* walk along it until it meets the metal */
-  if(hit<0.){gl_FragColor=vec4(0.);return;}                                       /* it passes the player: nothing to draw */
-  float lo=max(hit-dt,tn), hi=hit; for(int i=0;i<7;i++){float m=.5*(lo+hi); if(F(eL+d*m)<=0.)hi=m; else lo=m;}
+  float dt=(tf-tn)/uN, t=tn, hit=-1., miss=1e9, tm=tn, cover=1.;                                             /* uN steps: 64 on a desk, 40 on a phone */
+  for(int i=0;i<65;i++){if(float(i)>uN)break; vec3 p=eL+d*t; if(F(p)<=0.){hit=t;break;} float m=near(p); if(m<miss){miss=m;tm=t;} t+=dt;}                   /* walk along it until it meets the metal */
+  float lo=max(hit-dt,tn), hi=hit;
+  if(hit<0.){                                                                     /* it passes the player. If it only just does, by less than one point of the picture, the edge fills that part of the point: no stairs */
+    if(uCut>1.5||miss>4.){gl_FragColor=vec4(0.);return;}
+    lo=max(tm-dt,tn); hi=min(tm+dt,tf); for(int i=0;i<7;i++){float a=lo+(hi-lo)*.38, b=hi-(hi-lo)*.38; if(near(eL+d*a)<near(eL+d*b))hi=b; else lo=a;}
+    lo=hi=.5*(lo+hi); vec3 p=eL+d*hi; const vec2 E=vec2(.25,0.); miss=near(p);
+    miss/=max(1.,length(vec3(near(p+E.xyy)-near(p-E.xyy),near(p+E.yxy)-near(p-E.yxy),near(p+E.yyx)-near(p-E.yyx)))*2.);
+    cover=clamp(1.-miss/uPix,0.,1.); if(cover<=0.){gl_FragColor=vec4(0.);return;}
+  } for(int i=0;i<7;i++){float m=.5*(lo+hi); if(F(eL+d*m)<=0.)hi=m; else lo=m;}
   vec3 hL=eL+d*hi; vec2 h=hL.xy; const vec2 E=vec2(.5,0.);
   if(uCut>1.5&&hL.z<-.05){gl_FragColor=vec4(0.);return;}                          /* the glass window only shows the flat front */
-  vec3 g=normalize(vec3(F(hL+E.xyy)-F(hL-E.xyy),F(hL+E.yxy)-F(hL-E.yxy),F(hL+E.yyx)-F(hL-E.yyx)));   /* which way the metal faces there */
+  vec3 g=normalize(vec3(near(hL+E.xyy)-near(hL-E.xyy),near(hL+E.yxy)-near(hL-E.yxy),near(hL+E.yyx)-near(hL-E.yyx)));   /* which way the metal faces there */
   vec3 nL=normalize(g+abs(g.z)*vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.));        /* the flat parts are very slightly domed */
-  float dim=1.;
+  float dim=1., seal=0.;
   float cut=0.;
   if(uFine>.5&&uCut<1.5){                                                         /* years of use: fine scratches. Each one is a tiny groove that tips the mirror a little */
     vec2 sp=(hL.xy+hL.z*vec2(1.1,.8))/vec2(440.,880.)+.5; const vec2 tx=vec2(1./1024.,1./2048.);
@@ -1099,7 +1111,7 @@ void main(){
   }
   if(uCut<1.5&&hL.z>-.02){                                                        /* on the flat front: screen opening and pill */
     float e=scr(h);
-    if(e<1.7){gl_FragColor=vec4(.012,.014,.018,1.);return;}                       /* under the screen, and the black seal around it */
+    seal=clamp((1.7-e)/uPix+.5,0.,1.); if(seal>=1.){gl_FragColor=vec4(.012,.014,.018,1.);return;}                       /* under the screen, and the black seal around it */
     if(uFine>.5){
       if(e<4.2){                                                                  /* the metal dips towards the glass: a small bevel */
         vec2 gs=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx))); float t=(e-1.7)/2.5;
@@ -1115,6 +1127,7 @@ void main(){
     vec2 go=vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx)); go/=max(length(go),1e-4);   /* which way the nearest edge lies (exactly in the middle both sides are equally near: no direction, and none is needed there) */
     rim=clamp(1.+scr(h)/18.,0.,1.); rim*=rim;
     nL=normalize(nL+vec3(go*1.25*rim,0.));}                                        /* so reflections bend round the edge and the rim catches the light */
+  if(uCut<1.5){float v=dot(nL,-d), m=.85*sqrt(uPix*.25); if(v<m)nL=normalize(nL-d*(m-v));}   /* at the very edge the metal turns away within a single point of the picture: take its middle, not a random spot, or the edge looks dotted */
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
   vec3 col=env(r); float best=1e9;
   for(int i=0;i<8;i++){                                                           /* the covers: flat squares in the room */
@@ -1128,13 +1141,13 @@ void main(){
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
   col=mix(col,vec3(.8,.81,.83)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
   col=mix(col,vec3(dot(col,vec3(.299,.587,.114))),uBW);                               /* Photography: the room it mirrors is black and white */
-  gl_FragColor=vec4(mix(col,vec3(dot(col,vec3(.333))),.05)*mix(vec3(.97,.98,1.),vec3(.98),uBW)*dim,1.);}`;
+  gl_FragColor=vec4(mix(mix(col,vec3(dot(col,vec3(.333))),.05)*mix(vec3(.97,.98,1.),vec3(.98),uBW)*dim,vec3(.012,.014,.018),seal),1.)*cover;}`;
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
   const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS), pr=gl.createProgram(); if(!vs||!fs)return null;
   gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const la=gl.getAttribLocation(pr,'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
-  const U=n=>gl.getUniformLocation(pr,n), uM=U('uM'), uEye=U('uEye'), uBg=U('uBg'), uHalf=U('uHalf'), uC=U('uC'), uU=U('uU'), uO=U('uO'), uAx=U('uAx'), uAy=U('uAy'), uHc=U('uHc');
+  const U=n=>gl.getUniformLocation(pr,n), uM=U('uM'), uEye=U('uEye'), uBg=U('uBg'), uHalf=U('uHalf'), uC=U('uC'), uU=U('uU'), uO=U('uO'), uAx=U('uAx'), uAy=U('uAy'), uHc=U('uHc'), uPix=U('uPix');
   const tex=gl.createTexture(), atlas=document.createElement('canvas'), ax=atlas.getContext('2d'); atlas.width=1024; atlas.height=512;
   gl.bindTexture(gl.TEXTURE_2D,tex); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(U('uT'),0); gl.uniform1f(U('uCut'),glass?2:0);
   const up=()=>{try{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D)}catch(e){}};
@@ -1197,7 +1210,7 @@ void main(){
       const hc=glass?[W/2-5,H/2-27.5]:[W/2+mx,H/2+my], w=Math.max(2,Math.round(hc[0]*2*res)), h=Math.max(2,Math.round(hc[1]*2*res));
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
       gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniformMatrix3fv(uM,false,[M[0],M[3],M[6],M[1],M[4],M[7],M[2],M[5],M[8]]);
-      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform1f(uBW,bw); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc);
+      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform1f(uBW,bw); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc); gl.uniform1f(uPix,1/res);
       if(glass){gl.uniform3f(uO,0,-22.5,0); gl.uniform3f(uAx,1,0,0); gl.uniform3f(uAy,0,1,0)}                 /* the glass window lies on the player */
       else{gl.uniform3f(uO,-bob*R[3],-bob*R[4],-bob*R[5]); gl.uniform3f(uAx,R[0],R[1],R[2]); gl.uniform3f(uAy,R[3],R[4],R[5])}   /* the body picture lies flat on the page */
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -1219,23 +1232,26 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedi
 if(!fine)$('#hint').textContent='Drag beside the screen to turn it';
 const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent); if(WK)document.documentElement.classList.add('wk');
 const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
-let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false, tall=0;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window. tall: height of the screen brought along from the other side, if this window counts its pixels differently */
+let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window. */
+/* S: the scale of the whole page. 1, unless you came from the other side and the browser zooms the two addresses differently. It is kept until you change the zoom here. */
+let S=1, zoomHere=''; const zoomNow=()=>devicePixelRatio.toFixed(3)+'|'+(outerWidth/innerWidth).toFixed(1);
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
 function limits(first){
-  const ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
-  const nat=ph?Math.max(440,Math.min(760,innerHeight-128))+104:(tall?tall.h:Math.max(440,Math.min(640,innerHeight-196)))+115, fit=Math.min(1,(innerHeight-(ph?22:110))/nat);
-  zmax=Math.max(fit,Math.min(2,(innerHeight-20)/nat));   /* step closer until the player fills the height of the window (was capped at 1.35, too little on a big screen) */ zmin=.75*fit;
-  zmT=first||!zmOwn?fit:tall?zmT:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=zm.toFixed(3)}   /* a window that shrank and grew again gets its full size back */
+  const H=innerHeight/S, ph=innerWidth<=720;   /* phones: the player is longer and takes more of the height (same numbers as in the style rules) */
+  const nat=ph?Math.max(440,Math.min(760,innerHeight-128))+104:Math.max(440,Math.min(640,H-196))+115, fit=Math.min(1,(H-(ph?22:110))/nat);
+  if(S!==1)document.documentElement.style.setProperty('--tall',Math.max(440,Math.min(640,H-196))+'px');
+  zmax=Math.max(fit,Math.min(2,(H-20)/nat));   /* step closer until the player fills the height of the window (was capped at 1.35, too little on a big screen) */ zmin=.75*fit;
+  zmT=first||!zmOwn?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=(zm*S).toFixed(3)}   /* a window that shrank and grew again gets its full size back */
 }
 let t0=performance.now();
 function render(now){
-  {const q=INAPP?1:TOUCH?((drag&&drag.moved)||tiltOn?1:1.25):2; MIR.forEach(m=>{if(!m.soft&&m.res!==q)m.res=q})}   /* phones: while the player is being turned the mirror is computed coarser, so it keeps up with the finger */
+  {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft&&m.res!==q)m.res=q})}
   const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?1.7:1; /* almost still while the pointer is on the screen */
   const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
   const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05&&zm===zmT;
   world.style.transform=`translateZ(${((zm-1)*620).toFixed(1)}px) rotateX(${pitch.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)`;
-  if(stage.style.zoom!==zm.toFixed(3))stage.style.zoom=zm.toFixed(3);
+  {const z=(zm*S).toFixed(3); if(stage.style.zoom!==z)stage.style.zoom=z}
   dev.style.transform=still?'none':`translateY(${bob.toFixed(2)}px) rotateX(${(rx+pitch).toFixed(3)}deg) rotateY(${(ry+yaw).toFixed(3)}deg)`;
   dev.style.setProperty('--sh',((ry+yaw)*.509).toFixed(2)+'%'); dev.style.setProperty('--fv',((rx+pitch)*2.2).toFixed(2)+'%'); dev.style.setProperty('--ca',(24+(ry+yaw)*1.15+(rx+pitch)*.8).toFixed(1)+'deg');
   const back=(((ry+yaw-180)%360)+540)%360-180;   /* how far the back is turned away from facing you */
@@ -1255,12 +1271,16 @@ function render(now){
    shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
 }
-let skip=false;
+/* How finely the mirrors are computed: points per pixel of the page. A phone starts at 1.5 and goes down for good, a quarter at a time, if it cannot keep up. */
+let skip=false, shown=0, fineness=TOUCH?1.5:2, strain=0, strained=0;
 function frame(now){
   raf=0;
+  if(now-shown<12){raf=requestAnimationFrame(frame);return} shown=now;   /* screens with 120 or 144 pictures a second: every other one is enough */
   /* phones: when nobody has touched the page for a moment, the room is drawn 30 times a second instead of 60: half the work, same calm drift */
   if(TOUCH&&!drag&&!tiltOn&&now-lastAct>1500&&(skip=!skip)){raf=requestAnimationFrame(frame);return}
-  const dt=Math.min(.1,(now-(last||now))/1000), k=r=>1-Math.exp(-dt*r); last=now;
+  const dt=Math.min(.1,(now-(last||now))/1000), k=r=>1-Math.exp(-dt*r);
+  if(TOUCH&&last&&now-lastAct<1500){strain+=dt; if(++strained>45){if(strain/strained>.024&&fineness>1)fineness-=.25; strain=strained=0}}
+  last=now;
   read+=(readT-read)*k(7); if(Math.abs(readT-read)<.003)read=readT;
   {const r=tiltOn?10:3.2; cx+=(ax-cx)*k(r); cy+=(ay-cy)*k(r)}   /* a tilt is followed quickly, so the player feels fixed in the room */ hov+=(hovT-hov)*k(5);
   zm+=(zmT-zm)*k(9); if(Math.abs(zmT-zm)<.002)zm=zmT;
@@ -1341,7 +1361,7 @@ scene.addEventListener('wheel',e=>{
 /* The album covers drift around the player as shortcuts: click one to open that album. */
 const SAT=[[-520,-170,-260,24,150],[500,-215,-340,-22,160],[-650,150,-480,30,170],[620,175,-200,-28,140],[-330,-335,-560,14,130],[350,305,-520,-12,150],[-430,300,-150,20,120],[770,-40,-620,-34,180]];
 function sats(){
-  const k=Math.max(.5,Math.min(1.15,innerWidth/1440)), box=$('#sats'); box.innerHTML=''; $('#ground').innerHTML=''; const refl=[];
+  const k=Math.max(.5,Math.min(1.15,innerWidth/S/1440)), box=$('#sats'); box.innerHTML=''; $('#ground').innerHTML=''; const refl=[];
   DATA.slice(0,SAT.length).forEach((a,i)=>{
     const [x,y,z,r,s]=SAT[i], b=document.createElement('button');
     b.className='sat'; b.tabIndex=-1; b.setAttribute('aria-hidden','true');
@@ -1351,7 +1371,7 @@ function sats(){
     b.onpointerenter=()=>sfx.ping();
     box.append(b);
     const h=(440-y)/800, f=document.createElement('i'), w=s*(1.25+h*.5); f.className='fs';
-    f.style.cssText=`left:${(1700+x*k).toFixed(0)}px;top:${z+900}px;width:${w.toFixed(0)}px;height:${(w*.62).toFixed(0)}px;margin:${(-w*.31).toFixed(0)}px 0 0 ${(-w/2).toFixed(0)}px;--o:${(.34-h*.2).toFixed(2)}`;
+    f.style.cssText=`left:${((1700+x*k)/4).toFixed(2)}px;top:${(z+900)/4}px;width:${(w/4).toFixed(2)}px;height:${(w*.155).toFixed(2)}px;margin:${(-w*.0775).toFixed(2)}px 0 0 ${(-w/8).toFixed(2)}px;--o:${(.34-h*.2).toFixed(2)}`;
     $('#ground').append(f);
     refl.push(`radial-gradient(circle at ${(50+x/17).toFixed(1)}% ${(50+y/7.5).toFixed(1)}%,${col(a)[0]} 0,${col(a)[0]} ${(s*.17).toFixed(0)}px,transparent ${(s*.24).toFixed(0)}px)`);
   });
@@ -1361,7 +1381,7 @@ function sats(){
 /* A phone's keyboard makes the window smaller while you type. That is not a new window size: the player keeps its size and place
    until the keyboard is gone, then everything is measured again. */
 const typing=()=>{const a=document.activeElement; return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&TOUCH};
-let rz=0; const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(typing())return; if(tall&&tall.w!==innerWidth+'x'+innerHeight){tall=0;document.documentElement.classList.remove('rescaled')} sats();limits();wake()},150)};
+let rz=0; const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(typing())return; if(S!==1&&zoomNow()!==zoomHere){S=1;document.documentElement.classList.remove('rescaled')} sats();limits();wake()},150)};
 addEventListener('resize',resized); addEventListener('focusout',()=>setTimeout(resized,350));
 build(); sats(); limits(true);
 /* arriving from the other side: same album, same distance, same turn, in the light the other side left in. Then the light lifts. */
@@ -1371,8 +1391,8 @@ build(); sats(); limits(true);
   if(m){
     idx=tgt=Math.min(DATA.length-1,+m[1]); flow.scrollLeft=idx*W; paint(); meta(); bgC=null; if(DATA[idx])setBg(DATA[idx]);
     let k=+m[5]>720&&innerWidth>720?innerWidth/m[5]:1; if(Math.abs(k-1)<.01)k=1;   /* same reckoning as at the top of the page */
-    if(k!==1){tall={h:Math.max(440,Math.min(640,m[6]-196)),w:innerWidth+'x'+innerHeight}; limits(true)}
-    if(+m[2]>0){zmOwn=k!==1||m[7]!=='0'; zm=zmT=k===1?Math.max(zmin,Math.min(zmax,+m[2])):Math.max(.35,Math.min(2.5,m[2]*k)); stage.style.zoom=zm.toFixed(3)}
+    if(k!==1){S=k; zoomHere=zoomNow(); sats(); limits(true)}
+    if(+m[2]>0){zmOwn=m[7]!=='0'; zm=zmT=Math.max(zmin,Math.min(zmax,+m[2])); stage.style.zoom=(zm*S).toFixed(3)}
     rx=rxT=Math.max(-40,Math.min(40,+m[3])); ry=ryT=+m[4];
     if(m[8]){cx=Math.max(-1.3,Math.min(1.3,+m[8])); cy=Math.max(-1.3,Math.min(1.3,+m[9])); if(fine){ax=cx; ay=cy}   /* the pointer is still where it was */
       t0=performance.now()-((Date.now()-m[10])%1e7+1e7)%1e7}   /* the drifting goes on where it was, instead of starting over */
