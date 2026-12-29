@@ -1476,7 +1476,7 @@ let t0=performance.now();
 function render(now){
   if(!dev.classList.contains('hi')){drawn.style.setProperty('--gl',glow.toFixed(3)); drawn.classList.toggle('lit',glow>0)}
   {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft)m.res=q*(window.outside?.ease||1)})}
-  const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?1.7:1; /* almost still while the pointer is on the screen */
+  const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?3.1:1;   /* tilt control: the room turns about as far as the phone does (20 degrees of tilt, 22 of room) */ /* almost still while the pointer is on the screen */
   const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
   /* Tilt control turns the room round the player, not the player: that only turns under your finger (yd, pd: how the player itself stands). */
   const yd=tiltOn?yaw-cx*7*tk*live:yaw, pd=tiltOn?pitch+cy*4*tk*live:pitch;
