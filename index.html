@@ -153,7 +153,7 @@ html.arriving .device .screen{box-shadow:0 0 0 2px rgba(255,255,255,.92),0 0 34p
 html.arriving .flash{opacity:1}
 /* iPhone: the strip behind the clock and the Dynamic Island. A browser fills it with the colour of the page as long as the page
    stands at its top, but lets the page run through there as soon as it is scrolled. So the room is 64 px taller at the top
-   (the strip is 47 to 62 px, depending on the phone) and the page always stands scrolled by exactly that. Trial: only with ?top in the address. */
+   (the strip is 47 to 62 px, depending on the phone) and the page always stands scrolled by exactly that. Simon tried it in Brave on an iPhone 16 Pro. */
 html.strip,html.strip body{overscroll-behavior:none}
 html.strip .scene{height:calc(100svh + 64px)}
 @media (max-width:720px){html.strip .tr{top:70px}html.strip .br{top:79px}}
@@ -302,7 +302,7 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 /* Phones: the player floats low, close to the thumb. It reaches up to just below the line of links, so the screen is as long as the phone allows. (Same numbers as in limits().) */
 @media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
 </style>
-<script>if(/[?&]top\b/.test(location.search)&&/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
+<script>if(/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
 /* Coming from the other side (see "crossing over" below): this runs before anything is drawn, so the first picture already fits. */
 if(/^#arrive=/.test(location.hash)){
   const h=document.documentElement, v=location.hash.slice(8).split(',').map(Number), ok=v.every(isFinite)&&v.length>3; h.className+=' arriving crossed';
