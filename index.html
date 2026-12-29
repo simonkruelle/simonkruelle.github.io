@@ -358,9 +358,8 @@ html.wide .tr{left:auto;right:calc(env(safe-area-inset-right,0px) + 8px);top:cal
 html.wide .tr,html.wide .br{padding:5px;border-radius:13px;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:color .8s ease,background .8s ease}   /* album covers drift through the room behind them: a soft backing keeps them readable */
 html.wide .br{padding:8px 10px}
 html.wide .tr a{padding:7px;display:block}html.wide .tr .ic{display:block}html.wide .tr span{display:none}
-html.wide .br{right:auto;left:calc(env(safe-area-inset-left,0px) + 12px);top:auto;bottom:12px;flex-direction:column;align-items:flex-start;gap:9px;font-size:10px}
-html.wide.strip .tr{top:calc(64px + var(--wh)/2)}
-html.wide.strip .br{bottom:calc(var(--under,0px) + 12px)}
+html.wide .br{right:auto;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(var(--wh)/2);bottom:auto;transform:translateY(-50%);flex-direction:column;align-items:flex-start;gap:9px;font-size:10px}   /* at the same height as the symbols on the other side */
+html.wide.strip .tr,html.wide.strip .br{top:calc(64px + var(--wh)/2)}
 html.wide .screen{position:absolute;left:calc(50% - var(--ph)/2);top:calc(5px + var(--ph)/2 - (var(--pw) - 10px)/2);width:var(--ph);height:calc(var(--pw) - 10px);transform:rotate(var(--unroll))}
 html.wide.wk .screen{transform:translateZ(.4px) rotate(var(--unroll))}
 html.wl .screen{border-radius:43px 30px 30px 43px}   /* the rounder corners stay at the player's top, which now points left */
