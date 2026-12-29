@@ -17,7 +17,7 @@ p{max-width:30ch;padding:24px;text-align:center}
 <p id="say"><noscript>This page needs JavaScript.</noscript></p>
 <script type="module">
 const say = t => { document.getElementById('say').textContent = t; };
-const de = /^de/i.test(navigator.language || ''), word = new URLSearchParams(location.search).get('k'), only = de ? 'Diese Seite öffnet sich nur mit dem vollständigen Link.' : 'This page opens only with its full link.';
+const word = new URLSearchParams(location.search).get('k'), only = 'This page opens only with its full link.';
 if (!word) say(only);
 else try {
   const got = await fetch('page.bin', { cache: 'no-cache' }); if (!got.ok) throw new Error(got.status);
@@ -26,7 +26,7 @@ else try {
   const page = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.slice(0, 12) }, key, box.slice(12)).catch(() => null);
   if (!page) say(only);
   else { const text = new TextDecoder().decode(page); document.open(); document.write(text); document.close(); }
-} catch (e) { say(de ? 'Die Seite konnte nicht geladen werden. Bitte noch einmal versuchen.' : 'The page could not be loaded. Please try again.'); }
+} catch (e) { say('The page could not be loaded. Please try again.'); }
 </script>
 </body>
 </html>

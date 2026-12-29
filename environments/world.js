@@ -265,6 +265,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   const common=`precision highp float;
   uniform mat3 view;
   uniform vec2 lens;
+  uniform float drop;   /* the middle of the view lies this far above the middle of the picture (the picture is longer at the bottom on iPhones) */
   uniform float time, field, cube, sharp;
   uniform sampler2D plate;
   const float PI=3.14159265;
@@ -282,7 +283,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   vec3 beacon(vec3 ray,vec3 centre){
     vec3 axis=normalize(centre)*view;
     if(axis.z<.28)return ray;
-    vec2 q=v*lens*axis.z-axis.xy;
+    vec2 q=(v*lens-vec2(0.,drop))*axis.z-axis.xy;
     vec3 tangent=vec3(q,0.)-vec3(axis.xy,1.+axis.z)*(dot(axis.xy,q)/(1.+axis.z));
     float distanceToAxis=min(length(q),length(ray-axis))*length(centre);
     /* The post under the globe stays as the lens sees it, otherwise it would bend at the top. */
@@ -291,7 +292,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     return mix(axis+tangent,ray,max(post,smoothstep(.166,.49,distanceToAxis)));
   }
   void main(){
-    vec3 ray=normalize(vec3(v*lens,1.));
+    vec3 ray=normalize(vec3(v*lens-vec2(0.,drop),1.));
     if(field<.5&&cube<.5){
       ray=beacon(ray,vec3(-1.18,.672,2.36));
       ray=normalize(beacon(ray,vec3(4.08,.672,10.70)));
@@ -314,7 +315,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     }
 #ifdef NIGHT
     vec3 a=moon*view;
-    if(cube<.5&&a.z>.15)face=(v*lens-a.xy/a.z)*a.z;
+    if(cube<.5&&a.z>.15)face=(v*lens-vec2(0.,drop)-a.xy/a.z)*a.z;
     c=mix(c,nightview(c,normalize(view*ray),q,pixel*ray.z*ray.z),night);
 #endif
     colour=vec4(c,1);
@@ -363,7 +364,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       d+=mix(vec3(right.x,0,right.y),axis*cos(nod)-up*sin(nod),smoothstep(.17,neck,h))*abs(root.w)*side;
     }else d.xz+=right*abs(root.w)*side;
     vec3 r=d*view;
-    gl_Position=vec4(r.xy/lens,0.,r.z);
+    gl_Position=vec4((r.xy+vec2(0.,drop*r.z))/lens,0.,r.z);
     vec2 local=vec2(.5+side*sign(root.w),1.-h);
     local.x+=.012*flutter*sin(h*24.+seed*3.);
     uv=(vec2(mod(tile,6.),floor(tile/6.))+local)/vec2(6.,7.);
@@ -449,9 +450,9 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   /* Glow-worms: small lights with a soft shine. Each one switches on, drifts, and goes dark again. */
   const worms=`#version 300 es
   precision highp float;
-  uniform mat3 view; uniform vec2 lens; uniform float tall,night; uniform vec4 fly[${FLIES}];
+  uniform mat3 view; uniform vec2 lens; uniform float tall,night,drop; uniform vec4 fly[${FLIES}];
   out float b;
-  void main(){vec4 f=fly[gl_VertexID];vec3 r=f.xyz*view;b=f.w*night;gl_Position=r.z<.12||b<.004?vec4(9,9,9,1):vec4(r.xy/lens,0.,r.z);gl_PointSize=clamp(.11/max(r.z,.12)/abs(lens.y)*tall,8.,240.);}`;
+  void main(){vec4 f=fly[gl_VertexID];vec3 r=f.xyz*view;b=f.w*night;gl_Position=r.z<.12||b<.004?vec4(9,9,9,1):vec4((r.xy+vec2(0.,drop*r.z))/lens,0.,r.z);gl_PointSize=clamp(.11/max(r.z,.12)/abs(lens.y)*tall,8.,240.);}`;
   const worm=`#version 300 es
   precision highp float;
   in float b; out vec4 colour;
@@ -620,9 +621,9 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       g.disable(g.SCISSOR_TEST)
     }
     /* The world itself, without the film look. hole: the part the player covers anyway, nothing is drawn there. */
-    function paint(camera,lensX,lensY,wall,clear,hole,W,H,dark){
+    function paint(camera,lensX,lensY,wall,clear,hole,W,H,dark,drop=0){
       const common=u=>{
-        g.uniformMatrix3fv(u('view'),false,transpose(camera)); g.uniform2f(u('lens'),lensX,lensY);
+        g.uniformMatrix3fv(u('view'),false,transpose(camera)); g.uniform2f(u('lens'),lensX,lensY); g.uniform1f(u('drop'),drop);
         g.uniform1f(u('field'),meadow?1:0);g.uniform1f(u('time'),time);g.uniform1f(u('cube'),wall?1:0);g.uniform1f(u('sharp'),clear);
         if(dark>0)moonrise(u,dark,H,lensY)
       };
@@ -642,7 +643,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       strips(hole,W,H,()=>g.drawArraysInstanced(g.TRIANGLE_STRIP,0,14,count));
       g.bindVertexArray(null);
       if(dark>0&&!wall){   /* the glow-worms. The mirrors do not get them painted into their box: they work them out live, see uFly */
-        const f=dusk('worms');g.uniformMatrix3fv(f('view'),false,transpose(camera));g.uniform2f(f('lens'),lensX,lensY);g.uniform1f(f('tall'),H);g.uniform1f(f('night'),dark);g.uniform4fv(f('fly'),flies);
+        const f=dusk('worms');g.uniformMatrix3fv(f('view'),false,transpose(camera));g.uniform2f(f('lens'),lensX,lensY);g.uniform1f(f('drop'),drop);g.uniform1f(f('tall'),H);g.uniform1f(f('night'),dark);g.uniform4fv(f('fly'),flies);
         g.blendFunc(g.ONE,g.ONE);strips(hole,W,H,()=>g.drawArrays(g.POINTS,0,FLIES))
       }
       g.disable(g.BLEND)
@@ -652,12 +653,12 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       const scale=Math.min(devicePixelRatio,small?2:1.5,Math.sqrt((small?1.1e6:3.3e6)/aspect)/size)*quality;
       const width=Math.round(size*aspect*scale), height=Math.round(size*scale);
       if(!width||!height)return;
-      const lens=wide(aspect);
+      const base=size-UNDER, lens=wide(scene.clientWidth/base);   /* the view is worked out for the part you see; the picture only goes on further down */
       resize(width,height);
       g.bindFramebuffer(g.FRAMEBUFFER,fbo);
       const hole=cover&&{l:Math.round(cover.l*scale),r:Math.round(cover.r*scale),b:Math.round((size-cover.b)*scale),t:Math.round((size-cover.t)*scale)};
       const dark=map?night:0;
-      paint(camera,aspect*lens,lens,false,sharp,hole,w,h,dark);
+      paint(camera,scene.clientWidth/base*lens,lens*size/base,false,sharp,hole,w,h,dark,lens*UNDER/base);
       g.bindFramebuffer(g.FRAMEBUFFER,null);
       g.activeTexture(g.TEXTURE2);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,dark>0?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
       if(dark>0)g.generateMipmap(g.TEXTURE_2D);   /* smaller and smaller copies of the picture: from them comes the light that lamps bleed into the dark */
@@ -782,7 +783,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
      Each corner decides for itself; a thin branch across it does not count. */
   const words=['.tl','.tr','.bl','.br'].map(n=>$('.hud'+n)), tight=document.createRange(); let inked=0;
   function behind(camera,o,e){
-    tight.selectNodeContents(e); const r=tight.getBoundingClientRect(), aspect=o.width/o.height, lens=wide(aspect), y=(1-2*(r.top+r.height/2-o.top)/o.height)*lens;
+    tight.selectNodeContents(e); const r=tight.getBoundingClientRect(), tall=o.height-UNDER, aspect=o.width/tall, lens=wide(aspect), y=(1-2*(r.top+r.height/2-o.top)/tall)*lens;
     return !r.width?[]:[0,1,2,3,4,5,6].map(i=>{
       const x=(2*(r.left+r.width*i/6-o.left)/o.width-1)*aspect*lens, [a,b,c]=[0,3,6].map(n=>camera[n]*x+camera[n+1]*y+camera[n+2]);
       return sight[Math.min(63,(.5-Math.asin(b/Math.hypot(a,b,c))/Math.PI)*64|0)*128+((.5+Math.atan2(a,c)/(2*Math.PI))*128&127)]
@@ -855,7 +856,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     pose=[r,u,f]; if(!raf)wake()
   });
   function through(dt,usual){
-    if(!windowed||!tiltOn||!pose||readT||reduced.matches){held=north=null;return null}
+    if(!windowed||!tiltOn||!pose||!ready||readT||reduced.matches){held=north=null;return null}
     const k=held?1-Math.exp(-dt*14):1; held=held?held.map((v,i)=>v.map((x,j)=>x+(pose[i][j]-x)*k)):pose.map(v=>v.slice());
     let [r,u,f]=held; const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
     f=unit(f); r=unit(cross(u,f)); u=cross(f,r);
@@ -960,6 +961,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   choose(sceneryAlbum);
   setTimeout(prepare,wanted?2500:400);
   return {choose,near,frame,grab,restore,reading,
+    get windowed(){return ready&&!!held},   /* the phone is a window into the scene right now: then tilting it moves the world only, not the player */
     get dark(){return engine?.night?blend:0},   /* how far a scene that has a night of its own covers the room: there the dark film is not needed */
     get waits(){   /* the night waits for a moment, until the mirrors have it too */
       const w=turning()&&!(box.why==='turn'&&box.done), t=performance.now(); if(!w)asked=0;else if(!asked)asked=t; return w&&t-asked<2200},

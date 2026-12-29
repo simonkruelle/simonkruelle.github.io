@@ -185,10 +185,12 @@ html.strip,html.strip body{overscroll-behavior:none}
 html.inapp .haze{display:block;position:absolute;left:0;right:0;top:0;height:92px;background:linear-gradient(var(--bar) 14px,color-mix(in srgb,var(--bar) 50%,transparent) 36px,transparent);pointer-events:none}   /* behind the player, and under the dark veil of an open album: the app then takes the darker colour, as it should */
 html.inapp.strip .haze{top:64px}
 /* The same at the lower edge: Safari's bar floats over the page there, and where the page ends above it only the page's colour shows through.
-   So the room also reaches down behind the bar, by as much as the bar takes (the difference between the tall and the short window), and the
-   player keeps its place. Not tried on a phone before it went live; add ?nobottom to the address to switch it off. */
-html.strip .scene{height:calc(100svh + 64px)}
-html.strip:not(.flat) .scene{height:calc(100lvh + 64px);padding-bottom:calc(100lvh - 100svh)}
+   So the room is also longer at the bottom, by --under: as much as lies between the window and the lower edge of the phone (worked out once, at
+   the top of the page, a little generous: what is too much is simply off the screen). The player, the room and the scene keep their places:
+   everything is laid out as if the extra part were not there. ?nobottom in the address switches it off. */
+html.strip .scene{height:calc(100svh + 64px + var(--under,0px));padding-bottom:var(--under,0px);perspective-origin:50% calc((100% - var(--under,0px))*.46)}
+html.strip .world{bottom:var(--under,0px)}
+html.strip .aura{top:calc((100% - var(--under,0px))*.47)}
 @media (max-width:720px){html.strip .tr{top:70px}html.strip .br{top:79px}}
 html.strip .page,html.strip .flow{overscroll-behavior:contain}
 html.crossed .hud{animation:none}                                   /* no fade-in of the corners: they were there a moment ago */
@@ -336,7 +338,7 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 @media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
 </style>
 <script>if(/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
-if(/[?&]nobottom\b/.test(location.search))document.documentElement.classList.add('flat');
+if(document.documentElement.classList.contains('strip')&&!/[?&]nobottom\b/.test(location.search)&&innerWidth<innerHeight){const u=Math.min(150,screen.height-innerHeight-40); if(u>0)document.documentElement.style.setProperty('--under',u+'px')}
 /* Coming from the other side (see "crossing over" below): this runs before anything is drawn, so the first picture already fits. */
 if(/^#arrive=/.test(location.hash)){
   const h=document.documentElement, v=location.hash.slice(8).split(',').map(Number), ok=v.every(isFinite)&&v.length>3; h.className+=' arriving crossed';
@@ -503,7 +505,7 @@ if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=6f604e6995';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=2cdd82a494';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){
@@ -1427,7 +1429,7 @@ const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false, behind=false;
 let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window. */
 /* S: the scale of the whole page. 1, unless you came from the other side and the browser zooms the two addresses differently. It is kept until you change the zoom here. */
 /* The strip behind the clock (html.strip, see the styles): keep the page exactly 64 px down, whatever moved it. */
-const TOP=document.documentElement.classList.contains('strip')?64:0;
+const TOP=document.documentElement.classList.contains('strip')?64:0, UNDER=parseFloat(document.documentElement.style.getPropertyValue('--under'))||0;   /* UNDER: how much longer the room is at the bottom (see the styles) */
 if(TOP){history.scrollRestoration='manual'; let w=0; const down=()=>{if(Math.abs(scrollY-TOP)>.5&&!typing())scrollTo(0,TOP)}, soon=()=>{clearTimeout(w);w=setTimeout(down,140)};
   ['load','pageshow','resize','orientationchange','touchend'].forEach(e=>addEventListener(e,soon,{passive:true})); addEventListener('scroll',soon,{passive:true}); scrollTo(0,TOP)}
 let S=1, zoomHere=''; const zoomNow=()=>devicePixelRatio.toFixed(3)+'|'+(outerWidth/innerWidth).toFixed(1);
@@ -1561,7 +1563,7 @@ addEventListener('pointerup',e=>{
    let db=near(b-b0), dg=near(g-g0);
    if(Math.abs(db)>70||Math.abs(dg)>70){b0=b;g0=g;db=dg=0}   /* a jump (phone flipped over or laid flat): start again from here */
    b0+=db*.012; g0+=dg*.012;                                  /* however it is held becomes the new middle after a few seconds */
-   ax=TILT_DIR*Math.max(-1.3,Math.min(1.3,dg/SPAN)); ay=TILT_DIR*Math.max(-1.3,Math.min(1.3,db/SPAN)); wake();
+   ax=TILT_DIR*Math.max(-1.3,Math.min(1.3,dg/SPAN)); ay=TILT_DIR*Math.max(-1.3,Math.min(1.3,db/SPAN)); if(window.outside?.windowed)ax=ay=0; wake();
  }
  function start(){if(tiltOn)return; tiltOn=true; b0=g0=null; got=false; addEventListener('deviceorientation',onTilt); label(true);
    clearTimeout(chk); chk=setTimeout(()=>{if(tiltOn&&!got){stop(); want=false; save(); label(false,'No tilt sensor answered on this device')}},1800)}   /* no reading arrives: say so instead of pretending */
