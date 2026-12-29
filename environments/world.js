@@ -481,6 +481,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       return rank<=(radius<1.2?.75:.67)
     }).sort((a,b)=>b.radius-a.radius)
   }
+  const wide=aspect=>aspect<1?1.23:Math.max(.55,1.04/aspect);   /* the lens: how far it sees up from the middle of the picture */
   /* The six walls of a box round the viewer, as the graphics chip orders them: right, left, up, down, front, back.
      Each one is a camera: its columns say where right, up and ahead are. The mirrors look the world up in this box.
      It has no joint behind you, where the back of the player looks, as one wide picture of all directions would. */
@@ -502,17 +503,21 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       return ()=>{g.useProgram(p);return name=>uniforms[name]??(uniforms[name]=g.getUniformLocation(p,name))}
     }
     const sky=program(flat,background), grass=meadow&&program(blade,surface), film=program(flat,finish);
-    /* The same for the night. Made when night first falls here, so by day nobody pays for it. */
-    let made=null;
-    function dusk(){
-      if(made)return made;
-      const t=g.createTexture(), data=new Uint8Array(32768); for(let i=0;i<32768;i++)data[i]=Math.random()*256;
-      objects.push(()=>g.deleteTexture(t));
-      g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_3D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-      g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MAG_FILTER,g.LINEAR);
-      g.texImage3D(g.TEXTURE_3D,0,g.R8,32,32,32,0,g.RED,g.UNSIGNED_BYTE,data);
-      return made={sky:program(flat,background,true),grass:meadow&&program(blade,surface,true),film:program(flat,finish,true),worms:meadow&&program(worms,worm)}
-    }
+    /* The same for the night. Each is made once: in a quiet moment after the scene has come in (warm), or at the latest when night falls. */
+    const made={}, make={
+      sky(){
+        const t=g.createTexture(), data=new Uint8Array(32768); for(let i=0;i<32768;i++)data[i]=Math.random()*256;
+        objects.push(()=>g.deleteTexture(t));
+        g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_3D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+        g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+        g.texImage3D(g.TEXTURE_3D,0,g.R8,32,32,32,0,g.RED,g.UNSIGNED_BYTE,data);
+        return program(flat,background,true)
+      },
+      film:()=>program(flat,finish,true),
+      ...(meadow?{grass:()=>program(blade,surface,true),worms:()=>program(worms,worm)}:{})
+    };
+    const dusk=name=>(made[name]||(made[name]=make[name]()))();
+    function warm(){const n=Object.keys(make).find(n=>!made[n]); if(n)made[n]=make[n](); return !!n}
     function moonrise(u,dark,tall,lens){
       const put=(name,v)=>g.uniform1f(u(name),v);
       put('night',dark);put('eye',meadow?.765:1.53);put('expo',meadow?2.1:1.75);put('fog',meadow?.13:.05);put('clouds',meadow?.25:1);put('clear',meadow?1:.35);put('size',.036);put('pixel',2*Math.abs(lens)/tall);
@@ -568,13 +573,12 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     }
     /* The world itself, without the film look. hole: the part the player covers anyway, nothing is drawn there. */
     function paint(camera,lensX,lensY,wall,clear,hole,W,H,dark){
-      const set=dark>0?dusk():{sky,grass};
       const common=u=>{
         g.uniformMatrix3fv(u('view'),false,transpose(camera)); g.uniform2f(u('lens'),lensX,lensY);
         g.uniform1f(u('field'),meadow?1:0);g.uniform1f(u('time'),time);g.uniform1f(u('cube'),wall?1:0);g.uniform1f(u('sharp'),clear);
         if(dark>0)moonrise(u,dark,H,lensY)
       };
-      const s=set.sky();common(s);g.uniform1i(s('plate'),full?0:3);g.uniform1i(s('early'),3);strips(hole,W,H,()=>g.drawArrays(g.TRIANGLES,0,3));
+      const s=dark>0?dusk('sky'):sky();common(s);g.uniform1i(s('plate'),full?0:3);g.uniform1i(s('early'),3);strips(hole,W,H,()=>g.drawArrays(g.TRIANGLES,0,3));
       if(!grass||!full||clear<=0)return;
       const level=wall?1:quality*(small?.77:1);
       g.bindVertexArray(vao);
@@ -585,12 +589,12 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
         g.bindBuffer(g.ARRAY_BUFFER,buffer);
         g.bufferData(g.ARRAY_BUFFER,new Float32Array(data.flatMap(p=>p.data)),g.STATIC_DRAW)
       }
-      const u=set.grass();common(u);g.uniform1i(u('plants'),1);
+      const u=dark>0?dusk('grass'):grass();common(u);g.uniform1i(u('plants'),1);
       g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
       strips(hole,W,H,()=>g.drawArraysInstanced(g.TRIANGLE_STRIP,0,14,count));
       g.bindVertexArray(null);
       if(dark>0&&!wall){   /* the glow-worms. The mirrors do not get them painted into their box: they work them out live, see uFly */
-        const f=set.worms();g.uniformMatrix3fv(f('view'),false,transpose(camera));g.uniform2f(f('lens'),lensX,lensY);g.uniform1f(f('tall'),H);g.uniform1f(f('night'),dark);g.uniform4fv(f('fly'),flies);
+        const f=dusk('worms');g.uniformMatrix3fv(f('view'),false,transpose(camera));g.uniform2f(f('lens'),lensX,lensY);g.uniform1f(f('tall'),H);g.uniform1f(f('night'),dark);g.uniform4fv(f('fly'),flies);
         g.blendFunc(g.ONE,g.ONE);strips(hole,W,H,()=>g.drawArrays(g.POINTS,0,FLIES))
       }
       g.disable(g.BLEND)
@@ -600,7 +604,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       const scale=Math.min(devicePixelRatio,small?2:1.5,Math.sqrt((small?1.1e6:3.3e6)/aspect)/size)*quality;
       const width=Math.round(size*aspect*scale), height=Math.round(size*scale);
       if(!width||!height)return;
-      const lens=aspect<1?1.23:Math.max(.55,1.04/aspect);
+      const lens=wide(aspect);
       resize(width,height);
       g.bindFramebuffer(g.FRAMEBUFFER,fbo);
       const hole=cover&&{l:Math.round(cover.l*scale),r:Math.round(cover.r*scale),b:Math.round((size-cover.b)*scale),t:Math.round((size-cover.t)*scale)};
@@ -609,7 +613,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       g.bindFramebuffer(g.FRAMEBUFFER,null);
       g.activeTexture(g.TEXTURE2);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,dark>0?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
       if(dark>0)g.generateMipmap(g.TEXTURE_2D);   /* smaller and smaller copies of the picture: from them comes the light that lamps bleed into the dark */
-      const u=(dark>0?dusk().film:film)();if(dark>0)g.uniform1f(u('night'),dark);g.uniform1i(u('frame'),2);g.uniform2f(u('pixel'),1/w,1/h);
+      const u=dark>0?dusk('film'):film();if(dark>0)g.uniform1f(u('night'),dark);g.uniform1i(u('frame'),2);g.uniform2f(u('pixel'),1/w,1/h);
       g.uniform1f(u('time'),time);g.uniform1f(u('field'),meadow?1:0);
       strips(hole,w,h,()=>g.drawArrays(g.TRIANGLES,0,3))
     }
@@ -647,7 +651,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     objects.push(aside);
     function reflect(now,at){aside();wall=0;shade=at;if(now)while(next());dirty=true}
     return {
-      draw,reflect,next,
+      draw,reflect,next,warm,
       night:!!map,
       get full(){return full},
       add(i,image){texture(i,image)},
@@ -660,7 +664,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   /* The mirrors show the world from a box. a: the time of day in the box they show, b: that of the box which is being painted or faded in,
      why: 'first' the soft view, 'sharp' the finished one, 'turn' the other time of day, 'again' after a lost graphics chip.
      Only one of them happens at a time, and what fades in the mirrors fades by the same number behind the player. */
-  let box={a:0,b:null,why:'',done:false}, sharpen=false, asked=0;
+  let box={a:0,b:null,why:'',done:false}, sharpen=false, asked=0, warmed=false, warmAt=0;
   function repaint(why,at,now){box.b=at;box.why=why;box.done=false;engine.reflect(now,at)}
   function settle(keep){MIR.forEach(m=>m.settle(keep));if(keep)box.a=box.b;box.b=null;box.why='';box.done=false}
   function painted(){
@@ -675,7 +679,8 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     }
     if(box.why||!ready)return;
     if(sharpen){sharpen=false;repaint('sharp',box.a,reduced.matches)}
-    else if(turning())repaint('turn',1-box.a,reduced.matches||!engine.full)
+    else if(turning())repaint('turn',1-box.a,reduced.matches||!engine.full);
+    else if(engine.night&&sharp>=1&&!warmed){const t=performance.now(); if(t-input>900&&t-sharpAt>2000&&t-warmAt>350){warmAt=t;warmed=!engine.warm()}}   /* get the night ready, one piece at a time, while nobody is doing anything */
   }
   const showing=()=>box.b===null||!box.done?1:box.why==='sharp'?sharp:Math.abs(night-box.a);
   /* The lamps of the night, in metres round you. The player is one of them: turned round, its screen shines into the scene. */
@@ -693,12 +698,12 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     }
   }
   function dispose(){
-    engine?.free();engine=null;current='';sharp=sharpAt=0;box={a:0,b:null,why:'',done:false};sharpen=false;cv.width=cv.height=1
+    engine?.free();engine=null;current='';sharp=sharpAt=0;box={a:0,b:null,why:'',done:false};sharpen=warmed=false;cv.width=cv.height=1
   }
   /* The studio again, at once and everywhere: behind the player and in the mirrors. */
   function studio(){come(0);dispose();MIR.forEach(m=>m.view(RX(0),0,0))}
   function visible(on){
-    ready=on;start=performance.now();
+    ready=on;start=performance.now();inked=0;
     root.classList.toggle('outside',on);
     hint.textContent=on?'Drag to look around · drag the frame to turn the player':studioHint;
     if(!on){
@@ -713,11 +718,31 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   function restore(){
     if(engine)repaint('again',box.a,false); wake()
   }
-  /* The phone's own status bar takes the colour of the page behind the scene: the upper rim of the picture, as dark as the film look makes it there. */
-  function rim(img){
-    const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true}); c.width=32;c.height=16; x.drawImage(img,0,0,32,16);
-    const d=x.getImageData(0,1,32,3).data; let r=0,gr=0,b=0; for(let i=0;i<d.length;i+=4){r+=d[i];gr+=d[i+1];b+=d[i+2]}
-    const n=d.length/4/.68; root.style.setProperty('--rim',`rgb(${[r,gr,b].map(v=>Math.round(v/n)).join(',')})`)
+  /* A first look at the picture: the darkest spot in each of 128 by 64 fields, and the colour of its upper rim. The phone's own status bar
+     takes the colour of the page behind the scene, so that is the rim, as dark as the film look makes it there. */
+  const sight=new Uint8Array(8192);
+  function survey(img){
+    const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true}); c.width=512;c.height=256; x.drawImage(img,0,0,512,256);
+    const d=x.getImageData(0,0,512,256).data, sum=[0,0,0]; sight.fill(255);
+    for(let i=0;i<131072;i++){
+      const at=(i>>11<<7)+(i%512>>2), [r,g,b]=[d[i*4],d[i*4+1],d[i*4+2]]; sight[at]=Math.min(sight[at],.3*r+.59*g+.11*b);
+      if(i>=8192&&i<32768){sum[0]+=r;sum[1]+=g;sum[2]+=b}
+    }
+    root.style.setProperty('--rim',`rgb(${sum.map(v=>Math.round(v/24576*.68)).join(',')})`)
+  }
+  /* The writing in the corners looks for itself what is behind it: dark on a bright sky, white with a soft shadow everywhere else.
+     Each corner decides for itself; a thin branch across it does not count. */
+  const words=['.tl','.tr','.bl','.br'].map(n=>$('.hud'+n)), tight=document.createRange(); let inked=0;
+  function behind(camera,o,e){
+    tight.selectNodeContents(e); const r=tight.getBoundingClientRect(), aspect=o.width/o.height, lens=wide(aspect), y=(1-2*(r.top+r.height/2-o.top)/o.height)*lens;
+    return !r.width?[]:[0,1,2,3,4,5,6].map(i=>{
+      const x=(2*(r.left+r.width*i/6-o.left)/o.width-1)*aspect*lens, [a,b,c]=[0,3,6].map(n=>camera[n]*x+camera[n+1]*y+camera[n+2]);
+      return sight[Math.min(63,(.5-Math.asin(b/Math.hypot(a,b,c))/Math.PI)*64|0)*128+((.5+Math.atan2(a,c)/(2*Math.PI))*128&127)]
+    })
+  }
+  function ink(camera){
+    const o=scene.getBoundingClientRect();
+    words.map(e=>behind(camera,o,e).sort((a,b)=>a-b)[1]).forEach((k,i)=>{const c=words[i].classList; c.toggle('ink',!nightT&&k>(c.contains('ink')?130:160))})
   }
   async function load(key,id){
     try{
@@ -732,7 +757,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       clearTimeout(release);dispose();come(0);
       meadow=key==='glade';current=key;
       time=pan=down=px=py=lookX=lookY=lastFrame=vx=vy=cost=ticks=0; quality=1;
-      rim(early); engine=renderer(early,map); repaint('first',map?nightT:0,true);
+      survey(early); engine=renderer(early,map); repaint('first',map?nightT:0,true);
       if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload');
       visible(true);
       /* One picture after the other: unpacked, handed to the graphics chip, dropped. All at once is too much for some phones. */
@@ -804,6 +829,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     const camera=mm(RY(angle),RX(elevation));
     if(engine?.night&&(night>0||turning()))kindle(camera,yaw,pitch);
     if(engine)boxes();
+    if(ready&&(still||clock-inked>120)){inked=clock;ink(camera)}
     if(ready&&(live||dirty)){
       dirty=false;
       /* at rest the whole picture is needed: the player may still move over it */

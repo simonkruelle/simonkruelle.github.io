@@ -343,7 +343,11 @@ if(/^#arrive=/.test(location.hash)){
 .bw body{filter:grayscale(1)}
 #outdoors{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
 .outside #world *{pointer-events:none;animation-play-state:paused}
-.outside .hud,.outside .hud a,.outside .hud b{color:white;text-shadow:0 1px 4px #000,0 0 12px #000}
+.outside .hud,.outside .hud a,.outside .hud b{color:white;text-shadow:0 1px 4px #000,0 0 12px #000;transition:color .5s,text-shadow .5s}
+.outside .ic{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.outside .ink,.outside .ink a,.outside .ink b{color:#14151a;text-shadow:none}
+.outside .ink .ic{filter:none}
+.night.moonlit.outside .hud,.night.moonlit.outside .hud a,.night.moonlit.outside .hud b{text-shadow:0 1px 6px rgba(0,0,0,.4)}
 .outside .hud{animation:none}
 .outside .hud.bl{font-size:10px}
 .outside .scene{cursor:grab}
@@ -487,7 +491,7 @@ if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=f1112999ad';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=b4132bb660';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){
@@ -731,7 +735,8 @@ function setBg(a){
   document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there, and so does the room */
   bwT=a.t==='Photography'?1:0; document.documentElement.style.setProperty('--aura',`rgb(${bgT.map(Math.round).join(',')})`);
   if(INAPP){   /* the colour the very top of the page is about to have: the studio wall up there, or the sky of the scene */
-    const c=`rgb(${a.g==='CR'?'97,128,98':a.g==='PH'?'202,202,202':bgT.map(v=>Math.round(v*.8+11)).join(',')})`;
+    const own=nightT&&document.documentElement.classList.contains('moonlit');   /* these scenes have a night of their own; everywhere else the dark film also lies over this colour */
+    const c=`rgb(${a.g==='CR'?own?'34,44,50':'97,128,98':a.g==='PH'?own?'79,79,79':'202,202,202':bgT.map(v=>Math.round(v*.8+11)).join(',')})`;
     document.documentElement.classList.add('inapp'); document.documentElement.style.setProperty('--bar',c); document.querySelector('meta[name=theme-color]').content=c}
   scenery(a.g);
   if(!bgC){bgC=bgT.slice();bwC=bwT;bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
