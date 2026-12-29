@@ -853,7 +853,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     /* the phone's right, up and "through the back", as east, up, north */
     let r=[cA*cG-sA*sB*sG,-cB*sG,cG*sA+cA*sB*sG], u=[-cB*sA,sB,cA*cB]; const f=[-(cG*sA*sB+cA*sG),-cB*cG,-(sA*sG-cA*cG*sB)];
     const o=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*RAD, co=Math.cos(o), so=Math.sin(o);
-    [r,u]=[r.map((v,i)=>co*v+so*u[i]),u.map((v,i)=>co*v-so*r[i])];   /* held sideways */
+    [r,u]=[r.map((v,i)=>co*v-so*u[i]),u.map((v,i)=>co*v+so*r[i])];   /* held sideways: the picture's right and up, turned back against the screen's turn (the other way round the meadow hung upside down) */
     pose=[r,u,f]; if(!raf)wake()
   });
   function through(dt,usual){

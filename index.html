@@ -512,7 +512,7 @@ if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=e3cf9dc090';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=45b84db41d';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){
@@ -913,12 +913,12 @@ function beatLoop(){   /* keeps the piece a fraction of a second ahead of the cl
    piece above. Two players take turns, so one can fade out while the other fades in; each song picks up where it stopped. They are
    woken at the first touch, because a phone lets a player start only from a touch, and they run through the page's own sound, so the
    sound button, the tab going into the background and three minutes of nothing silence them like everything else. */
-const SONGS=[];
-const SONG_BY={};   /* who made each song, shown at the foot of its album (the licences ask for it) */
-const SONG=.3, HUSH='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const SONGS=["chess-vision-2.mp3", "chess-vision.mp3", "dex-sbto.mp3", "magpilot.mp3", "neural-grasps.mp3", "photography.mp3", "wuji-quartet.mp3"];
+const SONG_BY={"dex-sbto": {"title": "Love", "by": "HoliznaCC0", "url": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/love-1/", "licence": "CC0", "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "wuji-quartet": {"title": "Gymnopédie No. 1", "by": "Erik Satie, played by Robin Alciatore (Musopen)", "url": "https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg", "licence": "Public domain", "licence_url": ""}, "magpilot": {"title": "Vivaldi, The Four Seasons: Spring, Allegro", "by": "John Harrison, violin, with the Wichita State University Chamber Players", "url": "https://archive.org/details/The_Four_Seasons_Vivaldi-10361", "licence": "CC BY-SA 3.0", "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"}, "neural-grasps": {"title": "Nightchaser", "by": "Shane Ivers", "url": "https://www.silvermansound.com", "licence": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"}, "chess-vision": {"title": "Abel, Piece in D minor, WKO 205", "by": "Phillip W. Serna, viola da gamba", "url": "https://commons.wikimedia.org/wiki/File:Carl_Friedrich_Abel_(1723-_1787)_-_Allegro,_WKO_205_from_27_Pieces_for_Unaccompanied_Viola_da_Gamba.ogg", "licence": "CC BY-SA 3.0", "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"}, "chess-vision-2": {"title": "Bach, Cello Suite No. 1, Prelude", "by": "John Michel, cello", "url": "https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Prelude.ogg", "licence": "CC BY-SA 3.0", "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"}, "photography": {"title": "Tomorrow's Times", "by": "Shane Ivers", "url": "https://www.silvermansound.com", "licence": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"}};   /* who made each song, shown at the foot of its album (the licences ask for it) */
+const SONG=.3, HUSH='data:audio/wav;base64,UklGRt0BAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YbkBAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
 const JUKE=SONGS.length>0;   /* with songs there is no generated music any more: no piece, no hum. The music button plays or pauses the album's song */
 if(JUKE&&music==='hum')music='keys';
-let sg=null, songNow='', songWant=null, songT=0, songFor=null, songOK=false; const players={}, songIx={};
+let sg=null, decks=null, songNow='', songWant=null, songT=0, songFor=null; const songAt={}, songIx={}, songBlobs={}, songGets={};
 const songSlug=a=>a.t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 /* an album's songs: cr-v-camper.mp3, and further ones as cr-v-camper-2.mp3, -3 ...; they play one after the other and start over */
 const songsOf=a=>{if(!a||!JUKE)return []; const s=songSlug(a); return SONGS.filter(f=>{const b=f.replace(/\.[a-z0-9]+$/,''); return b===s||(b.startsWith(s+'-')&&/^\d+$/.test(b.slice(s.length+1)))}).sort((x,y)=>x.length-y.length||(x<y?-1:1))};
@@ -926,53 +926,74 @@ const songOf=a=>{const l=songsOf(a); return l.length?l[(songIx[songSlug(a)]||0)%
 const songBy=a=>{const l=(t,u)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
   const rows=songsOf(a).map(f=>SONG_BY[f.replace(/\.[a-z0-9]+$/,'')]).filter(Boolean).map(c=>`${l(c.title,c.url)} · ${esc(c.by)}${c.licence?' · '+l(c.licence,c.licence_url):''}`);
   return rows.length?`<p class="songby">Music: ${rows.join('<br>')}</p>`:''};
-/* Every song keeps its own player, made when it is first needed: coming back to an album needs no loading and the song goes on
-   where it stopped. The song before fades out in the moment the new one really sounds (not when it was asked for), so a slow load
-   leaves no hole and no sudden start; after three seconds without a sound from the new one, the old one goes anyway. */
-function player(name){
-  if(players[name])return players[name];
-  if(!sg){sg=ac.createGain(); sg.gain.value=SONG; sg.connect(out)}
-  const el=new Audio(), g=ac.createGain(), d={el,g,name,stop:0};
-  el.preload='auto'; el.src='music/'+name; g.gain.value=.0001; ac.createMediaElementSource(el).connect(g).connect(sg);
-  el.addEventListener('ended',()=>songNext(d)); return players[name]=d
+/* Two players take turns, so one song can fade out while the next fades in. Only two, and always the same two: an iPhone lets a
+   player start only from a touch, but one that has started once may be given the next song without one. Both are started silently
+   in the first touch (songUnlock). The songs themselves are fetched ahead as whole files (songAhead: the front album, then its two
+   neighbours, one at a time), so a change needs no loading and a song can go on where it stopped. Add ?songs to the address to
+   see what the players are doing (songSeen). */
+const songLog=[], songSaid=t=>{songLog.push(new Date().toTimeString().slice(3,8)+' '+t); if(songLog.length>6)songLog.shift()};
+function songSeen(){   /* ?songs in the address: a small readout of the two players, for finding faults on a phone */
+  let b=document.getElementById('songseen'); if(!b){b=document.createElement('pre'); b.id='songseen'; b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:6px 8px;max-width:92vw;font:10px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(b)}
+  b.textContent='front '+((songFor||DATA[idx]||{}).t||'-')+' | want '+(songWant||'-')+' | now '+(songNow||'-')+'\nsound '+(snd?'on':'off')+', music '+music+', context '+(ac?ac.state:'none')+', fetched '+Object.keys(songBlobs).length+'/'+SONGS.length+'\n'
+    +(decks?decks.map((d,i)=>'player '+(i+1)+': '+(d.name||'-')+(d.free?' free':' locked')+(d.el.paused?' paused':' playing')+' t='+d.el.currentTime.toFixed(1)+' ready='+d.el.readyState+' vol='+d.g.gain.value.toFixed(2)+(d.el.error?' ERROR '+d.el.error.code:'')).join('\n'):'no players yet')+(songLog.length?'\n'+songLog.join('\n'):'')
 }
-function songFade(d){const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(.0001,t,.12); clearTimeout(d.stop); d.stop=setTimeout(()=>{if(songNow!==d.name)d.el.pause()},700)}
-function songStart(name,old,soft){
-  if(!name)return; const d=player(name); clearTimeout(d.stop); d.el.loop=songsOf(songFor||DATA[idx]).length<2;
-  if(old&&old!==d)songFade(old);
-  const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(1,t,soft?.14:.03);   /* set on the sound's own clock, so a busy page (a scene being built) cannot hold the song back */
-  const go=n=>{let p; try{p=d.el.play()}catch(e){}
-    if(p&&p.then)p.then(()=>{d.ok=true;songOK=true}).catch(()=>{if(songNow!==name)return; if(n<3)setTimeout(()=>{if(songNow===name&&d.el.paused)go(n+1)},500); else{songNow='';songWant=null}})};   /* refused or interrupted: three more tries, then the next touch starts it */
-  go(0); clearTimeout(d.again); d.again=setTimeout(()=>{if(songNow===name&&d.el.paused)go(1)},1200)
+if(JUKE&&/[?&]songs\b/.test(location.search))setInterval(songSeen,400);
+function songGet(name){
+  if(songGets[name])return songGets[name];
+  return songGets[name]=fetch('music/'+name).then(r=>{if(!r.ok)throw 0; return r.blob()}).then(b=>songBlobs[name]=URL.createObjectURL(b)).catch(()=>{delete songGets[name]; songSaid('fetch failed: '+name); return ''})
 }
-function songNext(d){   /* a song has ended: the album's next one */
-  if(!songNow||d.name!==songNow)return; const a=songFor||DATA[idx], list=songsOf(a);
-  if(list.length<2){d.el.currentTime=0; const p=d.el.play(); if(p&&p.catch)p.catch(()=>{}); return}
-  songIx[songSlug(a)]=(list.indexOf(d.name)+1)%list.length; const n=songOf(a);
-  d.g.gain.setValueAtTime(.0001,ac.currentTime); songNow=songWant=n; try{player(n).el.currentTime=0}catch(e){} songStart(n,null,false)
+function songAhead(){
+  if(!JUKE||songAhead.busy||!snd||music!=='keys')return;
+  const want=[], add=a=>songsOf(a).forEach(n=>{if(!songGets[n]&&!want.includes(n))want.push(n)});
+  add(songFor||DATA[idx]); if(songAhead.moved)[1,-1].forEach(k=>add(DATA[idx+k]));   /* the neighbours only once somebody has started to flick, and no more than those two: a visitor on mobile data should not pay for songs he never reaches */
+  if(!want.length)return; songAhead.busy=true; songGet(want[0]).then(()=>{songAhead.busy=false; setTimeout(songAhead,200)})
 }
-/* Every touch, click and key gets the songs of the albums around the front one ready, and starts the front album's song inside the
-   touch itself: a phone lets a player start only from a touch, and so the change comes with the swipe instead of after it. */
-function songTouch(){
-  if(!JUKE||!ac||!out||!snd||music!=='keys')return;
-  if(!songOK){if(!songTouch.h)songTouch.h=new Audio(HUSH); const p=songTouch.h.play(); if(p&&p.then)p.then(()=>{songOK=true}).catch(()=>{})}
-  for(let i=idx-2;i<=idx+2;i++)songsOf(DATA[i]).forEach(n=>{const d=player(n); if(d.ok||d.name===songNow)return;
-    let p; try{p=d.el.play()}catch(e){} if(p&&p.then)p.then(()=>{d.ok=true; if(songNow!==d.name)d.el.pause()}).catch(()=>{})});
-  songPick(true)
+function songDecks(){
+  if(decks)return true; if(!JUKE||!ac||!out)return false;
+  try{sg=ac.createGain(); sg.gain.value=SONG; sg.connect(out);
+    decks=[0,1].map(()=>{const el=new Audio(), g=ac.createGain(), d={el,g,name:'',stop:0,free:false}; el.preload='auto'; g.gain.value=.0001;
+      ac.createMediaElementSource(el).connect(g).connect(sg); el.addEventListener('ended',()=>songNext(d)); return d})}catch(e){decks=null; return false}
+  return true
 }
-function songNear(){   /* without a touch (keys, wheel): the albums to the left and right still load their songs ahead */
-  if(!songNow||!ac)return; [idx-1,idx+1].forEach(i=>songsOf(DATA[i]).forEach(n=>player(n)))
+function songRise(d,name,soft){if(d.name!==name)return; const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(1,t,soft?.12:.03)}
+function songPlay(d,name,soft){
+  clearTimeout(d.stop); d.name=name; const el=d.el, at=songAt[name]||0;
+  el.loop=songsOf(songFor||DATA[idx]).length<2; el.src=songBlobs[name]||('music/'+name);
+  if(at>.5)el.addEventListener('loadedmetadata',()=>{if(d.name===name)try{el.currentTime=at}catch(e){}},{once:true});   /* on from where it stopped */
+  const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(.0001,t);
+  let p; try{p=el.play()}catch(e){}
+  if(p&&p.then)p.then(()=>{d.free=true; songRise(d,name,soft)}).catch(e=>{if(e&&e.name!=='AbortError')songSaid('play '+name+': '+e.name)}); else songRise(d,name,soft);
+  setTimeout(()=>{if(d.name===name&&!el.paused)songRise(d,name,soft)},600)
+}
+function songStop(d){
+  if(!d.name)return; const name=d.name, el=d.el, t=ac.currentTime;
+  if(isFinite(el.currentTime)&&el.currentTime>0&&!el.ended)songAt[name]=el.currentTime;
+  d.name=''; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(.0001,t,.09);
+  clearTimeout(d.stop); d.stop=setTimeout(()=>{if(!d.name)el.pause()},450)
+}
+function songNext(d){   /* a song has ended: the album's next one, on the same player */
+  if(!d.name||d.name!==songNow)return; const a=songFor||DATA[idx], list=songsOf(a);
+  if(list.length<2){try{d.el.currentTime=0}catch(e){} const p=d.el.play(); if(p&&p.catch)p.catch(()=>{}); return}
+  songAt[d.name]=0; songIx[songSlug(a)]=(list.indexOf(d.name)+1)%list.length; const n=songOf(a); songAt[n]=0; songNow=songWant=n; songPlay(d,n,false)
+}
+function songUnlock(){   /* in every touch, until both players have started once; the very first touch also starts the front album's song */
+  if(!JUKE||!snd||music!=='keys'||!songDecks())return;
+  decks.forEach(d=>{
+    if(d.name){if(d.name===songNow&&d.el.paused){const n=d.name; let p; try{p=d.el.play()}catch(e){} if(p&&p.then)p.then(()=>{d.free=true; songRise(d,n,true)}).catch(()=>{})} return}   /* the phone had refused it: now it may */
+    if(d.free||d.asked>2)return; d.asked=(d.asked||0)+1; d.el.src=HUSH; let p; try{p=d.el.play()}catch(e){}
+    if(p&&p.then)p.then(()=>{d.free=true; if(!d.name)d.el.pause()}).catch(e=>{if(e&&e.name!=='AbortError')songSaid('unlock: '+e.name)})});
+  songAhead(); if(!songNow&&songWant!==''){songWant=null; songPick(true)}
 }
 function songPick(now){
   const want=snd&&music==='keys'&&!document.hidden&&ac?songOf(songFor||DATA[idx]):'';   /* no rest while you stay: the song plays on for as long as its album is in front */
   if(want===songWant&&!now)return; songWant=want; clearTimeout(songT);
   const run=()=>{
-    if((songWant||'')===songNow||!ac||!out)return;
-    const old=players[songNow]; songNow=songWant||'';
-    if(songNow){songStart(songNow,old,true); setTimeout(songNear,900)} else if(old)songFade(old);
-    tune()
+    const next=songWant||''; if(next===songNow||!songDecks())return;
+    const old=decks.find(d=>d.name); if(old){songStop(old); songAhead.moved=true} songNow=next;
+    if(next)songPlay(decks.find(d=>d!==old)||decks[0],next,true);
+    tune(); songAhead()
   };
-  if(now)run(); else songT=setTimeout(run,songWant&&songNow?170:40)   /* a short moment while another song plays: flicking past three albums starts one song, not three */
+  if(now)run(); else songT=setTimeout(run,want?230:40)   /* a quarter of a second after the last change: flicking past three albums starts one song, not three */
 }
 function musicLabel(){const b=$('#mus'); b.dataset.m=music; b.setAttribute('aria-label',JUKE?'Music: '+(music==='none'?'off. Tap to play':'on. Tap to pause'):'Background music: '+(music==='none'?'off':music)+'. Tap to change')}
 function tune(){
@@ -995,7 +1016,7 @@ let unlocked=false, greeted=false;
   if(!snd)return; const first=!greeted; greeted=true; audio(); if(!ac){soundLabel();return}
   /* iPhones stay silent until a sound is started in the very moment a finger lifts (a press alone does not count). Without this
      the first sound only came after tapping one of the sound buttons. */
-  if(ev!=='pointerdown'||e.pointerType==='mouse')songTouch();
+  if(ev==='touchend'||ev==='click'||ev==='keydown')songUnlock();
   if(!unlocked&&(ev!=='pointerdown'||e.pointerType==='mouse')){unlocked=true; try{const b=ac.createBufferSource(); b.buffer=ac.createBuffer(1,1,22050); b.connect(ac.destination); b.start(0)}catch(_){}}
   if(ac.state!=='running'&&!document.hidden){const w=ac.resume(); if(w&&w.then)w.then(()=>tune()).catch(()=>{})}
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
@@ -1478,7 +1499,7 @@ void main(){
     /* M: room from player. eye: your eye in the room. R: how the player is turned on the page. bob: how far it floats down. */
     draw(M,eye,R,bob,front){
       if(lost)return; const W=dev.clientWidth, H=dev.clientHeight, mx=64, my=112;
-      if(glass){ if(front<.03){if(!hid){hid=true;cv.style.visibility='hidden'} return}  if(hid){hid=false;cv.style.visibility=''} }
+      if(glass){ if(front<(hid?.012:.004)){if(!hid){hid=true;cv.style.visibility='hidden'} return}  if(hid){hid=false;cv.style.visibility=''} }   /* the glass goes only when the screen is edge-on to the eye (it used to pop off two degrees earlier, on a sliver still in view); a little give so it does not flicker there */
       else{const b=[dev.offsetLeft-mx,dev.offsetTop-my,W+2*mx,H+2*my].join(); if(b!==box){box=b;cv.style.cssText=`left:${dev.offsetLeft-mx}px;top:${dev.offsetTop-my}px;width:${W+2*mx}px;height:${H+2*my}px`}}
       const hc=glass?[W/2-5,H/2-27.5]:[W/2+mx,H/2+my], w=Math.max(2,Math.round(hc[0]*2*res)), h=Math.max(2,Math.round(hc[1]*2*res));
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -1659,7 +1680,16 @@ addEventListener('pointerup',e=>{
  const save=()=>{try{localStorage.setItem('sk-tilt',want?'on':'off')}catch(e){}};
  if(DOE&&!fine&&!calm){
    tb.hidden=false;
-   tb.onclick=()=>{want=!tiltOn; save(); if(want)turnOn(false); else stop(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}}};
+   tb.onclick=()=>{want=!tiltOn; scenic=true; save(); if(want)turnOn(false); else stop(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}}};
+   /* The two albums with a scene are windows into it: there the phone itself should turn the view. So the first touch while one of
+      them is in front switches tilt control on (an iPhone asks for motion access then; only a touch may ask). Once per visit, and
+      never again after you have used the button yourself or said no. */
+   let scenic=false;
+   ['touchend','click'].forEach(n=>addEventListener(n,e=>{
+     if(scenic||tiltOn||!DATA[idx]||!/^(CR|PH)$/.test(DATA[idx].g||''))return;
+     if(e.target.closest&&e.target.closest('.tools,a'))return;
+     scenic=true; want=true; turnOn(true)
+   },{passive:true}));
    try{want=localStorage.getItem('sk-tilt')==='on'}catch(e){}
    /* Switched on at an earlier visit: carry on. An iPhone has to be asked again on every visit, and only a touch may ask. So first try
       without one (that works while the phone still remembers its yes). If not, the first touch on the page itself asks: not a tap on the

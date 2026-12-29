@@ -1,0 +1,51 @@
+{
+  "dex-sbto": {
+    "title": "Love",
+    "by": "HoliznaCC0",
+    "url": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/love-1/",
+    "licence": "CC0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "wuji-quartet": {
+    "title": "Gymnopédie No. 1",
+    "by": "Erik Satie, played by Robin Alciatore (Musopen)",
+    "url": "https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg",
+    "licence": "Public domain",
+    "licence_url": ""
+  },
+  "magpilot": {
+    "title": "Vivaldi, The Four Seasons: Spring, Allegro",
+    "by": "John Harrison, violin, with the Wichita State University Chamber Players",
+    "url": "https://archive.org/details/The_Four_Seasons_Vivaldi-10361",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "neural-grasps": {
+    "title": "Nightchaser",
+    "by": "Shane Ivers",
+    "url": "https://www.silvermansound.com",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "chess-vision": {
+    "title": "Abel, Piece in D minor, WKO 205",
+    "by": "Phillip W. Serna, viola da gamba",
+    "url": "https://commons.wikimedia.org/wiki/File:Carl_Friedrich_Abel_(1723-_1787)_-_Allegro,_WKO_205_from_27_Pieces_for_Unaccompanied_Viola_da_Gamba.ogg",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "chess-vision-2": {
+    "title": "Bach, Cello Suite No. 1, Prelude",
+    "by": "John Michel, cello",
+    "url": "https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Prelude.ogg",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "photography": {
+    "title": "Tomorrow's Times",
+    "by": "Shane Ivers",
+    "url": "https://www.silvermansound.com",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}
