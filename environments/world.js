@@ -70,6 +70,11 @@ window.outside=(()=>{
     }
     sound=null
   }
+  function cricket(){   /* a few seconds of one cricket: short runs of three or four pulses, never quite regular */
+    const sr=ac.sampleRate, len=Math.round(sr*(3.1+Math.random()*1.6)), b=ac.createBuffer(1,len,sr), d=b.getChannelData(0), hz=4100+Math.random()*750, gap=.6+Math.random()*.34, n=3+(Math.random()*2|0), m=Math.round(.027*sr);
+    for(let t=.08;t<len/sr-.24;t+=gap*(.92+Math.random()*.16))for(let k=0;k<n;k++){const a=Math.round((t+k*.041)*sr); for(let i=0;i<m&&a+i<len;i++)d[a+i]+=Math.sin(Math.PI*i/m)**1.5*Math.sin(2*Math.PI*hz*i/sr)}
+    return b
+  }
   function rustle(now,angle){
     if(!meadow||!snd||!ac||!out||document.hidden||readT||!ready||reduced.matches||now-input>21000){silence(document.hidden||!snd);return}
     if(!sound){
@@ -89,13 +94,122 @@ window.outside=(()=>{
         sound.push({src,band,g,side,high})
       }
     }
-    const k=clamp((20800-(now-input))/3500,0,1);
-    for(const {band,g,side,high} of sound){
+    const k=clamp((20800-(now-input))/3500,0,1), dark=engine?.night?night:0;
+    if(dark>.1&&!sound.some(s=>s.far))for(const [side,far] of [[-.8,1],[.35,.45],[.9,.7]]){
+      const src=ac.createBufferSource(), g=ac.createGain(), p=ac.createStereoPanner(); src.buffer=cricket(); src.loop=true; g.gain.value=0; p.pan.value=side;
+      src.connect(g).connect(p).connect(out); src.start(0,Math.random()*2); sound.push({src,g,side,far})
+    }
+    for(const {band,g,side,high,far} of sound){
+      if(far){g.gain.setTargetAtTime(k*dark*.0105*far,ac.currentTime,.5);continue}
       const w=gust(side*.52*Math.cos(angle),-side*.52*Math.sin(angle),time);
       band.frequency.setTargetAtTime(high?2400+2300*w:290+520*w,ac.currentTime,.1);
-      g.gain.setTargetAtTime(k*(high?.063:.037)*(.12+w*w),ac.currentTime,.21)
+      g.gain.setTargetAtTime(k*(high?.063:.037)*(.12+w*w)*(1-.6*dark),ac.currentTime,.21)
     }
   }
+
+  /* ---------- Night. A scene that has a light map (name-l: where the sky is, how far away everything is, which windows are lit; some 30 kB)
+     can be night without a second picture. The programs below take the light of the day out of the photograph and light it again:
+     the moon, which stands where the sun stood, stars, mist, windows and beacons, glow-worms and the player itself. Everything follows
+     one number, night, the same one the rest of the page uses. By day none of this runs: the day has its own programs. */
+  const LAMPS=4, FLIES=22, own=key=>!!sceneryFiles[key+'-l'];
+  const MOON={glade:[-.3105,.2698,.9115],lane:innerWidth<innerHeight?[.139,.743,.655]:[.342,.407,.847]};
+  const moonlight=`precision mediump sampler3D;
+  uniform float night,eye,expo,fog,clouds,clear,size,pixel;
+  uniform vec3 moon,glowc;
+  uniform vec4 lamp[${LAMPS}];
+  uniform vec3 lampc[${LAMPS}];
+  uniform sampler2D map;
+  uniform sampler3D grain;
+  #define LAMPS ${LAMPS}
+/* ---------- Night as light, not as a second picture ----------
+   A day panorama and its small light map (red: sky, green: how close, blue: lit windows) are enough. The light that was photographed
+   into the picture is taken back, the sky is painted new, and then lamps are lit: the moon, the windows, the beacons, the player. */
+const vec3 LUM=vec3(.299,.587,.114);
+vec4 h4(vec3 p){vec4 q=fract(vec4(p.xyzx)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
+float soft3(vec3 p){vec3 i=floor(p),f=p-i;return textureLod(grain,(i+f*f*(3.-2.*f)+.5)/32.,0.).r;}          /* one look into a small cube of random numbers */
+float cloudy(vec3 p){return .5*soft3(p)+.26*soft3(p*2.03+7.1)+.14*soft3(p*4.1+3.7)+.07*soft3(p*8.3+1.3);}
+/* Stars: one in some of the cells of a grid on a cube round you, so they are the same size everywhere and never crowd at the pole. */
+vec3 starfield(vec3 d,float px,float cells,float share){
+  vec3 a=abs(d); float m=max(a.x,max(a.y,a.z)); vec3 q=d/m; vec2 s; float face;
+  if(a.x>=m){s=q.yz;face=q.x>0.?1.:2.;}else if(a.y>=m){s=q.xz;face=q.y>0.?3.:4.;}else{s=q.xy;face=q.z>0.?5.:6.;}
+  s*=cells; vec2 c=floor(s), f=s-c; vec4 h=h4(vec3(c,face*17.+cells));
+  if(h.w>share)return vec3(0);
+  float r=length(f-.5-.7*(h.xy-.5))/cells*m*m, big=max(px*.62,.0007), b=h.z*h.z; b=.10+.9*b*b*b*b;
+  float tw=1.+.42*sin(time*(1.7+3.*h.x)+h.y*40.)*(1.-.6*d.y);
+  return mix(vec3(.72,.83,1.),vec3(1.,.86,.7),h.x*h.x)*b*tw*exp(-r*r/(big*big));}
+vec2 face=vec2(99.);                                                              /* where a point lies on the moon's disc, seen flat on the screen, so a wide lens does not make an egg of it. 99: not known */
+vec3 nightsky(vec3 d,float px){
+  float up=clamp(d.y,0.,1.), near=dot(d,moon), off=acos(clamp(near,-1.,1.));
+  vec3 c=mix(vec3(.022,.036,.072),vec3(.005,.009,.026),pow(up,.5));              /* deep blue, a little lighter low down */
+  c+=vec3(.075,.105,.17)*exp(-off*2.6)+vec3(.17,.21,.27)*exp(-off*12.);            /* the air round the moon */
+  float band=dot(d,normalize(vec3(.62,.42,-.66))), river=exp(-band*band*26.);     /* the Milky Way with its dark lanes */
+  if(river>.03){float w=cloudy(d*5.3+2.), w2=cloudy(d*13.+9.); river*=(.35+2.2*w*w2)*(1.-.75*exp(-pow((band+.05*w-.03)*17.,2.)));}
+  c+=clear*vec3(.075,.082,.118)*river*smoothstep(-.02,.35,d.y);
+  c+=clear*(starfield(d,px,22.,.30)*1.5+starfield(d,px,52.,.17+.3*river)*.55+starfield(d,px,110.,.07+.5*river)*.24)*smoothstep(-.02,.22,d.y)*(1.-exp(-off*7.)*-0.)*(1.-.85*exp(-off*5.));
+  vec2 m=face/size; if(face.x>90.){vec3 e1=normalize(cross(vec3(0,1,0),moon));m=vec2(dot(d,e1),dot(d,cross(moon,e1)))/size;} float r=length(m);
+  if(near>0.&&r<1.2){                                                             /* the moon itself, with its seas where they are */
+    float sea=.8*exp(-dot(m-vec2(-.36,.46),m-vec2(-.36,.46))*15.)+.75*exp(-dot(m-vec2(.17,.44),m-vec2(.17,.44))*34.)+.8*exp(-dot(m-vec2(.37,.16),m-vec2(.37,.16))*27.)+.55*exp(-dot(m-vec2(.66,.27),m-vec2(.66,.27))*95.)
+      +.6*exp(-dot((m-vec2(-.55,.05))*vec2(1.,.62),(m-vec2(-.55,.05))*vec2(1.,.62))*13.)+.5*exp(-dot(m-vec2(-.2,-.33),m-vec2(-.2,-.33))*26.)+.4*exp(-dot(m-vec2(.55,-.09),m-vec2(.55,-.09))*46.);
+    float skin=1.-.60*clamp(sea,0.,1.)+.16*(cloudy(vec3(m*7.,3.))-.5), limb=sqrt(max(0.,1.-r*r));
+    c=mix(c,vec3(1.,.975,.92)*skin*(.55+.45*limb)*.70,1.-smoothstep(1.-px/size*1.4,1.+px/size*.6,r));}
+  if(clouds>0.){                                                                  /* thin clouds sliding past, lit by the moon */
+    vec3 p=vec3(d.xz/(d.y+.28)*1.5+vec2(time*.012,time*.004),time*.01); float k=smoothstep(.47,.78,cloudy(p)+.12*soft3(p*9.))*clouds*smoothstep(.0,.2,d.y);
+    c=mix(c,vec3(.035,.045,.07)+vec3(.55,.6,.68)*(.16*exp(-off*1.7)+.75*exp(-off*7.)),k*.85);}
+  return c;}
+/* The landscape. c: the day picture here, m: the light map here, dist: metres. */
+vec3 nightland(vec3 c,vec3 ray,vec2 uv,vec3 m,float px){
+  float D=1./max(m.g*m.g*1.5,.011), ground=(1.-smoothstep(-.10,-.02,ray.y))*smoothstep(.72,.9,-ray.y*D/eye)*(1.-smoothstep(1.15,1.5,-ray.y*D/eye));
+  vec3 P=ray*D, n=normalize(mix(-ray,vec3(0,1,0),ground));
+  vec3 a=pow(c,vec3(2.2)), w=pow(textureLod(plate,uv,6.4).rgb,vec3(2.2)); float W=dot(w,LUM);
+  a*=.34/(.10+1.1*W);                                                             /* take the light of the day back: every place is about as bright as any other now */
+  vec3 grey=vec3(dot(a,LUM));
+  float direct=field>.5?smoothstep(.05,.42,W):.12+.62*max(dot(n,moon),0.);        /* where the sun shone on the meadow, the moon shines now: it stands in the same place */
+  float back=pow(max(dot(normalize(vec3(ray.x,0.,ray.z)),normalize(vec3(moon.x,0.,moon.z))),0.),5.);
+  float crown=field*smoothstep(-.02,.10,ray.y);                                   /* leaves over you: you see their dark side */
+  vec3 col=mix(grey,a,.46)*vec3(.017,.028,.058)*(1.-.35*crown)+mix(grey,a,.34)*vec3(.23,.29,.40)*direct*(1.-.86*crown)*(.75+1.1*back*field);
+  for(int i=0;i<LAMPS;i++){
+    if(lamp[i].w<=0.)continue; vec3 l=lamp[i].xyz-P; float d2=dot(l,l), f=clamp(dot(n,l)/sqrt(d2)*.8+.2,0.,1.);
+    col+=mix(grey,a,.9)*lampc[i]*(lamp[i].w*f/(d2+.12));}
+  return col;}
+vec3 mist(vec3 col,vec3 ray,float D){                                             /* thin mist lying on the ground; it glows towards the moon */
+  if(fog<=0.)return col; float H=.5, y=abs(ray.y)<.002?.002:ray.y; if(y<0.)D=min(D,-1.1*eye/y);   /* a line of sight ends at the ground */
+  float way=exp(-eye/H)*(1.-exp(-y*min(D,22.)/H))/(y/H), roll=.1+1.9*cloudy(vec3(ray.x,0.,ray.z)*min(D,9.)*.55+vec3(time*.05,0.,time*.02));
+  float k=1.-exp(-max(way,0.)*fog*roll), to=max(dot(ray,moon),0.);
+  vec3 g=vec3(.013,.020,.036)*(1.+4.*pow(to,8.)+9.*pow(to,60.));
+  for(int i=0;i<LAMPS;i++){if(lamp[i].w<=0.)continue; float t=clamp(dot(lamp[i].xyz,ray),0.,D); vec3 e=lamp[i].xyz-ray*t; g+=lampc[i]*lamp[i].w*.035/(dot(e,e)+.05);}
+  return mix(col,g,k);}
+vec3 develop(vec3 x){x=max(x-.0012,0.)*expo; return pow(1.-exp(-x),vec3(1./2.05));}
+/* Everything together: the picture of the day c in, the picture of the night out. key: how much of this point is sky. */
+vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
+  vec3 m=textureLod(map,uv,0.).rgb;
+  float key=field>.5?clamp((c.b-c.r)/.09,0.,1.)*smoothstep(.45,.62,c.b):smoothstep(.66,.90,c.g), to=dot(ray,moon);
+  key=max(key*smoothstep(.10,.42,m.r),smoothstep(.62,.9,m.r));
+  if(field>.5)key=max(key,smoothstep(.74,.95,c.g)*smoothstep(.985,.9935,to));       /* the glare of the sun was so strong that no leaf shows in front of it: there the moon stands free */
+  float D=1./max(m.g*m.g*1.5,.011);
+  vec3 land=vec3(0);
+  if(key<.99){                                                                    /* only what is needed is worked out: the land where there is land, the sky where there is sky */
+  land=nightland(c*(1.-.85*key),ray,uv,m,px); land=mist(land,ray,D);
+  if(field<.5){                                                                   /* the street after rain */
+    float g=(1.-smoothstep(-.09,-.03,ray.y))*(1.-smoothstep(.10,.16,abs(-ray.y*D/eye-1.)));
+    float fres=.03+.97*pow(1.+ray.y,5.);
+    if(g>0.&&fres>.034){
+      vec3 P=ray*(eye/-ray.y), r=vec3(ray.x,-ray.y,ray.z); float wall=r.z>0.?12.5:-4.34, t=(wall-P.z)/(abs(r.z)<.02?.02:r.z); t=t>0.?min(t,60.):60.;
+      vec3 q=normalize(P+r*t); vec2 ruv=polar(q); vec3 rm=textureLod(map,ruv,2.).rgb, rc=textureLod(plate,ruv,2.6).rgb;
+      float rk=max(smoothstep(.66,.9,rc.g)*smoothstep(.10,.42,rm.r),smoothstep(.8,.97,rm.r));
+      vec3 seen=mix(nightland(rc,q,ruv,rm,px)+rm.b*pow(rc,vec3(3.))*glowc*1.5,nightsky(q,.01),rk);
+      float puddle=smoothstep(.38,.62,cloudy(vec3(P.xz*.62,4.))+.16*(c.g-.5));
+      for(int i=0;i<LAMPS;i++){if(lamp[i].w<=0.)continue; vec3 v=normalize(vec3(lamp[i].x,-2.*eye-lamp[i].y,lamp[i].z)); float ax=atan(ray.x,ray.z)-atan(v.x,v.z); ax=abs(ax)>3.1416?6.2832-abs(ax):abs(ax); float ay=asin(ray.y)-asin(v.y);
+        float rough=mix(.055,.012,puddle); seen+=lampc[i]*lamp[i].w*.42*exp(-ax*ax/(rough*rough)-ay*ay/(rough*rough*mix(26.,6.,puddle)))*(.4+1.4*c.g*c.g);}
+      land=mix(land*(1.-.28*g*puddle),seen,g*clamp(fres*mix(1.,2.3,puddle),0.,.94));}
+  }
+  land+=m.b*pow(c,vec3(3.4))*glowc+pow(c,vec3(2.2))*textureLod(map,uv,5.).b*glowc*.30;   /* lit windows, and what falls out of them */
+  }
+  vec3 v=key>.01?mix(land,nightsky(ray,px),key):land;
+  if(field<.5)for(int i=1;i<LAMPS;i++){                                           /* the globes of the beacons, and the damp air round them, in front of houses and sky alike */
+    float t=dot(lamp[i].xyz,ray), e2=dot(lamp[i].xyz,lamp[i].xyz)-t*t, e=sqrt(max(e2,0.)); if(lamp[i].w<=0.||t<0.)continue;
+    v=mix(v,vec3(.24+lamp[i].w*.40)*(1.-.35*e2/.0216),1.-smoothstep(.140,.150,e));
+    vec3 q=lamp[i].xyz-ray*min(t,mix(D,90.,max(key,step(e,.16)))); v+=lampc[i]*lamp[i].w*(.0032/(dot(q,q)+.022)+.0045/(dot(q,q)+.35))*smoothstep(.13,.17,e);}
+  return develop(v);}`;
 
   const flat=`#version 300 es
   out vec2 v;
@@ -112,6 +226,9 @@ window.outside=(()=>{
   in vec2 v;
   out vec4 colour;
   uniform sampler2D early;
+#ifdef NIGHT
+  ${moonlight}
+#endif
   /* The beacons in street.py. Project each globe on its own tangent plane
      so that the wide lens never turns it into an ellipse. */
   vec3 beacon(vec3 ray,vec3 centre){
@@ -147,6 +264,11 @@ window.outside=(()=>{
       vec2 e=vec2(.0007,.0014), f=vec2(e.x,-e.y);
       c=mix((textureLod(early,q+e,0.).rgb+textureLod(early,q-e,0.).rgb+textureLod(early,q+f,0.).rgb+textureLod(early,q-f,0.).rgb)*.25,c,sharp);
     }
+#ifdef NIGHT
+    vec3 a=moon*view;
+    if(cube<.5&&a.z>.15)face=(v*lens-a.xy/a.z)*a.z;
+    c=mix(c,nightview(c,normalize(view*ray),q,pixel*ray.z*ray.z),night);
+#endif
     colour=vec4(c,1);
   }`;
   const blade=`#version 300 es
@@ -156,6 +278,13 @@ window.outside=(()=>{
   out vec2 uv;
   out vec3 light;
   out float along;
+#ifdef NIGHT
+  uniform vec3 moon;
+  uniform vec4 fly[${FLIES}],lamp[${LAMPS}];
+  uniform vec3 lampc[${LAMPS}];
+  out vec3 spot;   /* light of the glow-worms and the player at this place */
+  out vec2 lit;    /* how much the moon shines here, how far away it is */
+#endif
   float gust(vec2 p,float t){
     float z=p.y,u=p.x+.28*z-1.67*t+1.22;
     float a=cos(.84*u+.34*sin(z*.97))+.31*sin(1.63*u-.83*z+2.1)+.16*sin(3.37*u+.57*z);
@@ -195,12 +324,22 @@ window.outside=(()=>{
     light=mix(vec3(.63,.71,.64),vec3(1.21,1.19,.98),sun)*(.9+.19*seed)*(.89+.24*w);
     light+=vec3(.21,.16,.07)*back*h;
     if(tile>=12.)light=mix(light,max(light,vec3(.78,.77,.73)),smoothstep(.44,.75,h));
+#ifdef NIGHT
+    spot=vec3(0);
+    for(int i=0;i<${FLIES};i++){vec3 l=fly[i].xyz-d;spot+=vec3(.60,1.,.14)*fly[i].w*.0085/(dot(l,l)+.006);}
+    {vec3 l=lamp[0].xyz-d;spot+=lampc[0]*lamp[0].w*.7/(dot(l,l)+.12);}
+    lit=vec2(sun*(.3+.7*h)+0.75*h*pow(max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(moon.x,0.,moon.z))),0.),4.),length(d));
+#endif
   }`;
   const surface=`#version 300 es
   precision highp float;
   in vec2 uv; in vec3 light; in float along;
   uniform sampler2D plants;
   uniform float sharp;
+#ifdef NIGHT
+  uniform float night,expo,fog;
+  in vec3 spot; in vec2 lit;
+#endif
   out vec4 colour;
   void main(){
     vec4 p=texture(plants,uv);
@@ -210,7 +349,14 @@ window.outside=(()=>{
     float opacity=smoothstep(.003,.095,along)*coverage/p.a;
     vec3 c=p.rgb*light*(.42+.69*sqrt(along));
     c+=max(c-.76*p.a,0.)*-.48;
-    colour=vec4(c+p.a*vec3(.038,.039,.026),p.a)*(opacity*sharp);
+    c+=p.a*vec3(.038,.039,.026);
+#ifdef NIGHT
+    vec3 a=pow(clamp(c/p.a,0.,1.3),vec3(2.2))*.9, grey=vec3(dot(a,vec3(.299,.587,.114)));
+    vec3 n=mix(grey,a,.5)*vec3(.019,.031,.062)+mix(grey,a,.42)*vec3(.185,.24,.34)*lit.x+mix(grey,a,.74)*spot;
+    n=mix(n,vec3(.015,.023,.041),1.-exp(-lit.y*fog*.35));
+    c=mix(c,pow(1.-exp(-max(n-.0012,0.)*expo),vec3(1./2.05))*p.a,night);
+#endif
+    colour=vec4(c,p.a)*(opacity*sharp);
   }`;
   const finish=`#version 300 es
   precision highp float;
@@ -218,6 +364,10 @@ window.outside=(()=>{
   uniform sampler2D frame;
   uniform vec2 pixel;
   uniform float time,field;
+#ifdef NIGHT
+  uniform float night;
+  vec3 wide(vec2 uv,float l){vec2 s=pixel*exp2(l)*.62,t=vec2(s.x,-s.y);return (textureLod(frame,uv+s,l)+textureLod(frame,uv-s,l)+textureLod(frame,uv+t,l)+textureLod(frame,uv-t,l)).rgb*.25;}
+#endif
   float noise(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
   void main(){
     vec2 uv=v*.5+.5;
@@ -237,8 +387,37 @@ window.outside=(()=>{
     }
     c*=1.-(field>.5?.19:.13)*edge*edge;
     c*=.68+.32*smoothstep(0.,.14,min(uv.y,1.-uv.y));
+#ifdef NIGHT
+    /* The night is developed differently: nothing is lifted, lamps bleed into the dark around them, and a fast film has more grain. */
+    vec3 n=texture(frame,uv).rgb, shine=max(wide(uv,2.6)-.50,0.)*.42+max(wide(uv,4.4)-.32,0.)*.5+max(wide(uv,6.)-.26,0.)*.4;
+    n=1.-(1.-min(n,1.))*(1.-min(shine,.9));
+    if(field<.5){float k=dot(n,vec3(.299,.587,.114));n=vec3(mix(k,k*k*(3.-2.*k),.42)*1.10);}   /* the street is a print on hard paper */
+    n=n+grain*(.016+.05*sqrt(clamp(n,0.,1.)))*(1.-.5*n);
+    n*=1.-.3*edge*edge; n*=.78+.22*smoothstep(0.,.12,min(uv.y,1.-uv.y));
+    c=mix(c,n,night);
+#endif
     colour=vec4(c,1);
   }`;
+  /* Glow-worms: small lights with a soft shine. Each one switches on, drifts, and goes dark again. */
+  const worms=`#version 300 es
+  precision highp float;
+  uniform mat3 view; uniform vec2 lens; uniform float tall,night; uniform vec4 fly[${FLIES}];
+  out float b;
+  void main(){vec4 f=fly[gl_VertexID];vec3 r=f.xyz*view;b=f.w*night;gl_Position=r.z<.12||b<.004?vec4(9,9,9,1):vec4(r.xy/lens,0.,r.z);gl_PointSize=clamp(.11/max(r.z,.12)/abs(lens.y)*tall,8.,240.);}`;
+  const worm=`#version 300 es
+  precision highp float;
+  in float b; out vec4 colour;
+  void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p),k=max(1.-r,0.);colour=vec4((vec3(1.,1.,.74)*1.3*exp(-r*260.)+vec3(.66,1.,.2)*k*k*(.34*exp(-r*30.)+.11*exp(-r*5.)))*b,0.);}`;
+  function swarm(t){
+    const a=[];
+    for(let i=0;i<FLIES;i++){
+      const k=i*2.399+.7, r=1.05+2.1*((i*.618+.13)%1), h=-.48+.66*((i*.414+.2)%1), s=.13+.05*(i%4);
+      const x=Math.sin(k)*r+.42*Math.sin(t*s+i*1.7)+.16*Math.sin(t*s*2.7+i), z=Math.cos(k)*r+.42*Math.cos(t*s*.83+i*2.3)+.13*Math.sin(t*s*3.1+i*5), y=h+.13*Math.sin(t*s*1.9+i*3.1)+.05*Math.sin(t*1.1+i);
+      const b=Math.max(0,Math.sin(t*(.52+.05*(i%5))+i*2.1)), q=.86+.14*Math.sin(t*7+i*9);   /* on for two or three seconds, dark for as long */
+      a.push(x,y,z,b*b*(3-2*b)*q)
+    }
+    return a
+  }
 
   function fieldData(){
     const plants=[];
@@ -306,13 +485,13 @@ window.outside=(()=>{
      Each one is a camera: its columns say where right, up and ahead are. The mirrors look the world up in this box.
      It has no joint behind you, where the back of the player looks, as one wide picture of all directions would. */
   const WALLS=[[0,0,1,0,1,0,-1,0,0],[0,0,-1,0,1,0,1,0,0],[1,0,0,0,0,1,0,-1,0],[1,0,0,0,0,-1,0,1,0],[1,0,0,0,1,0,0,0,1],[-1,0,0,0,1,0,0,0,-1]];
-  function renderer(early){
+  function renderer(early,map){
     const g=gl, objects=[];
-    function program(vs,fs){
+    function program(vs,fs,dark){
       const p=g.createProgram();
       for(const [type,code] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){
         const shader=g.createShader(type);
-        g.shaderSource(shader,code);g.compileShader(shader);
+        g.shaderSource(shader,dark?code.replace('#version 300 es','#version 300 es\n#define NIGHT'):code);g.compileShader(shader);
         if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader));
         g.attachShader(p,shader);g.deleteShader(shader)
       }
@@ -323,12 +502,30 @@ window.outside=(()=>{
       return ()=>{g.useProgram(p);return name=>uniforms[name]??(uniforms[name]=g.getUniformLocation(p,name))}
     }
     const sky=program(flat,background), grass=meadow&&program(blade,surface), film=program(flat,finish);
-    /* 0 the panorama, 1 the plants, 2 the frame before the film look, 3 the little first picture */
+    /* The same for the night. Made when night first falls here, so by day nobody pays for it. */
+    let made=null;
+    function dusk(){
+      if(made)return made;
+      const t=g.createTexture(), data=new Uint8Array(32768); for(let i=0;i<32768;i++)data[i]=Math.random()*256;
+      objects.push(()=>g.deleteTexture(t));
+      g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_3D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+      g.texImage3D(g.TEXTURE_3D,0,g.R8,32,32,32,0,g.RED,g.UNSIGNED_BYTE,data);
+      return made={sky:program(flat,background,true),grass:meadow&&program(blade,surface,true),film:program(flat,finish,true),worms:meadow&&program(worms,worm)}
+    }
+    function moonrise(u,dark,tall,lens){
+      const put=(name,v)=>g.uniform1f(u(name),v);
+      put('night',dark);put('eye',meadow?.765:1.53);put('expo',meadow?2.1:1.75);put('fog',meadow?.13:.05);put('clouds',meadow?.25:1);put('clear',meadow?1:.35);put('size',.036);put('pixel',2*Math.abs(lens)/tall);
+      g.uniform3fv(u('moon'),MOON[current]);g.uniform3f(u('glowc'),1.15,1.15,1.15);
+      g.uniform4fv(u('lamp'),lamps);g.uniform3fv(u('lampc'),lampc);g.uniform4fv(u('fly'),flies);
+      g.uniform1i(u('map'),5);g.uniform1i(u('grain'),6)
+    }
+    /* 0 the panorama, 1 the plants, 2 the frame before the film look, 3 the little first picture, 5 the light map, 6 random numbers */
     function texture(index,img){
       const t=g.createTexture();
       objects.push(()=>g.deleteTexture(t));
       g.activeTexture(g.TEXTURE0+index);g.bindTexture(g.TEXTURE_2D,t);
-      g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,index===0||index===3?g.REPEAT:g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,index===0||index===3||index===5?g.REPEAT:g.CLAMP_TO_EDGE);
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,img?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
       if(img){
@@ -341,6 +538,7 @@ window.outside=(()=>{
     const fbo=g.createFramebuffer();
     objects.push(()=>g.deleteFramebuffer(fbo));
     let first=texture(3,early);
+    if(map)texture(5,map);
     const output=texture(2);
     let full=false;
     const vao=g.createVertexArray(), buffer=g.createBuffer(), plants=meadow?fieldData():[];
@@ -369,12 +567,14 @@ window.outside=(()=>{
       g.disable(g.SCISSOR_TEST)
     }
     /* The world itself, without the film look. hole: the part the player covers anyway, nothing is drawn there. */
-    function paint(camera,lensX,lensY,wall,clear,hole,W=w,H=h){
+    function paint(camera,lensX,lensY,wall,clear,hole,W,H,dark){
+      const set=dark>0?dusk():{sky,grass};
       const common=u=>{
         g.uniformMatrix3fv(u('view'),false,transpose(camera)); g.uniform2f(u('lens'),lensX,lensY);
-        g.uniform1f(u('field'),meadow?1:0);g.uniform1f(u('time'),time);g.uniform1f(u('cube'),wall?1:0);g.uniform1f(u('sharp'),clear)
+        g.uniform1f(u('field'),meadow?1:0);g.uniform1f(u('time'),time);g.uniform1f(u('cube'),wall?1:0);g.uniform1f(u('sharp'),clear);
+        if(dark>0)moonrise(u,dark,H,lensY)
       };
-      const s=sky();common(s);g.uniform1i(s('plate'),full?0:3);g.uniform1i(s('early'),3);strips(hole,W,H,()=>g.drawArrays(g.TRIANGLES,0,3));
+      const s=set.sky();common(s);g.uniform1i(s('plate'),full?0:3);g.uniform1i(s('early'),3);strips(hole,W,H,()=>g.drawArrays(g.TRIANGLES,0,3));
       if(!grass||!full||clear<=0)return;
       const level=wall?1:quality*(small?.77:1);
       g.bindVertexArray(vao);
@@ -385,10 +585,15 @@ window.outside=(()=>{
         g.bindBuffer(g.ARRAY_BUFFER,buffer);
         g.bufferData(g.ARRAY_BUFFER,new Float32Array(data.flatMap(p=>p.data)),g.STATIC_DRAW)
       }
-      const u=grass();common(u);g.uniform1i(u('plants'),1);
+      const u=set.grass();common(u);g.uniform1i(u('plants'),1);
       g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
       strips(hole,W,H,()=>g.drawArraysInstanced(g.TRIANGLE_STRIP,0,14,count));
-      g.disable(g.BLEND);g.bindVertexArray(null)
+      g.bindVertexArray(null);
+      if(dark>0&&!wall){   /* the glow-worms. The mirrors do not get them painted into their box: they work them out live, see uFly */
+        const f=set.worms();g.uniformMatrix3fv(f('view'),false,transpose(camera));g.uniform2f(f('lens'),lensX,lensY);g.uniform1f(f('tall'),H);g.uniform1f(f('night'),dark);g.uniform4fv(f('fly'),flies);
+        g.blendFunc(g.ONE,g.ONE);strips(hole,W,H,()=>g.drawArrays(g.POINTS,0,FLIES))
+      }
+      g.disable(g.BLEND)
     }
     function draw(camera,cover){
       const size=scene.clientHeight, aspect=scene.clientWidth/size;
@@ -399,9 +604,12 @@ window.outside=(()=>{
       resize(width,height);
       g.bindFramebuffer(g.FRAMEBUFFER,fbo);
       const hole=cover&&{l:Math.round(cover.l*scale),r:Math.round(cover.r*scale),b:Math.round((size-cover.b)*scale),t:Math.round((size-cover.t)*scale)};
-      paint(camera,aspect*lens,lens,false,sharp,hole);
+      const dark=map?night:0;
+      paint(camera,aspect*lens,lens,false,sharp,hole,w,h,dark);
       g.bindFramebuffer(g.FRAMEBUFFER,null);
-      const u=film();g.uniform1i(u('frame'),2);g.uniform2f(u('pixel'),1/w,1/h);
+      g.activeTexture(g.TEXTURE2);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,dark>0?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
+      if(dark>0)g.generateMipmap(g.TEXTURE_2D);   /* smaller and smaller copies of the picture: from them comes the light that lamps bleed into the dark */
+      const u=(dark>0?dusk().film:film)();if(dark>0)g.uniform1f(u('night'),dark);g.uniform1i(u('frame'),2);g.uniform2f(u('pixel'),1/w,1/h);
       g.uniform1f(u('time'),time);g.uniform1f(u('field'),meadow?1:0);
       strips(hole,w,h,()=>g.drawArrays(g.TRIANGLES,0,3))
     }
@@ -409,7 +617,7 @@ window.outside=(()=>{
        a mirror keeps showing the box it has until the new one is complete. They are painted beside the picture, in a
        target of their own: changing the size of the canvas back and forth asked phones for far too much memory. The glass
        reflects only a few per cent and gets by with a smaller box, and so does the metal on older phones. */
-    let wall=6, side, sideTex, block;
+    let wall=6, shade=0, side, sideTex, block;   /* shade: the time of day the walls are painted at, 0 or 1 */
     const finest=!small?1024:devicePixelRatio>=3&&Math.min(screen.width,screen.height)>=393?1024:512;
     function next(){
       if(wall>5)return false;
@@ -426,20 +634,22 @@ window.outside=(()=>{
       MIR.forEach((m,i)=>{
         const n=sizes[i];
         if(done!==n){   /* upside down, because the first row that is read is the lowest one */
-          g.viewport(0,0,n,n);paint(WALLS[wall],1,-1,true,full?1:0,null,n,n);
+          g.viewport(0,0,n,n);paint(WALLS[wall],1,-1,true,full?1:0,null,n,n,shade);
           g.readPixels(0,0,n,n,g.RGBA,g.UNSIGNED_BYTE,block);done=n
         }
         m.landscape(wall,n,block)
       });
       if(w)g.viewport(0,0,w,h);
-      if(++wall>5){aside();if(full&&!sharpAt)sharpAt=performance.now()}   /* now the sharp view exists on both sides: fade it in behind the player and in the mirrors at once */
+      if(++wall>5){aside();painted()}
       return true
     }
     function aside(){if(side){g.deleteFramebuffer(side);g.deleteTexture(sideTex);side=sideTex=block=null}}
     objects.push(aside);
-    function reflect(now){aside();wall=0;if(now)while(next());dirty=true}
+    function reflect(now,at){aside();wall=0;shade=at;if(now)while(next());dirty=true}
     return {
       draw,reflect,next,
+      night:!!map,
+      get full(){return full},
       add(i,image){texture(i,image)},
       sharpen(){full=true},
       calm(){if(first){g.deleteTexture(first);first=null}},   /* the little picture has done its work */
@@ -447,8 +657,43 @@ window.outside=(()=>{
     }
   }
 
+  /* The mirrors show the world from a box. a: the time of day in the box they show, b: that of the box which is being painted or faded in,
+     why: 'first' the soft view, 'sharp' the finished one, 'turn' the other time of day, 'again' after a lost graphics chip.
+     Only one of them happens at a time, and what fades in the mirrors fades by the same number behind the player. */
+  let box={a:0,b:null,why:'',done:false}, sharpen=false, asked=0;
+  function repaint(why,at,now){box.b=at;box.why=why;box.done=false;engine.reflect(now,at)}
+  function settle(keep){MIR.forEach(m=>m.settle(keep));if(keep)box.a=box.b;box.b=null;box.why='';box.done=false}
+  function painted(){
+    if(box.why==='first'||box.why==='again')settle(true);
+    else{box.done=true;if(box.why==='sharp'&&!sharpAt)sharpAt=performance.now()}   /* now the sharp view exists on both sides: fade it in behind the player and in the mirrors at once */
+  }
+  const turning=()=>!!(engine&&ready&&engine.night&&(press||nightT!==box.a));   /* someone wants the other time of day */
+  function boxes(){
+    if(box.done){
+      if(box.why==='sharp'&&(sharp>=1||turning())){sharp=1;engine.calm();settle(true)}
+      else if(box.why==='turn'&&!press&&night===nightT)settle(night===box.b)
+    }
+    if(box.why||!ready)return;
+    if(sharpen){sharpen=false;repaint('sharp',box.a,reduced.matches)}
+    else if(turning())repaint('turn',1-box.a,reduced.matches||!engine.full)
+  }
+  const showing=()=>box.b===null||!box.done?1:box.why==='sharp'?sharp:Math.abs(night-box.a);
+  /* The lamps of the night, in metres round you. The player is one of them: turned round, its screen shines into the scene. */
+  let lamps=new Float32Array(16), lampc=new Float32Array(12).fill(1), flies=new Float32Array(FLIES*4), glints=new Float32Array(40);
+  function kindle(camera,yaw,pitch){
+    const face=Math.cos((ry+yaw)*RAD)*Math.cos((rx+pitch)*RAD), shine=Math.max(0,-face)*.25+glow*(.07+.12*Math.max(0,face)), tone=[.80,.92,1.].map((v,i)=>.8*v+.2*bgC[i]/Math.max(...bgC,1));
+    const at=[1,4,7].map(i=>camera[i]*-.06+camera[i+1]*1.3); lamps.set([...at,shine],0); lampc.set(tone,0);
+    if(meadow){
+      const s=swarm(time); flies.set(s);
+      const near=[]; for(let i=0;i<FLIES;i++){const [x,y,z,b]=s.slice(i*4,i*4+4), d=Math.hypot(x,y,z); near.push([b/d,x,y,z,b,d])}
+      near.sort((a,b)=>b[0]-a[0]).slice(0,10).forEach(([,x,y,z,b,d],i)=>{glints.set([x/d,y/d,z/d,b*Math.min(1,1.7/d)],i*4); if(i<3){lamps.set([x,y,z,.05*b],4+i*4);lampc.set([.6,1,.16],3+i*3)}})   /* the ten brightest also show in the mirrors, the three brightest light the ground */
+    }else{
+      const beat=.5+.5*Math.tanh(3.4*Math.sin(time*3.5)), w=.35+1.75*beat;   /* the beacons blink, as they do in London */
+      lamps.set([-1.18,.672,2.36,w, 4.08,.672,10.7,w, 0,0,0,0],4); lampc.fill(1,3)
+    }
+  }
   function dispose(){
-    engine?.free();engine=null;current='';sharp=sharpAt=0;cv.width=cv.height=1
+    engine?.free();engine=null;current='';sharp=sharpAt=0;box={a:0,b:null,why:'',done:false};sharpen=false;cv.width=cv.height=1
   }
   /* The studio again, at once and everywhere: behind the player and in the mirrors. */
   function studio(){come(0);dispose();MIR.forEach(m=>m.view(RX(0),0,0))}
@@ -466,7 +711,7 @@ window.outside=(()=>{
     console.warn('Scenery unavailable',e);visible(false)
   }
   function restore(){
-    engine?.reflect(); wake()
+    if(engine)repaint('again',box.a,false); wake()
   }
   /* The phone's own status bar takes the colour of the page behind the scene: the upper rim of the picture, as dark as the film look makes it there. */
   function rim(img){
@@ -481,20 +726,20 @@ window.outside=(()=>{
         if(gl)few=small||gl.getParameter(gl.MAX_TEXTURE_SIZE)<6144
       }
       if(!gl||gl.isContextLost()||!MIR.length||document.hidden)return;
-      const early=await picture(key+'-p');
+      const [early,map]=await Promise.all([picture(key+'-p'),own(key)?picture(key+'-l').catch(()=>null):null]);
       near(key);   /* the large ones are on their way while the little one is shown */
       if(id!==revision||document.hidden)return;
       clearTimeout(release);dispose();come(0);
       meadow=key==='glade';current=key;
       time=pan=down=px=py=lookX=lookY=lastFrame=vx=vy=cost=ticks=0; quality=1;
-      rim(early); engine=renderer(early); engine.reflect(true);
+      rim(early); engine=renderer(early,map); repaint('first',map?nightT:0,true);
       if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload');
       visible(true);
       /* One picture after the other: unpacked, handed to the graphics chip, dropped. All at once is too much for some phones. */
       const mine=engine;
       try{for(const [i,n] of parts(key).entries()){const im=await picture(n);if(id!==revision||engine!==mine)return;mine.add(i,im);im.src=''}}
       catch(e){console.warn('Only the soft view',e);return}
-      engine.sharpen(); engine.reflect(reduced.matches);
+      engine.sharpen(); sharpen=true;
       if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload');
       dirty=true; wake()
     }catch(e){if(id===revision)fail(e)}
@@ -557,6 +802,8 @@ window.outside=(()=>{
     }
     const portrait=innerWidth<innerHeight,angle=pan+lookX+(portrait?(meadow?-.075:-.12):0), elevation=clamp((portrait?(meadow?.2:.12):meadow?.155:.035)+down+lookY,-1.27,1.27);
     const camera=mm(RY(angle),RX(elevation));
+    if(engine?.night&&(night>0||turning()))kindle(camera,yaw,pitch);
+    if(engine)boxes();
     if(ready&&(live||dirty)){
       dirty=false;
       /* at rest the whole picture is needed: the player may still move over it */
@@ -564,7 +811,7 @@ window.outside=(()=>{
     }
     /* Reflected rays are expressed in the rotating studio. Undo that turn first. */
     const dir=transpose(mm(camera,mm([1,0,0,0,-1,0,0,0,-1],mm(RX(pitch*RAD),RY(yaw*RAD)))));
-    MIR.forEach(m=>m.view(dir,blend,meadow?.0094*Math.sin(time*2.1):0,sharpAt?sharp:1));
+    MIR.forEach(m=>m.view(dir,blend,meadow?.0094*Math.sin(time*2.1):0,showing(),meadow&&engine?.night&&night>0?glints:null,night));
     if(live)try{rustle(clock,angle)}catch(_){silence(true)}
   }
   function grab(e){
@@ -610,5 +857,9 @@ window.outside=(()=>{
   $('#snd').addEventListener('click',()=>{if(!snd)silence(true)});
   choose(sceneryAlbum);
   setTimeout(prepare,wanted?2500:400);
-  return {choose,near,frame,grab,restore,reading,get active(){return ready},get sharp(){return sharp},get ease(){return ready&&quality<.7?.85:1}}
+  return {choose,near,frame,grab,restore,reading,
+    get dark(){return engine?.night?blend:0},   /* how far a scene that has a night of its own covers the room: there the dark film is not needed */
+    get waits(){   /* the night waits for a moment, until the mirrors have it too */
+      const w=turning()&&!(box.why==='turn'&&box.done), t=performance.now(); if(!w)asked=0;else if(!asked)asked=t; return w&&t-asked<2200},
+    get active(){return ready},get sharp(){return sharp},get ease(){return ready&&quality<.7?.85:1}}
 })();
