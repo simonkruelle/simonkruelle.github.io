@@ -3,6 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<script>window.PATHS=true</script>
+<script>/* the player needs WebGL: without it, or with ?plain at the end of the address, the page shows itself as ordinary HTML */
+(function(){var ok=false;try{var c=document.createElement('canvas');ok=!!(window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){}
+var h=document.documentElement;if(!ok)h.className+=' plain nogl';else if(/[?&]plain\b/.test(location.search))h.className+=' plain'})();</script>
+<style>
+#plain{display:none}
+html.plain #plain{display:block}
+html.plain body>*:not(#plain){display:none!important}
+html.plain,html.plain body{height:auto;min-height:100%;overflow:visible;position:static;touch-action:auto;overscroll-behavior:auto;-webkit-user-select:text;user-select:text;background:#08090b}
+#plain{--p-ink:#f1f2f4;--p-soft:#c9cdd4;--p-dim:#8b909a;--p-line:rgba(255,255,255,.1);--p-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  min-height:100vh;color:var(--p-ink);background:#08090b;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+#plain *{box-sizing:border-box}
+:where(#plain) a{color:inherit}
+:where(#plain) img{max-width:100%;height:auto;display:block}
+.p-wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+.p-top{position:sticky;top:0;z-index:5;background:rgba(8,9,11,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--p-line)}
+.p-top .p-wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px}
+.p-me{display:flex;align-items:center;gap:10px;font:600 15px var(--p-mono);letter-spacing:.04em;text-decoration:none;white-space:nowrap}
+.p-mark{width:22px;height:22px;color:#9cc0ff}
+.p-nav{display:flex;align-items:center;gap:4px;font:500 12px var(--p-mono);letter-spacing:.1em;text-transform:uppercase}
+.p-nav a{padding:9px 10px;border-radius:999px;text-decoration:none;color:var(--p-soft)}
+.p-nav a:hover,.p-nav a[aria-current]{color:#fff;background:rgba(255,255,255,.08)}
+.p-nav .p-3d{color:#08090b;background:#f1f2f4;margin-left:6px}
+.p-nav .p-3d:hover{background:#fff;color:#08090b}
+html.nogl .p-3d,html:not(.plain) .p-3d{display:none}
+.p-hero{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(8,9,11,0) 78%),#08090b;border-bottom:1px solid var(--p-line)}
+@supports (background:color-mix(in srgb,red 50%,blue)){.p-hero{background:radial-gradient(120% 130% at 18% 0%,color-mix(in srgb,var(--c,#2a52e6) 46%,#08090b) 0%,#08090b 72%)}}
+.p-hero .p-wrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:40px;align-items:center;padding-top:54px;padding-bottom:54px}
+.p-cover{width:100%;aspect-ratio:1;border-radius:10px;box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14);background:var(--c,#2a52e6)}
+.p-tile{display:grid;place-items:center;font:700 64px var(--p-mono);color:var(--k,#fff)}
+.p-kick{margin:0 0 10px;font:500 12px var(--p-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--p-soft)}
+#plain h1{margin:0 0 14px;font-size:clamp(34px,6vw,58px);line-height:1.04;letter-spacing:-.02em}
+.p-notes{margin:0;max-width:60ch;font-size:18px;color:var(--p-ink)}
+.p-btns{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0}
+.p-btn{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.26);font:500 14px system-ui,sans-serif;text-decoration:none}
+.p-btn:hover{background:rgba(255,255,255,.08)}
+.p-btn.p-go{background:#f1f2f4;border-color:#f1f2f4;color:#08090b!important}
+.p-btn.p-go:hover{background:#fff}
+.p-body{padding-top:46px;padding-bottom:30px}
+.p-cap{margin:0 0 18px;font:500 12px var(--p-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--p-dim)}
+.p-tracks{list-style:none;margin:0;padding:0;max-width:780px}
+.p-tracks li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;padding:22px 0;border-top:1px solid var(--p-line)}
+.p-tracks li:first-child{border-top:0;padding-top:0}
+.p-n{font:500 13px var(--p-mono);color:var(--p-dim);padding-top:5px}
+.p-tracks h2{margin:0;font-size:21px;line-height:1.3}
+.p-tracks p{margin:8px 0 0;color:var(--p-soft)}
+.p-tracks img,.p-tracks video{margin-top:16px;width:100%;border-radius:10px;background:#111}
+.p-music{margin:26px 0 0;font-size:13px;color:var(--p-dim)}
+.p-music a{color:var(--p-soft)}
+.p-more{border-top:1px solid var(--p-line);margin-top:34px;padding-top:40px;padding-bottom:20px}
+.p-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 18px}
+.p-card{display:block;text-decoration:none}
+.p-card .p-cover{border-radius:8px;box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12);transition:transform .18s ease}
+.p-card:hover .p-cover{transform:translateY(-4px)}
+.p-card b{display:block;margin-top:11px;font-size:15px;line-height:1.3}
+.p-card span{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--p-dim)}
+.p-hello .p-wrap{grid-template-columns:minmax(0,220px) minmax(0,1fr)}
+.p-ava{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 24px 50px rgba(0,0,0,.5)}
+.p-stats{display:flex;gap:30px;list-style:none;margin:22px 0 0;padding:0}
+.p-stats b{display:block;font-size:22px;line-height:1.2}
+.p-stats span{font:500 11px var(--p-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--p-dim)}
+.p-text{max-width:66ch;color:var(--p-soft)}
+.p-text p{margin:0 0 12px}
+.p-foot{border-top:1px solid var(--p-line);margin-top:30px}
+.p-foot .p-wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding-top:24px;padding-bottom:34px;font:500 12px var(--p-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--p-dim)}
+.p-foot a{text-decoration:none;color:var(--p-soft)}
+.p-foot a:hover{color:#fff}
+.p-foot nav{display:flex;flex-wrap:wrap;gap:6px 20px}
+@media (max-width:760px){
+  .p-hero .p-wrap,.p-hello .p-wrap{grid-template-columns:1fr;gap:26px;padding-top:34px;padding-bottom:38px}
+  .p-hero .p-cover{max-width:260px}.p-ava{max-width:150px}
+  .p-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .p-nav a{padding:9px 7px;letter-spacing:.06em;white-space:nowrap}.p-me span,.p-3d span{display:none}
+  .p-notes{font-size:17px}.p-tracks li{grid-template-columns:36px minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.p-card .p-cover{transition:none}}
+</style>
+<noscript><style>#plain{display:block!important}body>*:not(#plain){display:none!important}html,body{height:auto!important;overflow:visible!important;position:static!important;background:#08090b}.p-3d{display:none!important}</style></noscript>
 <title>Simon Krülle · Robotics and machine learning</title>
 <meta name="description" content="Simon Krülle, Robotics M.Sc. at TUM: dexterous robot hands and learning from human demonstration. His projects, shown as albums in a chrome music player.">
 <meta property="og:title" content="Simon Krülle · Robotics and machine learning">
@@ -333,6 +412,7 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 .cvbtn:hover{background:rgba(255,255,255,.16)}
 .about p{margin:0 0 6px;color:var(--soft)}
 .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 18px!important}
+#aboutlinks{grid-template-columns:repeat(2,1fr)}   /* four of them: GitHub, LinkedIn, Instagram, Email */
 .btns a{display:block;padding:8px 0;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);text-align:center;font:600 12px var(--sans);text-decoration:none;transition:background .2s}
 .btns a:hover{background:rgba(255,255,255,.16)}
 .cap{margin:0 0 10px!important;padding-top:12px;border-top:1px solid var(--line);font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)!important}
@@ -382,7 +462,7 @@ html.wide .hero .cover{width:104px;height:104px;grid-column:1;grid-row:1/-1}
 html.wide .hero h3{grid-column:2;grid-row:2;margin:0}
 html.wide .hero p{grid-column:2;grid-row:3}
 </style>
-<script>if(/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
+<script>if(/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone&&!document.documentElement.classList.contains('plain'))document.documentElement.classList.add('strip');
 if(document.documentElement.classList.contains('strip')&&!/[?&]nobottom\b/.test(location.search)&&innerWidth<innerHeight){const u=Math.min(150,screen.height-innerHeight-40); if(u>0)document.documentElement.style.setProperty('--under',u+'px')}
 /* Coming from the other side (see "crossing over" below): this runs before anything is drawn, so the first picture already fits. */
 if(/^#arrive=/.test(location.hash)){
@@ -417,6 +497,7 @@ if(/^#arrive=/.test(location.hash)){
 .night.there body{background:#0b111d}
 </style></head>
 <body>
+<div id="plain"><header class="p-top"><div class="p-wrap"><a class="p-me" href="/"><svg class="p-mark" viewBox="0 0 64 64" aria-hidden="true"><mask id="p-m"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M32 32m17.0 0.0l9.0 0.0"/><path d="M32 32m14.7 8.5l7.8 4.5"/><path d="M32 32m8.5 14.7l4.5 7.8"/><path d="M32 32m-0.0 17.0l-0.0 9.0"/><path d="M32 32m-8.5 14.7l-4.5 7.8"/><path d="M32 32m-14.7 8.5l-7.8 4.5"/><path d="M32 32m-17.0 -0.0l-9.0 -0.0"/><path d="M32 32m-14.7 -8.5l-7.8 -4.5"/><path d="M32 32m-8.5 -14.7l-4.5 -7.8"/><path d="M32 32m0.0 -17.0l0.0 -9.0"/><path d="M32 32m8.5 -14.7l4.5 -7.8"/><path d="M32 32m14.7 -8.5l7.8 -4.5"/></g><circle cx="32" cy="32" r="11.5" fill="currentColor" mask="url(#p-m)"/><circle cx="41.3" cy="22.7" r="3.6" fill="currentColor"/></svg><span>Simon Krülle</span></a><nav class="p-nav" aria-label="Sections"><a href="/" aria-current="page">Portfolio</a><a href="/about/">About</a><a href="/Simon_Kruelle_CV.pdf" type="application/pdf">CV</a><a class="p-3d" href="/"><span>Open the </span>player</a></nav></div></header><main><section class="p-hero p-hello"><div class="p-wrap"><img class="p-ava" src="/me.jpg" width="640" height="640" alt="Simon Krülle"><div><p class="p-kick">Robotics M.Sc. @ TUM · Munich</p><h1>Simon Krülle</h1><p class="p-notes">I work on dexterous robot hands and on robots that learn from human demonstration, and I like to build the hardware too.</p><ul class="p-stats"><li><b>8</b><span>albums</span></li><li><b>35</b><span>tracks</span></li><li><b>TUM</b><span>Munich</span></li></ul><p class="p-btns"><a class="p-btn p-go" href="/Simon_Kruelle_CV.pdf" type="application/pdf">CV (PDF)</a><a class="p-btn" href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;simon.kruelle&#43;web&#64;gmail&#46;com">Email</a><a class="p-btn" href="https://github.com/simonkruelle" rel="me noopener">GitHub</a><a class="p-btn" href="https://www.linkedin.com/in/simonkruelle/" rel="me noopener">LinkedIn</a><a class="p-btn" href="https://www.instagram.com/simonkruelle/" rel="me noopener">Instagram</a></p></div></div></section><section class="p-wrap p-body"><h2 class="p-cap">Albums · one project each</h2><div class="p-grid"><a class="p-card" href="/dex-sbto/"><img class="p-cover" src="/art/dex-sbto.png" width="640" height="640" alt="Cover of the album dex-sbto" style="--c:#2f5bff;--k:#fff" loading="lazy"><b>dex-sbto</b><span>Master&#x27;s thesis · TUM · 2026–27</span></a><a class="p-card" href="/wuji-quartet/"><img class="p-cover" src="/art/wuji-quartet.png" width="640" height="640" alt="Cover of the album Wuji-Quartet" style="--c:#ff4f9a;--k:#fff" loading="lazy"><b>Wuji-Quartet</b><span>Hackathon · Leukerbad Robotics Carnival · Nov 2026</span></a><a class="p-card" href="/magpilot/"><img class="p-cover" src="/art/magpilot.png" width="640" height="640" alt="Cover of the album MagPilot" style="--c:#8b4dff;--k:#fff" loading="lazy"><b>MagPilot</b><span>Guided research · TUM · winter 2026/27</span></a><a class="p-card" href="/dodo-alive/"><img class="p-cover" src="/art/dodo-alive.png" width="640" height="640" alt="Cover of the album Dodo Alive" style="--c:#ff7a1a;--k:#fff" loading="lazy"><b>Dodo Alive</b><span>Robotics practical · ATARI chair, TUM · 2025–26</span></a><a class="p-card" href="/neural-grasps/"><img class="p-cover" src="/art/neural-grasps.png" width="640" height="640" alt="Cover of the album Neural_Grasps" style="--c:#62dccb;--k:#14151a" loading="lazy"><b>Neural_Grasps</b><span>Bachelor thesis · University of Tübingen · 2024</span></a><a class="p-card" href="/chess-vision/"><img class="p-cover" src="/art/chess-vision.png" width="640" height="640" alt="Cover of the album Chess Vision" style="--c:#ffd034;--k:#14151a" loading="lazy"><b>Chess Vision</b><span>Research assistant · Cognitive Systems, Tübingen · 2023–24</span></a><a class="p-card" href="/cr-v-camper/"><img class="p-cover" src="/art/cr-v-camper.png" width="640" height="640" alt="Cover of the album CR-V Camper" style="--c:#1ea85a;--k:#fff" loading="lazy"><b>CR-V Camper</b><span>Build · Honda CR-V, 2002</span></a><a class="p-card" href="/photography/"><img class="p-cover" src="/art/photography.png" width="640" height="640" alt="Cover of the album Photography" style="--c:#ffffff;--k:#14151a" loading="lazy"><b>Photography</b><span>Film and digital</span></a></div></section><section class="p-wrap p-more"><h2 class="p-cap">About</h2><div class="p-text"><p>Cognitive science background. Into human-robot interaction, rehabilitation and bio-inspired robots.</p><p>The name is also written Simon Kruelle or Simon Krulle.</p></div></section></main><footer class="p-foot"><div class="p-wrap"><span>Simon Krülle · Munich</span><nav aria-label="Links"><a href="https://github.com/simonkruelle" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/simonkruelle/" rel="me noopener">LinkedIn</a><a href="https://www.instagram.com/simonkruelle/" rel="me noopener">Instagram</a><a href="/impressum.html">Imprint</a><a href="/datenschutz.html">Privacy</a></nav></div></footer></div>
 <div id="veil" aria-hidden="true"></div>
 <div class="scene" id="scene">
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
@@ -526,24 +607,6 @@ if(/^#arrive=/.test(location.hash)){
     <p class="lg-date">Stand: 28. Dezember 2026</p>
   </section>
 </template>
-<section class="sr">
-  <h1>Simon Krülle</h1>
-  <p>The name is also written Simon Kruelle or Simon Krulle.</p>
-  <h2>About</h2>
-  <p>Robotics M.Sc. student at the Technical University of Munich. Works on dexterous robot hands and on robots that learn from human demonstration. Cognitive science background. Into human-robot interaction, rehabilitation and bio-inspired robots.</p>
-  <h2>Projects</h2>
-  <ol>
-    <li><b>dex-sbto</b>: Master&#x27;s thesis · TUM · 2026–27. My master&#x27;s thesis: getting a robot hand to do what a human hand does. Recordings of a human hand handling an object are turned into motions for the Kyber arm and its 20-joint hand, and made physically plausible in simulation. Written at the ATARI chair with Prof. Majid Khadiv.</li>
-    <li><b>Wuji-Quartet</b>: Hackathon · Leukerbad Robotics Carnival · Nov 2026. A MIDI file goes in. Two robot hands play it on a real piano, and teach it to your fingers. My own idea, built with a small team I led. 3rd place overall out of 31 teams, and category winner in Elderly and Rehabilitation. <a href="https://simonkruelle.github.io/Wuji-Quartet/">Open the project page</a>. <a href="https://github.com/simonkruelle/Wuji-Quartet">Code on GitHub</a>.</li>
-    <li><b>MagPilot</b>: Guided research · TUM · winter 2026/27. Pilot a robot arm with nothing but a magnet. A permanent magnet over a small sensor board is the whole controller for a Franka arm: write a character in the air and the robot acts, or pick the magnet up like a stick and fly the arm in real time. It grew out of the COLMAG seminar and is meant to become a paper. <a href="https://github.com/simonkruelle/MagPilot">Code on GitHub</a>.</li>
-    <li><b>Dodo Alive</b>: Robotics practical · ATARI chair, TUM · 2025–26. Teaching the Dodo robot to move, in simulation. I worked in the simulation team on locomotion with reinforcement and imitation learning: walking, hopping, jumping and a backflip. Simulation only, not on the real robot.</li>
-    <li><b>Neural_Grasps</b>: Bachelor thesis · University of Tübingen · 2024. Can a robot grasp what it only sees in ordinary colour images? My bachelor thesis compares two ways to reconstruct a scene and find grasps for a Franka Emika Panda: GraspNeRF, which builds a neural radiance field from RGB images, and VGN, which works on depth. <a href="https://github.com/simonkruelle/Neural_Grasps">Code and thesis on GitHub</a>.</li>
-    <li><b>Chess Vision</b>: Research assistant · Cognitive Systems, Tübingen · 2023–24. The eyes of a chess robot. As a student assistant at the chair of Cognitive Systems I built the vision system that detects the chess pieces and tells them apart.</li>
-    <li><b>CR-V Camper</b>: Build · Honda CR-V, 2002. My 2002 Honda CR-V, turned into a camper by hand. The interior is a modular system that would fit other cars too. Built at the TUM MakerSpace and in use all year, from wild camping in the mountains to ski days.</li>
-    <li><b>Photography</b>: Film and digital. I shoot film, mostly at 28 mm, and develop black-and-white film at home. Digital and video come along too.</li>
-  </ol>
-</section>
-
 <script>
 const sceneryNonce=document.currentScript.nonce, sceneryFiles={"flora-s": "flora-s.avif?v=7edc818f2c", "flora": "flora.avif?v=4a38fc3314", "glade-l": "glade-l.avif?v=0a39f96308", "glade-p": "glade-p.avif?v=7dfd0251ea", "glade-s": "glade-s.avif?v=39569bb67e", "glade": "glade.avif?v=939f163ecb", "lane-l": "lane-l.avif?v=e217161387", "lane-p": "lane-p.avif?v=c11557e209", "lane-s": "lane-s.avif?v=ef4d735708", "lane": "lane.avif?v=2217f693e4"};
 let sceneryLoading=false, sceneryAlbum='';
@@ -561,6 +624,8 @@ function scenery(code){
   for(const [c,key] of [['CR','glade'],['PH','lane']]){const at=DATA.findIndex(a=>a.g===c);if(at>=0&&Math.abs(at-idx)<3)outside.near(key)}   /* two albums away: time to fetch the large pictures */
 }
 addEventListener('load',()=>setTimeout(sceneryScript,900));   /* the studio first; then the scenes are fetched quietly, so they are there when you get to them */
+/* A public page that shows itself in its plain version (no WebGL, or ?plain: see plain.py) does not start the player at all: the script ends here, quietly. */
+if(document.documentElement.classList.contains('plain')){addEventListener('error',e=>e.preventDefault(),{once:true}); throw new Error('plain page: the player is not started')}
 /* Your links. A link that still says YOUR-HANDLE is not shown. */
 const LINKS=[
  ['GitHub','https://github.com/simonkruelle'],
@@ -747,6 +812,7 @@ function show(v){
   document.querySelectorAll('.dock button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===(v==='about'?'about':'lib'))));
   if(v==='lib'&&DATA[idx])setBg(DATA[idx]);
   setRead(v!=='lib');
+  if(typeof placeIs==='function'&&v!=='album')placeIs(v==='about'?'about/':'',v==='about'?'About · Simon Krülle':'');
 }
 function build(){
   flow.innerHTML='<div class="sp"></div>';
@@ -761,9 +827,10 @@ function build(){
   /* corner links: the name on a desk, a small symbol on a phone (own drawings: code, work, camera) so everything fits on one line */
   const IC={GitHub:'<path d="M5.6 4.4 2 8l3.6 3.6M10.4 4.4 14 8l-3.6 3.6M9.2 3 6.8 13"/>',
     LinkedIn:'<rect x="2" y="5.2" width="12" height="8" rx="1.6"/><path d="M5.8 5.2V4.1a1.3 1.3 0 0 1 1.3-1.3h1.8a1.3 1.3 0 0 1 1.3 1.3v1.1M2 9h12"/>',
-    Instagram:'<path d="M2 6.3a1.6 1.6 0 0 1 1.6-1.6h1.3l1-1.6h4.2l1 1.6h1.3A1.6 1.6 0 0 1 14 6.3v5a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.3z"/><circle cx="8" cy="8.7" r="2.4"/>'};
-  $('#links').innerHTML=LINKS.map(l=>`<a href="${esc(l[1])}" rel="me noopener" title="${esc(l[0])}" aria-label="${esc(l[0])}">${IC[l[0]]?`<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${IC[l[0]]}</svg>`:''}<span>${esc(l[0])}</span></a>`).join('');
-  $('#aboutlinks').innerHTML=html;
+    Instagram:'<path d="M2 6.3a1.6 1.6 0 0 1 1.6-1.6h1.3l1-1.6h4.2l1 1.6h1.3A1.6 1.6 0 0 1 14 6.3v5a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.3z"/><circle cx="8" cy="8.7" r="2.4"/>',
+    CV:'<path d="M4 2.2h5.3L12 4.9v8.9H4z"/><path d="M9.2 2.4v2.7h2.6M6.2 8.2h3.6M6.2 10.7h3.6"/>'};   /* a sheet of paper: the CV is one tap away from everywhere */
+  $('#links').innerHTML=[['CV','Simon_Kruelle_CV.pdf']].concat(LINKS).map(l=>`<a href="${esc(l[1])}" ${l[0]==='CV'?'target="_blank" rel="noopener" type="application/pdf"':'rel="me noopener"'} title="${esc(l[0])}" aria-label="${esc(l[0])}">${IC[l[0]]?`<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${IC[l[0]]}</svg>`:''}<span>${esc(l[0])}</span></a>`).join('');
+  $('#aboutlinks').innerHTML=html+`<a href="${'mai'+'lto:'+['simon.kruelle','web'].join('+')+String.fromCharCode(64)+'gmail.com'}">Email</a>`;   /* the address of the imprint, put together here so that address collectors do not read it from the page */
   /* About: the numbers and the grid of covers come from the same album list */
   $('#nalb').textContent=DATA.length; $('#ntr').textContent=DATA.reduce((n,a)=>n+a.tr.length,0);
   const grid=$('#grid'); grid.innerHTML='';
@@ -835,6 +902,7 @@ function openAlbum(i,from){
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target; if(e.isIntersecting&&!v.dataset.off){const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else v.pause()}),{root:$('#album .page'),threshold:.6});
     $('#album').querySelectorAll('video.shot').forEach(v=>{io.observe(v); v.onclick=()=>{if(v.paused){delete v.dataset.off; const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else{v.dataset.off=1; v.pause()}}})}
   show('album'); setBg(a); sfx.open(i);
+  if(typeof placeIs==='function')placeIs(songSlug(a)+'/',a.t+' · Simon Krülle');
 }
 /* ---------- Sound: everything is made in the browser, there are no audio files.
    A quiet chord hums in the room (or, if you choose it with the note button, a slow piece plays) and follows what you do: it turns with the view, gets brighter when you step
@@ -1023,7 +1091,7 @@ function songAhead(){
   const most=songRate>25e4?3:1;
   for(const n of order){if((songAhead.n||0)>=most)break; if(songGets[n])continue; songAhead.n=(songAhead.n||0)+1; songGet(n).then(()=>{songAhead.n--; songAhead()})}
 }
-if(JUKE&&window.caches)addEventListener('load',()=>setTimeout(()=>caches.open('songs').then(c=>c.keys().then(ks=>{const now=SONGS.map(n=>new URL(songUrl(n),location.href).href); ks.forEach(k=>{if(!now.includes(k.url))c.delete(k)})})).catch(()=>{}),4000));   /* songs that were replaced leave the store */
+if(JUKE&&window.caches)addEventListener('load',()=>setTimeout(()=>caches.open('songs').then(c=>c.keys().then(ks=>{const now=SONGS.map(n=>new URL(songUrl(n),document.baseURI).href); ks.forEach(k=>{if(!now.includes(k.url))c.delete(k)})})).catch(()=>{}),4000));   /* songs that were replaced leave the store */
 /* A song has arrived whole while a player was still waiting for its first part from the net: it starts from the file that is here. */
 function songHave(name){
   const d=decks&&decks.find(d=>d.name===name); if(!d||d.el.paused||d.el.currentTime>.05||d.from!=='net')return;
@@ -1863,6 +1931,20 @@ const typing=()=>{const a=document.activeElement; return !!a&&(a.tagName==='INPU
 let rz=0; const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(typing())return; if(S!==1&&zoomNow()!==zoomHere){S=1;document.documentElement.classList.remove('rescaled')} sats();limits();wake()},150)};
 addEventListener('resize',resized); addEventListener('orientationchange',()=>{resized(); setTimeout(()=>{limits();wake()},40)}); addEventListener('focusout',()=>setTimeout(resized,350));
 build(); sats(); limits(true); if(JUKE)songAhead();   /* the first songs are asked for at once, together with the rest of the page */
+/* Every album has an address of its own (simonkruelle.com/dodo-alive/, written by plain.py at build time), and so has About. Such a page
+   starts the player turned to its album and opens it. While you move around, the address and the title follow, so the page you are on can be
+   passed on as a link. Public pages only (window.PATHS is set by the build): the hub is one page. */
+function placeIs(path,title){
+  if(!window.PATHS)return;
+  try{if(location.pathname!=='/'+path)history.replaceState(null,'','/'+path+location.search+location.hash)}catch(e){}
+  document.title=title||'Simon Krülle · Robotics and machine learning'
+}
+if(window.PATHS&&window.START)try{
+  const at=DATA.findIndex(a=>songSlug(a)===String(START));
+  if(START==='about')show('about');
+  else if(at>=0){flow.scrollTo({left:at*W,behavior:'instant'}); tgt=at; paint();   /* the row of covers turns to it first, while it can still be measured; then the album opens */
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{try{openAlbum(at)}catch(e){}}))}
+}catch(e){}
 /* arriving from the other side: same album, same distance, same turn, in the light the other side left in. Then the light lifts. */
 {const m=/^#arrive=(\d{1,2}),(\d(?:\.\d{1,3})?),(-?\d{1,3}(?:\.\d)?),(-?\d{1,4}(?:\.\d)?)(?:,(\d{3,5}),(\d{3,5}),([01]),(-?\d(?:\.\d\d)?),(-?\d(?:\.\d\d)?),(\d{1,8}),(\d{1,8}))?$/.exec(location.hash);
  if(m||document.documentElement.classList.contains('arriving')){
