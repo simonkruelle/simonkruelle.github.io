@@ -510,7 +510,7 @@ if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=6735c782bc';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=e3cf9dc090';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){
@@ -1456,7 +1456,8 @@ function nightfall(on,now){
   document.documentElement.classList.toggle('night',!!on); lamp.setAttribute('aria-pressed',String(!!on)); if(DATA[idx])setBg(DATA[idx]); wake();
 }
 function lampDown(){press=1; sfx.touch(); wake()}
-function lampUp(tap){press=0; if(tap){lampAt=performance.now(); flare=1; nightfall(!nightT); sfx.lamp(nightT)} wake()}
+let nightOwn=false;   /* you switched day and night yourself: from then on the device's setting no longer decides */
+function lampUp(tap){press=0; if(tap){nightOwn=true; lampAt=performance.now(); flare=1; nightfall(!nightT); sfx.lamp(nightT)} wake()}
 lamp.addEventListener('click',e=>{if(!e.detail)lampUp(true)});   /* from the keyboard; a finger or a mouse goes through the drag code below, so you can also turn the player by its mark */
 function lights(dt){
   const goal=press?.5:nightT;   /* while it is held down the room is halfway between day and night, as if its light gathered in the mark */
@@ -1645,7 +1646,12 @@ build(); sats(); limits(true);
   const since=performance.now(), scene=()=>typeof sceneryFiles!=='undefined'&&!!DATA[idx]&&(DATA[idx].g==='CR'||DATA[idx].g==='PH');
   (function wait(){const t=performance.now()-since; t>(calm?0:300)&&(!scene()||document.documentElement.classList.contains('there')||t>1500)?lift():setTimeout(wait,50)})();
  }}
-addEventListener('pageshow',e=>{if(e.persisted){dev.classList.remove('warp');document.documentElement.classList.remove('leaving')}});   /* Back to a page that was left in the light: switch it off */
+addEventListener('pageshow',e=>{if(e.persisted){dev.classList.remove('warp');document.documentElement.classList.remove('leaving')}});
+/* Day or night at first sight follows the device: a phone or computer set to dark opens at night. Coming over from the other side you
+   keep what you had there. If the device changes while the page is open (many do at sunset), the page follows, unless you chose yourself. */
+{const dark=matchMedia('(prefers-color-scheme: dark)');
+ if(dark.matches&&!document.documentElement.classList.contains('crossed'))nightfall(true,true);
+ if(dark.addEventListener)dark.addEventListener('change',e=>{if(!nightOwn)nightfall(e.matches)})}   /* Back to a page that was left in the light: switch it off */
 MIR.forEach(m=>{m.atlas();m.bg(bgC);m.bw(bwC)}); wake();
 /* On a computer some browsers let a page they know play at once. Ask for it; where the answer is no, the first click starts it as before.
    Phones are left alone here: they never allow it, and their first tap has its own careful start further up. */

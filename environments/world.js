@@ -719,7 +719,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   function settle(keep){MIR.forEach(m=>m.settle(keep));if(keep)box.a=box.b;box.b=null;box.why='';box.done=false}
   function painted(){
     if(box.why==='first'||box.why==='again')settle(true);
-    else{box.done=true;if(box.why==='sharp'&&!sharpAt)sharpAt=performance.now()}   /* now the sharp view exists on both sides: fade it in behind the player and in the mirrors at once */
+    else{box.done=true;if(box.why==='sharp'&&!sharpAt){sharpAt=performance.now();later()}}   /* now the sharp view exists on both sides: fade it in behind the player and in the mirrors at once */
   }
   const turning=()=>!!(engine&&ready&&engine.night&&(press||nightT!==box.a));   /* someone wants the other time of day */
   function boxes(){
