@@ -485,13 +485,13 @@ if(/^#arrive=/.test(location.hash)){
 </section>
 
 <script>
-const sceneryNonce=document.currentScript.nonce, sceneryFiles={"flora-s": "flora-s.avif?v=7edc818f2c", "flora": "flora.avif?v=4a38fc3314", "glade-p": "glade-p.avif?v=7dfd0251ea", "glade-s": "glade-s.avif?v=39569bb67e", "glade": "glade.avif?v=939f163ecb", "lane-p": "lane-p.avif?v=c11557e209", "lane-s": "lane-s.avif?v=ef4d735708", "lane": "lane.avif?v=2217f693e4"};
+const sceneryNonce=document.currentScript.nonce, sceneryFiles={"flora-s": "flora-s.avif?v=7edc818f2c", "flora": "flora.avif?v=4a38fc3314", "glade-l": "glade-l.avif?v=0a39f96308", "glade-p": "glade-p.avif?v=7dfd0251ea", "glade-s": "glade-s.avif?v=39569bb67e", "glade": "glade.avif?v=939f163ecb", "lane-l": "lane-l.avif?v=e217161387", "lane-p": "lane-p.avif?v=c11557e209", "lane-s": "lane-s.avif?v=ef4d735708", "lane": "lane.avif?v=2217f693e4"};
 let sceneryLoading=false, sceneryAlbum='';
 if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.classList.add('moonlit');
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=b4132bb660';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=a46130ba2e';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){

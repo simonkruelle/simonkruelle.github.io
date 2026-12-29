@@ -75,11 +75,57 @@ window.outside=(()=>{
     for(let t=.08;t<len/sr-.24;t+=gap*(.92+Math.random()*.16))for(let k=0;k<n;k++){const a=Math.round((t+k*.041)*sr); for(let i=0;i<m&&a+i<len;i++)d[a+i]+=Math.sin(Math.PI*i/m)**1.5*Math.sin(2*Math.PI*hz*i/sr)}
     return b
   }
+  /* The birds of the day, worked out like everything else: each phrase is new, none repeats. A note is [start, length, pitch at the start, in the
+     middle, at the end, volume, trills per second, depth of the trill], in seconds and Hz. */
+  const some=(a,b)=>a+Math.random()*(b-a), SONGS={
+    blackbird(){   /* a few round, fluted notes, then a thin twitter */
+      const n=[]; let t=.02; for(let i=0,m=3+(Math.random()*3|0);i<m;i++){const d=some(.13,.34), f=some(1750,2650); n.push([t,d,f*some(.9,1.1),f,f*some(.84,1.16),some(.7,1),Math.random()<.35?some(16,24):0,.045]); t+=d+some(.02,.09)}
+      for(let i=0,m=3+(Math.random()*4|0);i<m;i++){const d=some(.03,.07), f=some(3600,5400); n.push([t,d,f*1.12,f,f*.9,some(.1,.2),0,0]); t+=d+some(.01,.04)} return n
+    },
+    tit(){   /* "teacher, teacher" */
+      const n=[], a=some(4700,5300), b=a*some(.7,.78); let t=.02; for(let i=0,m=3+(Math.random()*4|0);i<m;i++){n.push([t,.085,a*1.03,a,a*.98,.8,0,0],[t+.12,.13,b*1.04,b,b*.98,1,0,0]); t+=.33} return n
+    },
+    chiffchaff(){   /* chiff, chaff, chaff, chiff */
+      const n=[]; let t=.02; for(let i=0,m=6+(Math.random()*6|0);i<m;i++){const f=Math.random()<.5?4700:4000; n.push([t,.1,f*1.42,f*1.04,f,some(.75,1),0,0]); t+=some(.26,.33)} return n
+    },
+    chaffinch(){   /* faster and lower, with a flourish at the end */
+      const n=[]; let t=.02, gap=.17; for(let i=0;i<9;i++){const f=5000-230*i; n.push([t,.065,f*1.2,f,f*.82,.45+.06*i,0,0]); t+=gap; gap*=.9} n.push([t+.02,.09,2700,3500,4300,.9,0,0],[t+.13,.17,4700,3700,2700,1,0,0]); return n
+    },
+    robin(){   /* a silver thread */
+      const n=[]; let t=.02; for(let i=0,m=5+(Math.random()*4|0);i<m;i++){const d=some(.06,.26), f=some(3300,6200); n.push([t,d,f*some(.85,1.2),f,f*some(.75,1.1),some(.35,.9),d>.15?some(22,34):0,.07]); t+=d+some(.015,.07)} return n
+    }
+  };
+  function phrase(song){
+    const notes=SONGS[song](), sr=24000, last=notes[notes.length-1], b=ac.createBuffer(1,Math.ceil((last[0]+last[1]+.05)*sr),sr), d=b.getChannelData(0);
+    for(const [t,l,a,m,z,v,rate,deep] of notes){
+      const at=Math.round(t*sr), n=Math.round(l*sr); let ph=0;
+      for(let i=0;i<n&&at+i<d.length;i++){
+        const u=i/n, f=((1-u)*(1-u)*a+2*u*(1-u)*(2*m-(a+z)/2)+u*u*z)*(1+(rate?deep*Math.sin(2*Math.PI*rate*i/sr):0)); ph+=2*Math.PI*f/sr;
+        d[at+i]+=v*Math.sin(Math.PI*Math.sqrt(u))**1.4*(Math.sin(ph)+.08*Math.sin(2*ph))
+      }
+    }
+    return b
+  }
+  /* Who sings where: the direction in the picture, how loud, how long the pause. The street has only a few birds. */
+  const BIRDS={glade:[['blackbird',-1.1,.016,6,12],['tit',.7,.010,8,16],['chiffchaff',2.5,.007,9,18],['chaffinch',-2.4,.008,10,20],['robin',1.6,.009,8,17]],
+    lane:[['blackbird',.9,.014,7,15],['robin',-1.4,.008,9,19]]};
+  let choir=[];
+  function birds(k,angle){
+    const t=ac.currentTime;
+    if(sound.sang!==current){sound.sang=current;choir=BIRDS[current].map(([song,at,v,from,to],i)=>({song,at,v,from,to,next:t+(i?some(.5,to):some(.6,1.6))}))}
+    for(const c of choir){
+      if(k<.05||t<c.next)continue;
+      const src=ac.createBufferSource(), g=ac.createGain(), p=ac.createStereoPanner(), wet=ac.createGain(), o={src,g,bird:c.v*some(.75,1.1)};
+      src.buffer=phrase(c.song); g.gain.value=k*o.bird; p.pan.value=.85*Math.sin(c.at-angle); wet.gain.value=.5;
+      src.connect(g).connect(p).connect(out); p.connect(wet).connect(rev); src.start(); sound.push(o); src.onended=()=>{if(sound)sound=Object.assign(sound.filter(s=>s!==o),{sang:sound.sang})};
+      c.next=t+src.buffer.duration+some(c.from,c.to)
+    }
+  }
   function rustle(now,angle){
-    if(!meadow||!snd||!ac||!out||document.hidden||readT||!ready||reduced.matches||now-input>21000){silence(document.hidden||!snd);return}
+    if(!snd||!ac||!out||document.hidden||readT||!ready||reduced.matches||now-input>21000){silence(document.hidden||!snd);return}
     if(!sound){
       sound=[];
-      for(const side of [-1,1])for(const high of [false,true]){
+      if(meadow)for(const side of [-1,1])for(const high of [false,true]){
         const src=ac.createBufferSource(), g=ac.createGain(), band=ac.createBiquadFilter(), p=ac.createStereoPanner();
         const buf=ac.createBuffer(1,Math.round(ac.sampleRate*(2.6+Math.random())),ac.sampleRate), data=buf.getChannelData(0);
         let crackle=0;
@@ -95,15 +141,17 @@ window.outside=(()=>{
       }
     }
     const k=clamp((20800-(now-input))/3500,0,1), dark=engine?.night?night:0;
-    if(dark>.1&&!sound.some(s=>s.far))for(const [side,far] of [[-.8,1],[.35,.45],[.9,.7]]){
+    birds(k*(1-(engine?.night?dark:night)),angle);
+    if(meadow&&dark>.1&&!sound.some(s=>s.far))for(const [side,far] of [[-.8,1],[.35,.45],[.9,.7]]){
       const src=ac.createBufferSource(), g=ac.createGain(), p=ac.createStereoPanner(); src.buffer=cricket(); src.loop=true; g.gain.value=0; p.pan.value=side;
       src.connect(g).connect(p).connect(out); src.start(0,Math.random()*2); sound.push({src,g,side,far})
     }
-    for(const {band,g,side,high,far} of sound){
+    for(const {band,g,side,high,far,bird} of sound){
+      if(bird){g.gain.setTargetAtTime(k*(1-night)*bird,ac.currentTime,.25);continue}
       if(far){g.gain.setTargetAtTime(k*dark*.0105*far,ac.currentTime,.5);continue}
       const w=gust(side*.52*Math.cos(angle),-side*.52*Math.sin(angle),time);
       band.frequency.setTargetAtTime(high?2400+2300*w:290+520*w,ac.currentTime,.1);
-      g.gain.setTargetAtTime(k*(high?.063:.037)*(.12+w*w)*(1-.6*dark),ac.currentTime,.21)
+      g.gain.setTargetAtTime(k*(high?.020:.014)*(.12+w*w)*(1-.4*dark),ac.currentTime,.21)
     }
   }
 
