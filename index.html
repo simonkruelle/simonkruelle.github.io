@@ -662,8 +662,9 @@ function go(i){tgt=i=Math.max(0,Math.min(DATA.length-1,i));flow.scrollTo({left:i
 function openAlbum(i,from){
   const a=DATA[i]; if(!a)return;
   /* a track is a title, or [title, lines], or [title, lines, media]: media is a picture ('albums/x/kitchen.jpg') or a silent clip ({v:'...mp4',p:'its first picture'}) */
-  const shot=(m,tt)=>!m?'':typeof m==='string'?`<img class="shot" src="${esc(m)}" alt="${esc(tt)}" loading="lazy" draggable="false">`
+  const one=(m,tt)=>typeof m==='string'?`<img class="shot" src="${esc(m)}" alt="${esc(tt)}" loading="lazy" draggable="false">`
     :`<video class="shot" src="${esc(m.v)}" poster="${esc(m.p||'')}" aria-label="${esc(tt)}" muted loop playsinline preload="none"></video>`;
+  const shot=(m,tt)=>!m?'':(Array.isArray(m)?m:[m]).map(x=>one(x,tt)).join('');   /* one picture or clip, or a list of them, one under the other */
   const rows=a.tr.map((x,j)=>{const [tt,ly,m]=Array.isArray(x)?x:[x,[]];
     return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${(ly||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</span>${shot(m,tt)}</li>`}).join('');
   const insta=LINKS.find(l=>l[0]==='Instagram'), L=(a.l||[]).concat(a.t==='Photography'&&insta?[['Open Instagram',insta[1]]]:[]);
