@@ -184,7 +184,11 @@ html.strip,html.strip body{overscroll-behavior:none}
 .haze{display:none}
 html.inapp .haze{display:block;position:absolute;left:0;right:0;top:0;height:92px;background:linear-gradient(var(--bar) 14px,color-mix(in srgb,var(--bar) 50%,transparent) 36px,transparent);pointer-events:none}   /* behind the player, and under the dark veil of an open album: the app then takes the darker colour, as it should */
 html.inapp.strip .haze{top:64px}
+/* The same at the lower edge: Safari's bar floats over the page there, and where the page ends above it only the page's colour shows through.
+   So the room also reaches down behind the bar, by as much as the bar takes (the difference between the tall and the short window), and the
+   player keeps its place. Not tried on a phone before it went live; add ?nobottom to the address to switch it off. */
 html.strip .scene{height:calc(100svh + 64px)}
+html.strip:not(.flat) .scene{height:calc(100lvh + 64px);padding-bottom:calc(100lvh - 100svh)}
 @media (max-width:720px){html.strip .tr{top:70px}html.strip .br{top:79px}}
 html.strip .page,html.strip .flow{overscroll-behavior:contain}
 html.crossed .hud{animation:none}                                   /* no fade-in of the corners: they were there a moment ago */
@@ -332,6 +336,7 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 @media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
 </style>
 <script>if(/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
+if(/[?&]nobottom\b/.test(location.search))document.documentElement.classList.add('flat');
 /* Coming from the other side (see "crossing over" below): this runs before anything is drawn, so the first picture already fits. */
 if(/^#arrive=/.test(location.hash)){
   const h=document.documentElement, v=location.hash.slice(8).split(',').map(Number), ok=v.every(isFinite)&&v.length>3; h.className+=' arriving crossed';
