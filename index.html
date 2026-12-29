@@ -151,6 +151,13 @@ a{color:inherit}
 .device.warp .flash{opacity:1;transition:opacity .45s ease-in}
 html.arriving .device .screen{box-shadow:0 0 0 2px rgba(255,255,255,.92),0 0 34px 10px rgba(255,255,255,.55)}
 html.arriving .flash{opacity:1}
+/* iPhone: the strip behind the clock and the Dynamic Island. A browser fills it with the colour of the page as long as the page
+   stands at its top, but lets the page run through there as soon as it is scrolled. So the room is 64 px taller at the top
+   (the strip is 47 to 62 px, depending on the phone) and the page always stands scrolled by exactly that. Trial: only with ?top in the address. */
+html.strip,html.strip body{overscroll-behavior:none}
+html.strip .scene{height:calc(100svh + 64px)}
+@media (max-width:720px){html.strip .tr{top:70px}html.strip .br{top:79px}}
+html.strip .page,html.strip .flow{overscroll-behavior:contain}
 html.crossed .hud{animation:none}                                   /* no fade-in of the corners: they were there a moment ago */
 html.crossed .stage{animation:none;zoom:var(--near,1)}               /* nor of the player: it stands there from the first picture on, at the distance and turned the way you left it */
 html.crossed .device{transform:var(--turn,none)}
@@ -295,7 +302,8 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 /* Phones: the player floats low, close to the thumb. It reaches up to just below the line of links, so the screen is as long as the phone allows. (Same numbers as in limits().) */
 @media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
 </style>
-<script>/* Coming from the other side (see "crossing over" below): this runs before anything is drawn, so the first picture already fits. */
+<script>if(/[?&]top\b/.test(location.search)&&/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
+/* Coming from the other side (see "crossing over" below): this runs before anything is drawn, so the first picture already fits. */
 if(/^#arrive=/.test(location.hash)){
   const h=document.documentElement, v=location.hash.slice(8).split(',').map(Number), ok=v.every(isFinite)&&v.length>3; h.className+=' arriving crossed';
   if(ok){
@@ -998,7 +1006,7 @@ function openPrivate(){
     k.oninput=()=>{go.disabled=!k.value.trim(); turn++; f.classList.remove('busy','no'); clearTimeout(wait); wait=setTimeout(()=>tryIt(false),700)};
     k.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault(); clearTimeout(wait); tryIt(true)}};
     f.onsubmit=e=>{e.preventDefault(); clearTimeout(wait); tryIt(true)};
-    k.onblur=()=>{try{scrollTo(0,0)}catch(_){}};   /* an iPhone sometimes leaves the page pushed up after its keyboard closes */
+    k.onblur=()=>{try{scrollTo(0,TOP)}catch(_){}};   /* an iPhone sometimes leaves the page pushed up after its keyboard closes */
   }
 }
 $('#veil').onclick=()=>show('lib');
@@ -1112,7 +1120,7 @@ float sd(vec2 q){vec2 a=abs(q)-(uHalf-48.); return length(max(a,0.))+min(max(a.x
 float low(vec2 q){vec2 a=abs(q)-(uHalf-48.); float w=q.y<=0.?0.:(a.x>0.&&a.y>0.?a.y/length(a):step(a.x,a.y)); return w*w*(3.-2.*w);}
 float F(vec3 p){float e=sd(p.xy); if(e>G)return 2.+e-G;
   float w=low(p.xy), I=LI*w, D=RF+LD*w, k=clamp((e+I)/(G+I),0.,1.), u=clamp((G-e)/(G+S),0.,1.);
-  return max(p.z+D*(1.-sqrt(1.-k*k)),-D-(T-D)*sqrt(1.-(1.-u)*(1.-u))-p.z);}
+  return max(p.z+D*(1.-sqrt(1.-k*k)),-D-(T-D)*pow(1.-pow(1.-u,2.6),.3846)-p.z);}   /* 2.6 instead of 2, a circle: the back begins to curve gently, so what it reflects runs into the bend without a crease */
 /* The same outside the outline, but as a true distance: how far a line of sight misses the metal by. */
 float near(vec3 p){float e=sd(p.xy); return e>G?length(vec2(e-G,p.z+RF+LD*low(p.xy))):F(p);}
 float scr(vec2 q){q-=vec2(0.,-22.5); float r=q.y>0.?30.:43.; vec2 a=abs(q)-(vec2(uHalf.x-5.,uHalf.y-27.5)-r); return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}   /* the screen opening: how far outside its edge a point is */
@@ -1165,7 +1173,7 @@ void main(){
     vec2 go=vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx)); go/=max(length(go),1e-4);   /* which way the nearest edge lies (exactly in the middle both sides are equally near: no direction, and none is needed there) */
     rim=clamp(1.+scr(h)/18.,0.,1.); rim*=rim;
     nL=normalize(nL+vec3(go*1.25*rim,0.));}                                        /* so reflections bend round the edge and the rim catches the light */
-  if(uCut<1.5){float v=dot(nL,-d), m=.85*sqrt(uPix*.25); if(v<m)nL=normalize(nL-d*(m-v));}   /* at the very edge the metal turns away within a single point of the picture: take its middle, not a random spot, or the edge looks dotted */
+  if(uCut<1.5){float v=dot(nL,-d), m=.85*sqrt(uPix*.25)*smoothstep(-3.5,1.,sd(hL.xy)); if(v<m)nL=normalize(nL-d*(m-v));}   /* at the very edge the metal turns away within a single point of the picture: take its middle, not a random spot, or the edge looks dotted. Only there: a wide surface seen at a slant must stay as it is, or its reflection smears */
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
   vec3 col=env(r); float best=1e9; if(uBlend<.999)
   for(int i=0;i<8;i++){                                                           /* the covers: flat squares in the room */
@@ -1306,6 +1314,10 @@ const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(
 const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
 let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window. */
 /* S: the scale of the whole page. 1, unless you came from the other side and the browser zooms the two addresses differently. It is kept until you change the zoom here. */
+/* The strip behind the clock (html.strip, see the styles): keep the page exactly 64 px down, whatever moved it. */
+const TOP=document.documentElement.classList.contains('strip')?64:0;
+if(TOP){history.scrollRestoration='manual'; let w=0; const down=()=>{if(Math.abs(scrollY-TOP)>.5&&!typing())scrollTo(0,TOP)}, soon=()=>{clearTimeout(w);w=setTimeout(down,140)};
+  ['load','pageshow','resize','orientationchange','touchend'].forEach(e=>addEventListener(e,soon,{passive:true})); addEventListener('scroll',soon,{passive:true}); scrollTo(0,TOP)}
 let S=1, zoomHere=''; const zoomNow=()=>devicePixelRatio.toFixed(3)+'|'+(outerWidth/innerWidth).toFixed(1);
 const stage=document.querySelector('.stage');
 /* How close you stand: 1 is the normal distance. Limits depend on the window, so the player always fits. */
