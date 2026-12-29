@@ -308,7 +308,22 @@ if(/^#arrive=/.test(location.hash)){
   }
 }
 </script>
-</head>
+<style>
+.bw body{filter:grayscale(1)}
+#outdoors{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .5s ease}
+#world,#shadow{transition:opacity .5s ease}
+.outside #outdoors{opacity:1}
+.outside #world,.outside #shadow{opacity:0}
+.outside #world *{pointer-events:none;animation-play-state:paused}
+.outside .hud,.outside .hud a,.outside .hud b{color:white;text-shadow:0 1px 4px #000,0 0 12px #000}
+.outside .hud{animation:none}
+.outside .hud.bl{font-size:10px}
+.outside .scene{cursor:grab}
+.outside .scene:active{cursor:grabbing}
+.outside .rear,.outside .screen::after{--refl:none}
+.outside .rear::before,.outside .rear::after{display:none}
+.outside body{background:var(--rim,var(--bg))}
+</style></head>
 <body>
 <div class="scene" id="scene">
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
@@ -433,6 +448,21 @@ if(/^#arrive=/.test(location.hash)){
 </section>
 
 <script>
+const sceneryNonce=document.currentScript.nonce, sceneryFiles={"flora-s": "flora-s.avif?v=7edc818f2c", "flora": "flora.avif?v=4a38fc3314", "glade-p": "glade-p.avif?v=7dfd0251ea", "glade-s": "glade-s.avif?v=39569bb67e", "glade": "glade.avif?v=939f163ecb", "lane-p": "lane-p.avif?v=c11557e209", "lane-s": "lane-s.avif?v=ef4d735708", "lane": "lane.avif?v=2217f693e4"};
+let sceneryLoading=false, sceneryAlbum='';
+function sceneryScript(){
+  if(sceneryLoading||window.outside)return;
+  const script=document.createElement('script');
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=6d13e97cf8';
+  sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
+}
+function scenery(code){
+  sceneryAlbum=code;
+  if(!window.outside){if(code==='CR'||code==='PH')sceneryScript();return}
+  outside.choose(code);
+  for(const [c,key] of [['CR','glade'],['PH','lane']]){const at=DATA.findIndex(a=>a.g===c);if(at>=0&&Math.abs(at-idx)<3)outside.near(key)}   /* two albums away: time to fetch the large pictures */
+}
+addEventListener('load',()=>setTimeout(sceneryScript,900));   /* the studio first; then the scenes are fetched quietly, so they are there when you get to them */
 /* Your links. A link that still says YOUR-HANDLE is not shown. */
 const LINKS=[
  ['GitHub','https://github.com/simonkruelle'],
@@ -662,6 +692,7 @@ function setBg(a){
   document.documentElement.style.setProperty('--fg',dk?'#14151a':'#fff');
   document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there, and so does the room */
   bwT=a.t==='Photography'?1:0;
+  scenery(a.g);
   if(!bgC){bgC=bgT.slice();bwC=bwT;bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
 }
 function bgPut(){const c=`rgb(${bgC.map(Math.round).join(',')})`; document.documentElement.style.setProperty('--bg',c); $('#backdrop').style.backgroundColor=c; if(typeof MIR!=='undefined')MIR.forEach(m=>{m.bg(bgC);m.bw(bwC)})}
@@ -1052,6 +1083,9 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
   const FS=`precision highp float;
 varying vec2 v;
+uniform samplerCube uLandscape;
+uniform float uBlend,uRipple;
+uniform mat3 uDirection;
 uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN,uPix; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.,LI=7.,LD=4.;
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
@@ -1098,7 +1132,7 @@ void main(){
   vec3 hL=eL+d*hi; vec2 h=hL.xy; const vec2 E=vec2(.5,0.);
   if(uCut>1.5&&hL.z<-.05){gl_FragColor=vec4(0.);return;}                          /* the glass window only shows the flat front */
   vec3 g=normalize(vec3(near(hL+E.xyy)-near(hL-E.xyy),near(hL+E.yxy)-near(hL-E.yxy),near(hL+E.yyx)-near(hL-E.yyx)));   /* which way the metal faces there */
-  vec3 nL=normalize(g+abs(g.z)*vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.));        /* the flat parts are very slightly domed */
+  vec3 nL=normalize(g+abs(g.z)*mix(vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.),vec3(.11*h/uHalf.x,0.),uBlend));        /* the flat parts are very slightly domed */
   float dim=1., seal=0.;
   float cut=0.;
   if(uFine>.5&&uCut<1.5){                                                         /* years of use: fine scratches. Each one is a tiny groove that tips the mirror a little */
@@ -1129,13 +1163,19 @@ void main(){
     nL=normalize(nL+vec3(go*1.25*rim,0.));}                                        /* so reflections bend round the edge and the rim catches the light */
   if(uCut<1.5){float v=dot(nL,-d), m=.85*sqrt(uPix*.25); if(v<m)nL=normalize(nL-d*(m-v));}   /* at the very edge the metal turns away within a single point of the picture: take its middle, not a random spot, or the edge looks dotted */
   vec3 pos=uM*hL, n=normalize(uM*nL), vd=normalize(pos-uEye), r=reflect(vd,n);
-  vec3 col=env(r); float best=1e9;
+  vec3 col=env(r); float best=1e9; if(uBlend<.999)
   for(int i=0;i<8;i++){                                                           /* the covers: flat squares in the room */
     vec3 u=uU[i].xyz; float s=uU[i].w; vec3 nq=vec3(-u.z,0.,u.x); float dn=dot(r,nq); if(abs(dn)<1e-4)continue;
     float tt=dot(uC[i]-pos,nq)/dn; if(tt<=0.||tt>=best)continue;
     vec3 k=pos+r*tt-uC[i]; vec2 q=vec2(dot(k,u),k.y)/s; if(abs(q.x)>.5||abs(q.y)>.5)continue;
     best=tt; float fi=float(i); vec2 tile=vec2(mod(fi,4.),floor(fi/4.));
     col=texture2D(uT,(tile+clamp(q+.5,.02,.98))/vec2(4.,2.)).rgb*(.92+.2*max(0.,-r.y));}
+  if(uBlend>0.){
+    vec3 D=normalize(uDirection*r);
+    D.xz+=uRipple*smoothstep(.06,-.35,D.y)*sin(atan(D.x,D.z)*14.+uRipple*29.)*vec2(D.z,-D.x);   /* the wind; a whole number of waves, so it closes behind you */
+    vec3 light=textureCube(uLandscape,D).rgb;
+    col=mix(col,light+.052*smoothstep(.78,1.,light),uBlend);
+  }
   if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f; c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),uBW);   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
     gl_FragColor=vec4(c,max(clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.),.34*rim*rim));return;}   /* where the glass curves away, the picture under it gets a little darker */
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
@@ -1190,7 +1230,35 @@ void main(){
   if(glass){scrn.prepend(cv);scrn.classList.add('glg')} else {dev.parentNode.insertBefore(cv,dev);dev.classList.add('glf');rear.classList.add('gl');if(!soft)dev.classList.add('hi')}
   gl.uniform1f(U('uFine'),soft?0:1); gl.uniform1f(U('uN'),TOUCH?40:64);
   const uBW=U('uBW'); let bw=0;
+  const direction=U('uDirection'), blend=U('uBlend'), ripple=U('uRipple');
+  const box6=()=>{const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP,t);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); return t};
+  gl.activeTexture(gl.TEXTURE2); let landscape=box6(), coming=null;
+  for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.uniform1i(U('uLandscape'),2); gl.activeTexture(gl.TEXTURE0);
+  cv.addEventListener('webglcontextrestored',()=>{
+    const i=MIR.findIndex(m=>m.canvas===cv), next=mkMirror(kind);
+    if(next&&i>=0){
+      cv.remove(); MIR[i]=next; next.atlas(); next.bg(bgC); next.bw(bwC);
+      sats(); window.outside?.restore(); wake()
+    }
+  });
   return {
+    canvas:cv,
+    landscape(i,size,pixels){   /* one of the six walls of the box the mirror looks into. With the last one the new box takes the place of the old one */
+      if(lost)return;
+      gl.activeTexture(gl.TEXTURE2);
+      try{
+        if(i===0){if(coming)gl.deleteTexture(coming); coming=box6()} else gl.bindTexture(gl.TEXTURE_CUBE_MAP,coming);
+        gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels.subarray(0,size*size*4));
+        if(i===5&&coming){gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.deleteTexture(landscape); landscape=coming; coming=null}
+      }finally{gl.bindTexture(gl.TEXTURE_CUBE_MAP,landscape); gl.activeTexture(gl.TEXTURE0)}
+    },
+    view(matrix,k,r){
+      if(lost)return;
+      gl.uniformMatrix3fv(direction,false,matrix); gl.uniform1f(blend,k); gl.uniform1f(ripple,r)
+    },
     off, bg(c){bg=c.map(x=>x/255)}, bw(v){bw=v},
     /* the covers as one picture: colour first, the drawing as soon as the browser has rasterised it */
     atlas(){
@@ -1228,7 +1296,7 @@ function camera(){const k=stage.style.zoom+'|'+innerWidth+'x'+innerHeight; if(k=
 
 const RX=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0, 0,c,-s, 0,s,c]}, RY=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s, 0,1,0, -s,0,c]};
 const mm=(A,B)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j]);return r};
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+let calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(!fine)$('#hint').textContent='Drag beside the screen to turn it';
 const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent); if(WK)document.documentElement.classList.add('wk');
 const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
@@ -1246,7 +1314,7 @@ function limits(first){
 }
 let t0=performance.now();
 function render(now){
-  {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft&&m.res!==q)m.res=q})}
+  {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft)m.res=q*(window.outside?.ease||1)})}
   const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?1.7:1; /* almost still while the pointer is on the screen */
   const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
   const still=Math.abs(yaw)+Math.abs(pitch)+Math.abs(rx)+Math.abs(ry)<.01&&Math.abs(bob)<.05&&zm===zmT;
@@ -1259,6 +1327,7 @@ function render(now){
   const facing=Math.abs(back)>90;
   if(facing!==wasFacing){wasFacing=facing;   /* front is back in view on Safari's engine: nudge the screen so it is rebuilt */
     if(facing&&WK){dev.classList.add('kick'); requestAnimationFrame(()=>requestAnimationFrame(()=>dev.classList.remove('kick')))}}
+  if(window.outside)outside.frame(now,yaw,pitch);
   if(MIR.length){   /* work out the picture of the body for this exact angle, from the page's own eye point */
     camera();
     const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pitch)*RAD),RY((ry+yaw)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
@@ -1286,15 +1355,16 @@ function frame(now){
   zm+=(zmT-zm)*k(9); if(Math.abs(zmT-zm)<.002)zm=zmT;
   if(!drag){rx+=(rxT-rx)*k(4.5); ry+=(ryT-ry)*k(4.5); if(Math.abs(rxT-rx)<.02)rx=rxT; if(Math.abs(ryT-ry)<.02)ry=ryT}
   const still=render(now);
-  if(!(still&&read===1&&readT===1)&&!document.hidden)raf=requestAnimationFrame(frame);
+  if(!raf&&!calm&&!(still&&read===1&&readT===1)&&!document.hidden)raf=requestAnimationFrame(frame);
 }
 function wake(){if(calm){zm=zmT;render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
-function setRead(on){readT=on?1:0; tune(); scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}
+function setRead(on){readT=on?1:0; tune(); window.outside?.reading(); scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}
 /* Turn the player by dragging anywhere outside its screen: the chrome, the chin or the room around it. The page itself
    never scrolls, so touches there belong to us (touch-action:none); otherwise a phone takes the finger away mid-drag
    and the player gets stuck. The pointer is captured, so the drag carries on wherever the finger goes. */
 scene.addEventListener('pointerdown',e=>{
   if(e.target.closest('.screen,#home,a,button,.veil'))return;
+  if(window.outside?.grab(e))return;
   drag={x:e.clientX,y:e.clientY,moved:false,grip:e.target.closest('.grip')}; try{scene.setPointerCapture(e.pointerId)}catch(_){}
 });
 addEventListener('pointermove',e=>{
