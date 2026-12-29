@@ -136,6 +136,7 @@ html:not(.moonlit) .aura{display:none}   /* only where the scenes have a night o
    the albums by itself and does not ask which way the screen looks. As long as any of the glass faces you, however slanted, it works. */
 .device.behind .screen,.device.behind .screen *,.device.behind .chin,.device.behind .chin *{pointer-events:none!important;touch-action:none!important}
 .device.behind .flow,.device.behind .page{overflow:hidden!important}
+.device.edgeon .screen,.device.edgeon .screen *,.device.edgeon .chin,.device.edgeon .chin *,.device.edgeon .grip{pointer-events:none!important;touch-action:none!important}   /* seen from the side the player is a sliver: touches go to the room, which turns it */
 /* with a real graphics chip the rim around the screen and the pill are computed too; only the plain black seal stays */
 .device.hi .screen{box-shadow:0 0 0 1px #040506}
 .device.hi .pill{background:none;box-shadow:none}
@@ -340,6 +341,7 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 .zoom img{width:min(82%,310px);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.7);animation:arrive .35s var(--spring) both}
 /* Phones: the player floats low, close to the thumb. It reaches up to just below the line of links, so the screen is as long as the phone allows. (Same numbers as in limits().) */
 @media (max-width:720px){.scene{padding:44px 12px 0;align-items:end}.stage{width:min(89vw,400px);margin-bottom:-22px}.screen{height:clamp(440px,calc(100svh - 128px),760px)}}
+.songby{margin:18px 0 0;font-size:11px;line-height:1.5;opacity:.6}.songby a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 </style>
 <script>if(/iP(hone|od)/.test(navigator.userAgent)&&!navigator.standalone)document.documentElement.classList.add('strip');
 if(document.documentElement.classList.contains('strip')&&!/[?&]nobottom\b/.test(location.search)&&innerWidth<innerHeight){const u=Math.min(150,screen.height-innerHeight-40); if(u>0)document.documentElement.style.setProperty('--under',u+'px')}
@@ -759,6 +761,7 @@ function setBg(a){
     document.documentElement.classList.add('inapp'); document.documentElement.style.setProperty('--bar',c); document.querySelector('meta[name=theme-color]').content=c}
   scenery(a.g);
   if(!bgC){bgC=bgT.slice();bwC=bwT;bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
+  if(typeof songPick==='function'){songFor=a; if(mg)songPick()}   /* another album in front: its song */
 }
 function bgPut(){const c=`rgb(${bgC.map(Math.round).join(',')})`; document.documentElement.style.setProperty('--bg',c); $('#backdrop').style.backgroundColor=c; if(typeof MIR!=='undefined')MIR.forEach(m=>{m.bg(bgC);m.bw(bwC)})}
 function bgStep(now){
@@ -787,7 +790,7 @@ function openAlbum(i,from){
   $('#album').innerHTML=`<div class="page" style="${tint(a)}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Portfolio'}</button>
     <div class="hero"><div class="cover" style="${tint(a)}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
     ${L.length?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
-    ${L.slice(1).map(x=>link(x,'more')).join('')}</div>`;
+    ${L.slice(1).map(x=>link(x,'more')).join('')}${songBy(a)}</div>`;
   $('#back').onclick=()=>show(from==='about'?'about':'lib');
   /* a clip plays only while it is on screen, and a tap stops or starts it */
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target; if(e.isIntersecting&&!v.dataset.off){const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else v.pause()}),{root:$('#album .page'),threshold:.6});
@@ -826,6 +829,7 @@ function audio(){
   }catch(e){ac=null;snd=false}
   return ac;
 }
+const fxV=()=>typeof JUKE!=='undefined'&&JUKE&&music!=='none'?.55:1;   /* next to a song the click sounds step back */
 const fade=(g,t,v,a,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 function wire(src,g,o){
   let n=src.connect(g);
@@ -835,13 +839,13 @@ function wire(src,g,o){
 function tone(hz,o={}){   /* one soft note: at = delay, v = volume, d = decay, wet = how much room */
   if(!snd||!ac)return;
   try{const t=ac.currentTime+(o.at||0), a=o.a||.004, d=o.d||.4, os=ac.createOscillator(), g=ac.createGain();
-    os.type=o.type||'sine'; os.frequency.setValueAtTime(hz,t); fade(g,t,o.v||.1,a,d); wire(os,g,o); os.start(t); os.stop(t+a+d+.05)}catch(e){}
+    os.type=o.type||'sine'; os.frequency.setValueAtTime(hz,t); fade(g,t,(o.v||.1)*fxV(),a,d); wire(os,g,o); os.start(t); os.stop(t+a+d+.05)}catch(e){}
 }
 function hiss(o={}){     /* a breath of filtered noise that can sweep up or down */
   if(!snd||!ac)return;
   try{const t=ac.currentTime+(o.at||0), a=o.a||.01, d=o.d||.2, src=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
     src.buffer=nz; src.loop=true; f.type=o.type||'bandpass'; f.Q.value=o.q||1; f.frequency.setValueAtTime(o.f||1000,t); if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+a+d);
-    fade(g,t,o.v||.04,a,d); wire(src.connect(f),g,o); src.start(t); src.stop(t+a+d+.05)}catch(e){}
+    fade(g,t,(o.v||.04)*fxV(),a,d); wire(src.connect(f),g,o); src.start(t); src.stop(t+a+d+.05)}catch(e){}
 }
 const sfx={
   flip(i,dir){const hz=note(i,2), pan=dir*.3; tone(hz,{v:.11,d:.55,pan}); tone(hz*4,{v:.022,d:.08,pan,wet:.2}); hiss({f:4200,type:'highpass',q:.7,v:.028,a:.002,d:.03,pan,wet:0})},
@@ -899,20 +903,88 @@ function playBeat(n,t){   /* everything that happens on beat n; 16 beats make on
   tick(t+BEAT*.5,.022,7000,.03); if(b===3)tick(t+BEAT*.75,.018,7000,.03);
   if(Math.random()<.3){const m=[74,76,78,81,83][Math.random()*5|0]; voice(HZ(m),t+BEAT*(Math.random()<.5?.5:0),BEAT*2.2,.03,'sine',Math.random()-.5,.9)}
 }
-function beatLoop(){   /* keeps the piece a fraction of a second ahead of the clock; rests while idle, muted or in another mode */
-  if(!ac||!mg||music!=='keys'||!snd||idle||ac.state!=='running'){beatT=0;return}
+function beatLoop(){   /* keeps the piece a fraction of a second ahead of the clock; rests while idle, muted, in another mode, or while an album's own song plays */
+  if(JUKE||!ac||!mg||music!=='keys'||!snd||idle||songNow||ac.state!=='running'){beatT=0;return}
   if(!beatT||beatT<ac.currentTime)beatT=ac.currentTime+.08;
   while(beatT<ac.currentTime+.35){playBeat(beatN++,beatT);beatT+=BEAT}
 }
-function musicLabel(){const b=$('#mus'); b.dataset.m=music; b.setAttribute('aria-label','Background music: '+(music==='none'?'off':music)+'. Tap to change')}
+/* ----- A song for every album. Real recordings, one file per album in music/, named like the album (cr-v-camper.mp3). With the music
+   on "keys", the album in front plays its song: flick on and the next one fades in over the last. An album without a song gets the
+   piece above. Two players take turns, so one can fade out while the other fades in; each song picks up where it stopped. They are
+   woken at the first touch, because a phone lets a player start only from a touch, and they run through the page's own sound, so the
+   sound button, the tab going into the background and three minutes of nothing silence them like everything else. */
+const SONGS=[];
+const SONG_BY={};   /* who made each song, shown at the foot of its album (the licences ask for it) */
+const SONG=.3, HUSH='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const JUKE=SONGS.length>0;   /* with songs there is no generated music any more: no piece, no hum. The music button plays or pauses the album's song */
+if(JUKE&&music==='hum')music='keys';
+let sg=null, songNow='', songWant=null, songT=0, songFor=null, songOK=false; const players={}, songIx={};
+const songSlug=a=>a.t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+/* an album's songs: cr-v-camper.mp3, and further ones as cr-v-camper-2.mp3, -3 ...; they play one after the other and start over */
+const songsOf=a=>{if(!a||!JUKE)return []; const s=songSlug(a); return SONGS.filter(f=>{const b=f.replace(/\.[a-z0-9]+$/,''); return b===s||(b.startsWith(s+'-')&&/^\d+$/.test(b.slice(s.length+1)))}).sort((x,y)=>x.length-y.length||(x<y?-1:1))};
+const songOf=a=>{const l=songsOf(a); return l.length?l[(songIx[songSlug(a)]||0)%l.length]:''};
+const songBy=a=>{const l=(t,u)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
+  const rows=songsOf(a).map(f=>SONG_BY[f.replace(/\.[a-z0-9]+$/,'')]).filter(Boolean).map(c=>`${l(c.title,c.url)} · ${esc(c.by)}${c.licence?' · '+l(c.licence,c.licence_url):''}`);
+  return rows.length?`<p class="songby">Music: ${rows.join('<br>')}</p>`:''};
+/* Every song keeps its own player, made when it is first needed: coming back to an album needs no loading and the song goes on
+   where it stopped. The song before fades out in the moment the new one really sounds (not when it was asked for), so a slow load
+   leaves no hole and no sudden start; after three seconds without a sound from the new one, the old one goes anyway. */
+function player(name){
+  if(players[name])return players[name];
+  if(!sg){sg=ac.createGain(); sg.gain.value=SONG; sg.connect(out)}
+  const el=new Audio(), g=ac.createGain(), d={el,g,name,stop:0};
+  el.preload='auto'; el.src='music/'+name; g.gain.value=.0001; ac.createMediaElementSource(el).connect(g).connect(sg);
+  el.addEventListener('ended',()=>songNext(d)); return players[name]=d
+}
+function songFade(d){const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(.0001,t,.12); clearTimeout(d.stop); d.stop=setTimeout(()=>{if(songNow!==d.name)d.el.pause()},700)}
+function songStart(name,old,soft){
+  if(!name)return; const d=player(name); clearTimeout(d.stop); d.el.loop=songsOf(songFor||DATA[idx]).length<2;
+  if(old&&old!==d)songFade(old);
+  const t=ac.currentTime; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(1,t,soft?.14:.03);   /* set on the sound's own clock, so a busy page (a scene being built) cannot hold the song back */
+  const go=n=>{let p; try{p=d.el.play()}catch(e){}
+    if(p&&p.then)p.then(()=>{d.ok=true;songOK=true}).catch(()=>{if(songNow!==name)return; if(n<3)setTimeout(()=>{if(songNow===name&&d.el.paused)go(n+1)},500); else{songNow='';songWant=null}})};   /* refused or interrupted: three more tries, then the next touch starts it */
+  go(0); clearTimeout(d.again); d.again=setTimeout(()=>{if(songNow===name&&d.el.paused)go(1)},1200)
+}
+function songNext(d){   /* a song has ended: the album's next one */
+  if(!songNow||d.name!==songNow)return; const a=songFor||DATA[idx], list=songsOf(a);
+  if(list.length<2){d.el.currentTime=0; const p=d.el.play(); if(p&&p.catch)p.catch(()=>{}); return}
+  songIx[songSlug(a)]=(list.indexOf(d.name)+1)%list.length; const n=songOf(a);
+  d.g.gain.setValueAtTime(.0001,ac.currentTime); songNow=songWant=n; try{player(n).el.currentTime=0}catch(e){} songStart(n,null,false)
+}
+/* Every touch, click and key gets the songs of the albums around the front one ready, and starts the front album's song inside the
+   touch itself: a phone lets a player start only from a touch, and so the change comes with the swipe instead of after it. */
+function songTouch(){
+  if(!JUKE||!ac||!out||!snd||music!=='keys')return;
+  if(!songOK){if(!songTouch.h)songTouch.h=new Audio(HUSH); const p=songTouch.h.play(); if(p&&p.then)p.then(()=>{songOK=true}).catch(()=>{})}
+  for(let i=idx-2;i<=idx+2;i++)songsOf(DATA[i]).forEach(n=>{const d=player(n); if(d.ok||d.name===songNow)return;
+    let p; try{p=d.el.play()}catch(e){} if(p&&p.then)p.then(()=>{d.ok=true; if(songNow!==d.name)d.el.pause()}).catch(()=>{})});
+  songPick(true)
+}
+function songNear(){   /* without a touch (keys, wheel): the albums to the left and right still load their songs ahead */
+  if(!songNow||!ac)return; [idx-1,idx+1].forEach(i=>songsOf(DATA[i]).forEach(n=>player(n)))
+}
+function songPick(now){
+  const want=snd&&music==='keys'&&!document.hidden&&ac?songOf(songFor||DATA[idx]):'';   /* no rest while you stay: the song plays on for as long as its album is in front */
+  if(want===songWant&&!now)return; songWant=want; clearTimeout(songT);
+  const run=()=>{
+    if((songWant||'')===songNow||!ac||!out)return;
+    const old=players[songNow]; songNow=songWant||'';
+    if(songNow){songStart(songNow,old,true); setTimeout(songNear,900)} else if(old)songFade(old);
+    tune()
+  };
+  if(now)run(); else songT=setTimeout(run,songWant&&songNow?170:40)   /* a short moment while another song plays: flicking past three albums starts one song, not three */
+}
+function musicLabel(){const b=$('#mus'); b.dataset.m=music; b.setAttribute('aria-label',JUKE?'Music: '+(music==='none'?'off. Tap to play':'on. Tap to pause'):'Background music: '+(music==='none'?'off':music)+'. Tap to change')}
 function tune(){
   if(!pad||!ac)return;
   if(!mg){mg=ac.createGain();mg.gain.value=.0001;mg.connect(out);beatTimer=setInterval(beatLoop,90)}
   const t=ac.currentTime, near=Math.max(0,Math.min(1,(zm-zmin)/((zmax-zmin)||1)));
   pad.f.frequency.setTargetAtTime((readT?300:380)+near*560,t,.4);
-  const on=snd&&!idle, hum=on&&music==='hum';
+  const on=snd&&!idle&&!JUKE, hum=on&&music==='hum';
   pad.g.gain.setTargetAtTime(hum?(readT?.024:.042):.0001,t,idle?.4:.35); pad.d2.gain.setTargetAtTime(hum?.007:0,t,.3);
-  mg.gain.setTargetAtTime(on&&music==='keys'?(readT?.6:.9):.0001,t,idle?.5:.3);
+  mg.gain.setTargetAtTime(on&&music==='keys'&&!songNow?(readT?.6:.9):.0001,t,idle?.5:.3);
+  if(sg)sg.gain.setTargetAtTime(readT?SONG*.7:SONG,t,.4);
+  songPick();
   if(pad.pn)pad.pn.pan.setTargetAtTime(Math.max(-1,Math.min(1,ax*.45)),t,.4);
 }
 function soundLabel(){const b=$('#snd'); b.dataset.on=snd?'1':'0'; b.setAttribute('aria-pressed',String(snd)); b.setAttribute('aria-label',snd?'Sound on. Tap to mute':'Sound off. Tap to switch it on')}
@@ -923,12 +995,13 @@ let unlocked=false, greeted=false;
   if(!snd)return; const first=!greeted; greeted=true; audio(); if(!ac){soundLabel();return}
   /* iPhones stay silent until a sound is started in the very moment a finger lifts (a press alone does not count). Without this
      the first sound only came after tapping one of the sound buttons. */
+  if(ev!=='pointerdown'||e.pointerType==='mouse')songTouch();
   if(!unlocked&&(ev!=='pointerdown'||e.pointerType==='mouse')){unlocked=true; try{const b=ac.createBufferSource(); b.buffer=ac.createBuffer(1,1,22050); b.connect(ac.destination); b.start(0)}catch(_){}}
   if(ac.state!=='running'&&!document.hidden){const w=ac.resume(); if(w&&w.then)w.then(()=>tune()).catch(()=>{})}
   if(first){tune(); if(!(e.target.closest&&e.target.closest('.screen')))sfx.hello()}
 },{capture:true,passive:true}));
 /* a hidden tab goes quiet, but only after a moment, so the sound of a link you just opened can still ring out */
-document.addEventListener('visibilitychange',()=>{if(!ac)return; if(!document.hidden&&snd)returned(); else setTimeout(()=>{if(ac&&(document.hidden||!snd))ac.suspend()},700)});
+document.addEventListener('visibilitychange',()=>{if(!ac)return; songPick(); if(!document.hidden&&snd)returned(); else setTimeout(()=>{if(ac&&(document.hidden||!snd))ac.suspend()},700)});
 /* Coming back to the page (another tab, another app, the Back button): the music picks up again by itself, where the browser lets it.
    A page that was only just loaded is a different matter: phones do not let any page make a sound before the first tap on it. */
 function returned(){
@@ -1095,8 +1168,8 @@ $('#snd').onclick=()=>{
 };
 soundLabel();
 $('#mus').onclick=()=>{
-  music=music==='hum'?'keys':music==='keys'?'none':'hum'; try{localStorage.setItem('sk-music2',music)}catch(e){}
-  musicLabel(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}} tune(); $('#clock').textContent=music==='none'?'music off':music; clearTimeout(clock.t); clock.t=setTimeout(clock,1400);
+  music=JUKE?(music==='none'?'keys':'none'):music==='hum'?'keys':music==='keys'?'none':'hum'; try{localStorage.setItem('sk-music2',music)}catch(e){}
+  musicLabel(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}} tune(); $('#clock').textContent=music==='none'?'music off':JUKE?'music on':music; clearTimeout(clock.t); clock.t=setTimeout(clock,1400);
 };
 musicLabel();
 function clock(){$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
@@ -1431,7 +1504,7 @@ const mm=(A,B)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(A[i*3
 let calm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(!fine)$('#hint').textContent='Drag beside the screen to turn it';
 const WK=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent); if(WK)document.documentElement.classList.add('wk');
-const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false, behind=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
+const FX=/Firefox\//.test(navigator.userAgent); let wasAway=false, behind=false, edgeOn=false;   /* Firefox on a computer or Android (on iPhones it is Safari's engine and needs none of this) */
 let tiltOn=false, wasFacing=true, rx=0, ry=calm?0:180, rxT=0, ryT=0, cx=0, cy=0, ax=0, ay=0, read=0, readT=0, hov=0, hovT=0, raf=0, drag=null, last=0, zm=1, zmT=1, zmin=.75, zmax=1.2, zmOwn=false;   /* zmOwn: you chose the distance yourself (scrolled); until then it simply fits the window. */
 /* S: the scale of the whole page. 1, unless you came from the other side and the browser zooms the two addresses differently. It is kept until you change the zoom here. */
 /* The strip behind the clock (html.strip, see the styles): keep the page exactly 64 px down, whatever moved it. */
@@ -1489,7 +1562,8 @@ function render(now){
   dev.style.setProperty('--sh',((ry+yd)*.509).toFixed(2)+'%'); dev.style.setProperty('--fv',((rx+pd)*2.2).toFixed(2)+'%'); dev.style.setProperty('--ca',(24+(ry+yd)*1.15+(rx+pd)*.8).toFixed(1)+'deg');
   const back=(((ry+yd-180)%360)+540)%360-180;   /* how far the back is turned away from facing you */
   dev.style.setProperty('--bh',(back*.6).toFixed(2)+'%'); dev.style.setProperty('--bv',((rx+pd)*1.6).toFixed(2)+'%');
-  const facing=Math.abs(back)>90;
+  const facing=Math.abs(back)>(wasFacing?86:94);   /* a few degrees of give: standing edge-on, the player's slow sway must not switch this back and forth (the screen flickered dark there) */
+  {const c=Math.abs(Math.cos((ry+yd)*RAD)), e=c<(edgeOn?.5:.42); if(e!==edgeOn){edgeOn=e; dev.classList.toggle('edgeon',e)}}   /* nearly edge-on: nothing on the screen can be read or hit, so every touch turns the player */
   if(facing!==wasFacing){wasFacing=facing;   /* front is back in view on Safari's engine: nudge the screen so it is rebuilt */
     if(facing&&WK){dev.classList.add('kick'); requestAnimationFrame(()=>requestAnimationFrame(()=>dev.classList.remove('kick')))}}
   let turned=!facing;
@@ -1499,7 +1573,7 @@ function render(now){
     const b=still?0:bob, R=still?[1,0,0,0,1,0,0,0,1]:mm(RX((rx+pd)*RAD),RY((ry+yd)*RAD)), V=mm(RX(pitch*RAD),RY(yaw*RAD)), Vi=[V[0],V[3],V[6],V[1],V[4],V[7],V[2],V[5],V[8]], M=mm(Vi,R);
     const E=[stage.clientWidth/2-dev.offsetLeft-dev.clientWidth/2, stage.clientHeight/2-dev.offsetTop-dev.clientHeight/2-b, camD];   /* the eye, seen from the middle of the player */
     const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
-    turned=front<.01;
+    turned=front<(behind?.07:.01);   /* the same give for the moment the screen counts as turned away */
     if(FX){const aw=turned; if(aw!==wasAway){wasAway=aw; dev.classList.toggle('away',aw)}}   /* the back faces you: Firefox would still draw the screen */
     const top=Math.max(...bgC,1), w=window.outside?.active?.9:.72-.34*night, shine=bgC.map(c=>w+(1-w)*c/top);   /* the shine of the mark: nearly white by day, at night in the colour of the room */
     const film=filmed(); MIR.forEach(m=>{m.light(glow,night,shine,film);m.draw(M,eye,R,b,front)});
