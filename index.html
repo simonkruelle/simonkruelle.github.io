@@ -937,12 +937,13 @@ function returned(){
 }
 addEventListener('pageshow',returned); addEventListener('focus',returned);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('a[href^="http"]'))sfx.link()});
-/* Nobody wants a hum from a tab they left open: 3 s after your last click, key press or scroll the chord fades
-   out smoothly, and by 5 s it is silent. The next click, key or scroll brings it back. Moving the mouse alone
-   does not count (a moving page also sends mouse events on its own). The short effect sounds stay as they are. */
+/* Nobody wants a hum from a tab they left open: 3 s after your last click, key press or scroll the chord ("hum") fades
+   out smoothly. The piece ("keys") is music to stay with: it plays on while the page is in front of you, and only rests
+   after three minutes in which nothing at all was touched. The next click, key or scroll brings either back. Moving the
+   mouse alone does not count (a moving page also sends mouse events on its own). The short effect sounds stay as they are. */
 let idleT=0;
 function active(){
-  lastAct=performance.now(); clearTimeout(idleT); idleT=setTimeout(()=>{idle=true;tune()},music==='keys'?5000:3000);
+  lastAct=performance.now(); clearTimeout(idleT); idleT=setTimeout(()=>{idle=true;tune()},music==='keys'?180000:3000);
   if(!idle)return; idle=false;
   if(ac&&snd){if(ac.state!=='running'&&!document.hidden)ac.resume(); tune()}
 }
@@ -1586,8 +1587,17 @@ addEventListener('pointerup',e=>{
    tb.hidden=false;
    tb.onclick=()=>{want=!tiltOn; save(); if(want)turnOn(false); else stop(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}}};
    try{want=localStorage.getItem('sk-tilt')==='on'}catch(e){}
-   /* switched on at an earlier visit: carry on. Where permission is needed it can only be asked from a tap, so the first tap does it. */
-   if(want){if(!ask)start(); else addEventListener('click',e=>{if(want&&!tiltOn&&!e.target.closest('#tilt'))turnOn(true)},{once:true})}
+   /* Switched on at an earlier visit: carry on. An iPhone has to be asked again on every visit, and only a touch may ask. So first try
+      without one (that works while the phone still remembers its yes). If not, the first touch on the page itself asks: not a tap on the
+      sound and music buttons or on a link, where a question about motion would come out of nowhere. */
+   if(want){
+     if(!ask)start();
+     else{
+       const first=e=>{if(!want||tiltOn){off();return} if(e.target.closest&&e.target.closest('.tools,a'))return; off(); turnOn(true)}, off=()=>['touchend','click'].forEach(n=>removeEventListener(n,first));
+       let pr; try{pr=DOE.requestPermission()}catch(e){pr=Promise.reject(e)}
+       pr.then(r=>{if(r==='granted')start(); else ['touchend','click'].forEach(n=>addEventListener(n,first))}).catch(()=>['touchend','click'].forEach(n=>addEventListener(n,first)));
+     }
+   }
  }
 }
 addEventListener('pointercancel',()=>{if(press)lampUp(false);drag=null;fd=null});
