@@ -491,7 +491,7 @@ if(Object.keys(sceneryFiles).some(n=>n.endsWith('-l')))document.documentElement.
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=a46130ba2e';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=6f604e6995';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){

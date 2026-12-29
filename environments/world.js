@@ -70,9 +70,9 @@ window.outside=(()=>{
     }
     sound=null
   }
-  function cricket(){   /* a few seconds of one cricket: short runs of three or four pulses, never quite regular */
-    const sr=ac.sampleRate, len=Math.round(sr*(3.1+Math.random()*1.6)), b=ac.createBuffer(1,len,sr), d=b.getChannelData(0), hz=4100+Math.random()*750, gap=.6+Math.random()*.34, n=3+(Math.random()*2|0), m=Math.round(.027*sr);
-    for(let t=.08;t<len/sr-.24;t+=gap*(.92+Math.random()*.16))for(let k=0;k<n;k++){const a=Math.round((t+k*.041)*sr); for(let i=0;i<m&&a+i<len;i++)d[a+i]+=Math.sin(Math.PI*i/m)**1.5*Math.sin(2*Math.PI*hz*i/sr)}
+  function cricket(){   /* a few seconds of one cricket: a fine, steady trill that swells and fades */
+    const sr=ac.sampleRate, step=Math.round(sr*(.019+Math.random()*.005)), m=Math.round(step*.62), count=Math.round((3.2+Math.random()*1.6)*sr/step), len=count*step, b=ac.createBuffer(1,len,sr), d=b.getChannelData(0), hz=5300+Math.random()*900, swells=2+(Math.random()*2|0);
+    for(let k=0;k<count;k++){const v=Math.sin(Math.PI*swells*k/count)**2; for(let i=0;i<m;i++)d[k*step+i]=v*Math.sin(Math.PI*i/m)**1.5*Math.sin(2*Math.PI*hz*i/sr)}
     return b
   }
   /* The birds of the day, worked out like everything else: each phrase is new, none repeats. A note is [start, length, pitch at the start, in the
@@ -106,15 +106,14 @@ window.outside=(()=>{
     }
     return b
   }
-  /* Who sings where: the direction in the picture, how loud, how long the pause. The street has only a few birds. */
-  const BIRDS={glade:[['blackbird',-1.1,.016,6,12],['tit',.7,.010,8,16],['chiffchaff',2.5,.007,9,18],['chaffinch',-2.4,.008,10,20],['robin',1.6,.009,8,17]],
-    lane:[['blackbird',.9,.014,7,15],['robin',-1.4,.008,9,19]]};
+  /* Who sings where: the direction in the picture, how loud, how long the pause. Only the meadow has birds, and only by day. */
+  const BIRDS={glade:[['blackbird',-1.1,.0065,7,14],['tit',.7,.004,9,18],['chiffchaff',2.5,.003,10,20],['chaffinch',-2.4,.0033,11,22],['robin',1.6,.0037,9,19]]};
   let choir=[];
   function birds(k,angle){
-    const t=ac.currentTime;
+    const t=ac.currentTime; if(!BIRDS[current])return;
     if(sound.sang!==current){sound.sang=current;choir=BIRDS[current].map(([song,at,v,from,to],i)=>({song,at,v,from,to,next:t+(i?some(.5,to):some(.6,1.6))}))}
     for(const c of choir){
-      if(k<.05||t<c.next)continue;
+      if(k<.05||night>.02||t<c.next)continue;
       const src=ac.createBufferSource(), g=ac.createGain(), p=ac.createStereoPanner(), wet=ac.createGain(), o={src,g,bird:c.v*some(.75,1.1)};
       src.buffer=phrase(c.song); g.gain.value=k*o.bird; p.pan.value=.85*Math.sin(c.at-angle); wet.gain.value=.5;
       src.connect(g).connect(p).connect(out); p.connect(wet).connect(rev); src.start(); sound.push(o); src.onended=()=>{if(sound)sound=Object.assign(sound.filter(s=>s!==o),{sang:sound.sang})};
@@ -128,13 +127,14 @@ window.outside=(()=>{
       if(meadow)for(const side of [-1,1])for(const high of [false,true]){
         const src=ac.createBufferSource(), g=ac.createGain(), band=ac.createBiquadFilter(), p=ac.createStereoPanner();
         const buf=ac.createBuffer(1,Math.round(ac.sampleRate*(2.6+Math.random())),ac.sampleRate), data=buf.getChannelData(0);
-        let crackle=0;
+        let a=0,b0=0,b1=0,b2=0;   /* deep air for the wind itself, a softer hiss for the leaves */
         for(let i=0;i<data.length;i++){
-          if(Math.random()<.0019)crackle=Math.random()**3;
-          crackle*=.996;
-          data[i]=(Math.random()*2-1)*(high?.13+crackle:1)
+          const w=Math.random()*2-1;
+          if(high){b0=.99765*b0+w*.099046;b1=.963*b1+w*.2965164;b2=.57*b2+w*1.0526913;data[i]=(b0+b1+b2+w*.1848)*.22}
+          else{a=(a+.025*w)/1.025;data[i]=a*4.2}
         }
-        band.type='bandpass'; band.Q.value=high?.68:.49;
+        const fadeN=Math.round(ac.sampleRate*.3); for(let i=0;i<fadeN;i++){const u=i/fadeN, e=data.length-fadeN+i; data[e]=data[e]*(1-u)+data[i]*u}   /* the loop closes without a click */
+        band.type=high?'bandpass':'lowpass'; band.Q.value=high?.45:.5;
         src.buffer=buf; src.loop=true; p.pan.value=.79*side; g.gain.value=0;
         src.connect(band).connect(g).connect(p).connect(out);src.start();
         sound.push({src,band,g,side,high})
@@ -148,10 +148,10 @@ window.outside=(()=>{
     }
     for(const {band,g,side,high,far,bird} of sound){
       if(bird){g.gain.setTargetAtTime(k*(1-night)*bird,ac.currentTime,.25);continue}
-      if(far){g.gain.setTargetAtTime(k*dark*.0105*far,ac.currentTime,.5);continue}
+      if(far){g.gain.setTargetAtTime(k*dark*.0035*far,ac.currentTime,.5);continue}
       const w=gust(side*.52*Math.cos(angle),-side*.52*Math.sin(angle),time);
-      band.frequency.setTargetAtTime(high?2400+2300*w:290+520*w,ac.currentTime,.1);
-      g.gain.setTargetAtTime(k*(high?.020:.014)*(.12+w*w)*(1-.4*dark),ac.currentTime,.21)
+      band.frequency.setTargetAtTime(high?2600+1300*w:300+380*w,ac.currentTime,.45);
+      g.gain.setTargetAtTime(k*(high?.003:.011)*(.4+.6*w*w)*(1-.4*dark),ac.currentTime,.6)
     }
   }
 
@@ -841,6 +841,34 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     const c={l:p.left-o.left+x,r:p.right-o.left-x,t:Math.max(0,p.top-o.top+y),b:Math.min(o.height,p.bottom-o.top-y)};
     return c.r-c.l>40&&c.b-c.t>40&&(c.r-c.l)*(c.b-c.t)>.3*o.width*o.height?c:null   /* it costs four passes over the plants, so only where it saves a lot (phones) */
   }
+  /* Standing in the scene: with tilt control on, the phone is a window. Where you point it is where you look, all the
+     way round and up and down. Dragging still turns the view; that only moves the direction which counts as "ahead". */
+  const windowed=true; let pose=null, held=null, north=null, lift=0;
+  const spin=Math.sign(Math.atan2(RY(.1)[2],RY(.1)[8]))||1;   /* which way pan turns the view */
+  if(windowed)addEventListener('deviceorientation',e=>{
+    if(e.alpha==null||e.beta==null||e.gamma==null||!tiltOn||!ready)return;
+    const a=e.alpha*RAD,b=e.beta*RAD,c=e.gamma*RAD, cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(c),sG=Math.sin(c);
+    /* the phone's right, up and "through the back", as east, up, north */
+    let r=[cA*cG-sA*sB*sG,-cB*sG,cG*sA+cA*sB*sG], u=[-cB*sA,sB,cA*cB]; const f=[-(cG*sA*sB+cA*sG),-cB*cG,-(sA*sG-cA*cG*sB)];
+    const o=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*RAD, co=Math.cos(o), so=Math.sin(o);
+    [r,u]=[r.map((v,i)=>co*v+so*u[i]),u.map((v,i)=>co*v-so*r[i])];   /* held sideways */
+    pose=[r,u,f]; if(!raf)wake()
+  });
+  function through(dt,usual){
+    if(!windowed||!tiltOn||!pose||readT||reduced.matches){held=north=null;return null}
+    const k=held?1-Math.exp(-dt*14):1; held=held?held.map((v,i)=>v.map((x,j)=>x+(pose[i][j]-x)*k)):pose.map(v=>v.slice());
+    let [r,u,f]=held; const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    f=unit(f); r=unit(cross(u,f)); u=cross(f,r);
+    if(north===null){   /* the moment it starts: you keep looking where you looked, and a phone held low still shows the horizon */
+      north=Math.atan2(usual[2],usual[8])-Math.atan2(Math.abs(f[1])<.9?f[0]:u[0],Math.abs(f[1])<.9?f[2]:u[2])-spin*pan;
+      lift=clamp(.12-Math.asin(clamp(f[1],-1,1)),0,.65)
+    }
+    const up=lift*clamp(1-(f[1]+Math.sin(lift))*1.2,0,1), cl=Math.cos(up), sl=Math.sin(up);   /* the lift fades out as you really look up */
+    [f,u]=[f.map((v,i)=>cl*v+sl*u[i]),u.map((v,i)=>cl*v-sl*f[i])];
+    const y=north+spin*pan, cy=Math.cos(y), sy=Math.sin(y), turn=v=>[v[0]*cy+v[2]*sy,v[1],-v[0]*sy+v[2]*cy];
+    [r,u,f]=[turn(r),turn(u),turn(f)];
+    return [r[0],u[0],f[0],r[1],u[1],f[1],r[2],u[2],f[2]]
+  }
   function frame(now,yaw,pitch){
     if(document.hidden||(!current&&!blend))return;
     const clock=performance.now(), delta=lastFrame?clock-lastFrame:0;
@@ -857,9 +885,9 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     if(live){
       time+=delta/1000;
       if(!hand){
-        const k=1-Math.exp(-dt*5.1);
-        lookX+=(clamp(ax,-1,1)*.61-px-lookX)*k;
-        lookY+=(clamp(ay,-1,1)*.22-py-lookY)*k;
+        const k=1-Math.exp(-dt*5.1), free=held?0:1;   /* as a window the phone itself is the view: no extra swaying */
+        lookX+=(free*clamp(ax,-1,1)*.61-px-lookX)*k;
+        lookY+=(free*clamp(ay,-1,1)*.22-py-lookY)*k;
         pan+=vx*dt;down=clamp(down+vy*dt,-1.03,.99);
         vx*=Math.exp(-dt*6);vy*=Math.exp(-dt*6)
       }
@@ -874,7 +902,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
       }
     }
     const portrait=innerWidth<innerHeight,angle=pan+lookX+(portrait?(meadow?-.075:-.12):0), elevation=clamp((portrait?(meadow?.2:.12):meadow?.155:.035)+down+lookY,-1.27,1.27);
-    const camera=mm(RY(angle),RX(elevation));
+    const usual=mm(RY(angle),RX(elevation)), camera=through(dt,usual)||usual;
     if(engine?.night&&(night>0||turning()))kindle(camera,yaw,pitch);
     if(engine)boxes();
     if(ready&&(still||clock-inked>120)){inked=clock;ink(camera)}
@@ -886,7 +914,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     /* Reflected rays are expressed in the rotating studio. Undo that turn first. */
     const dir=transpose(mm(camera,mm([1,0,0,0,-1,0,0,0,-1],mm(RX(pitch*RAD),RY(yaw*RAD)))));
     MIR.forEach(m=>m.view(dir,blend,meadow?.0094*Math.sin(time*2.1):0,showing(),meadow&&engine?.night&&night>0?glints:null,night));
-    if(live)try{rustle(clock,angle)}catch(_){silence(true)}
+    if(live)try{rustle(clock,held?spin*Math.atan2(camera[2],camera[8]):angle)}catch(_){silence(true)}
   }
   function grab(e){
     if(!ready||readT||e.target.closest('#dev')||!e.isPrimary||e.button!==0)return false;
