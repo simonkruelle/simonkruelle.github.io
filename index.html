@@ -65,6 +65,14 @@ a{color:inherit}
 .bw .sat:hover .cover{filter:grayscale(1) brightness(1.25)}
 @keyframes float{from{transform:translateY(-13px) rotateZ(-2deg) rotateX(3deg)}to{transform:translateY(15px) rotateZ(2.5deg) rotateX(-3deg)}}
 .scene.reading .sat .cover{animation-play-state:paused}
+/* Night: the lights of the room go down. This dark film lies over everything behind the player; the mirrors darken by the same number (night, see nightfall()). */
+.dusk{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(95% 75% at 50% 52%,rgba(5,9,25,.7) 0,rgba(5,8,22,.9) 100%);transform:translateZ(0)}
+html.night.arriving .dusk{opacity:1;visibility:visible}
+/* The mark on the back is the hidden switch for it. Only the place to press is here, the light itself is computed with the metal. */
+.lamp{position:absolute;left:50%;top:50%;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;transform:translateZ(-17px) rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;touch-action:none;cursor:grab;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.device:not(.behind) .lamp{pointer-events:none}
+.device.glf:not(.hi) .rear .mark.lit{mix-blend-mode:normal;color:#141821;filter:none}   /* a weak graphics chip: the mark is drawn, the light round it is still computed */
+.device:not(.glf) .rear .mark.lit{mix-blend-mode:normal;color:rgba(255,255,255,calc(.5 + .5*var(--gl)));filter:drop-shadow(0 0 1px rgba(255,255,255,var(--gl))) drop-shadow(0 0 7px rgba(255,255,255,var(--gl)))}   /* none at all: the drawn mark shines by itself */
 .veil{position:absolute;inset:0;z-index:1;background:rgba(6,7,9,.6);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .5s ease}
 .scene.reading .veil{opacity:1;pointer-events:auto;cursor:zoom-out}
 
@@ -134,7 +142,7 @@ a{color:inherit}
 .rear.gl::before,.rear.gl::after{display:none}
 .rear:not(.gl){inset:16px;border-radius:32px}
 /* the mark, engraved: dark, with a thin bright lower edge where the cut catches the light */
-.rear .mark{width:92px;height:92px;color:rgba(40,44,52,.66);filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+.rear .mark{--gl:0;width:92px;height:92px;color:rgba(40,44,52,.66);filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
 .rear span{font:500 10px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:rgba(40,44,52,.62)}
 .shadow{height:34px;margin:0 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);filter:blur(9px)}
 .screen{position:relative;height:clamp(440px,calc(100svh - 196px),640px);border-radius:43px 43px 30px 30px;background:var(--glass);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 0 0 2px #040506,0 -1.2px 0 2.6px rgba(0,0,0,.55),0 1.2px 0 2.6px rgba(255,255,255,.85),0 0 0 3.2px rgba(255,255,255,.28);touch-action:auto;cursor:auto;font-size:14px;line-height:1.45}
@@ -322,7 +330,7 @@ if(/^#arrive=/.test(location.hash)){
     if(v[1])h.style.setProperty('--near',(v[1]*k).toFixed(3));
     if(k!==1){h.classList.add('rescaled'); h.style.setProperty('--S',k.toFixed(5)); h.style.setProperty('--tall',Math.max(440,Math.min(640,v[5]-196))+'px')}
     h.style.setProperty('--turn','rotateX('+v[2]+'deg) rotateY('+v[3]+'deg)');
-    if(v[10]>=0){h.style.setProperty('--bg','#'+(v[10]%16777216).toString(16).padStart(6,'0')); if(v[10]>=16777216)h.style.setProperty('--fg','#14151a')}
+    if(v[10]>=0){h.style.setProperty('--bg','#'+(v[10]%16777216).toString(16).padStart(6,'0')); const more=v[10]/16777216|0; if(more&1)h.style.setProperty('--fg','#14151a'); if(more&2)h.className+=' night'}
   }
 }
 </script>
@@ -351,10 +359,12 @@ if(/^#arrive=/.test(location.hash)){
   <div class="veil" id="veil"></div>
 
   <div class="haze" aria-hidden="true"></div>
+  <div class="dusk" id="dusk" aria-hidden="true"></div>
   <main class="stage" aria-label="Project player">
     <div class="device" id="dev">
       <i class="grip l" aria-hidden="true"></i><i class="grip r" aria-hidden="true"></i>
       <div class="rear" aria-hidden="true"><svg class="mark" viewBox="0 0 64 64"><mask id="mkE"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g mask="url(#mkE)"><path d="M46.8 34.6L59.6 36.9M45 39.5L51.5 43.2M41.6 43.5L50 53.4M37.1 46.1L39.7 53.1M32 47L32 60M26.9 46.1L24.3 53.1M22.4 43.5L14 53.4M19 39.5L12.5 43.2M17.2 34.6L4.4 36.9M17.2 29.4L9.8 28.1M19 24.5L7.8 18M22.4 20.5L17.5 14.8M26.9 17.9L22.4 5.7M32 17L32 9.5M37.1 17.9L41.6 5.7M41.6 20.5L46.5 14.8M45 24.5L56.2 18M46.8 29.4L54.2 28.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="10.5" fill="currentColor"/></g><circle cx="41.3" cy="22.7" r="3.9" fill="currentColor"/></svg></div>
+      <button class="lamp" id="lamp" inert aria-pressed="false" aria-label="Night"></button>
       <div class="screen">
         <div class="flash" aria-hidden="true"></div>
         <header class="bar">
@@ -709,7 +719,7 @@ function paint(){
 let bgC=null, bgT=[42,82,230], bgRaf=0, bgLast=0, bwC=0, bwT=0;
 function setBg(a){
   const [c,dk]=col(a); bgT=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)*.9):[100,100,115];
-  document.documentElement.style.setProperty('--fg',dk?'#14151a':'#fff');
+  document.documentElement.style.setProperty('--fg',dk&&!nightT?'#14151a':'#fff');   /* at night the writing is always light */
   document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there, and so does the room */
   bwT=a.t==='Photography'?1:0;
   if(INAPP){   /* the colour the very top of the page is about to have: the studio wall up there, or the sky of the scene */
@@ -824,6 +834,9 @@ const sfx={
   cross(){hiss({f:220,to:6400,a:.4,d:.45,v:.05,q:1.1,wet:.7});
     [0,1,2,3,4,5,6,7,8,9].forEach((k,j)=>tone(note(k,1),{at:j*.038,v:.05,d:.8,type:'triangle',wet:.9,pan:(j-4.5)*.16}));
     [0,2,4].forEach((k,j)=>{tone(note(k,3),{at:.4,v:.075,d:1.9,wet:.95,pan:(j-1)*.35}); tone(note(k,4),{at:.42,v:.02,d:1.2,wet:.95,pan:(1-j)*.35})})},
+  /* the light switch on the back: a soft touch, then three notes, down into the night or up into the day */
+  touch(){tone(note(2,2),{v:.035,d:.35,wet:.8}); tone(note(2,4),{v:.008,d:.06,wet:.2})},
+  lamp(on){(on?[4,2,0]:[0,2,4]).forEach((k,j)=>{tone(note(k,1),{at:.02+j*.11,v:.065,d:1.5+j*.5,type:'triangle',wet:.95,pan:(j-1)*.25}); tone(note(k,2),{at:.02+j*.11,v:.022,d:.9,wet:.95,pan:(1-j)*.25})})},
   no(){tone(note(1,1),{v:.06,d:.16,wet:.3}); tone(note(0,1),{at:.09,v:.06,d:.3,wet:.3})}
 };
 let hum=null;
@@ -961,11 +974,11 @@ function doorLink(){
 /* ----- crossing over. The other side gets the album, the distance and the turn of the player in the address (#arrive=...),
    numbers only, so it can open exactly where this side stopped. In this order: album, distance, turn up/down and left/right,
    width and height of the window (as if S were 1), 1 if you chose the distance yourself, where you look (left/right, up/down), when the slow
-   drifting began, the colour of the room (plus 16777216 if the writing on it is dark). All of it is written down at the last moment, when the page really leaves. */
+   drifting began, the colour of the room (plus 16777216 if the writing on it is dark, plus 33554432 at night). All of it is written down at the last moment, when the page really leaves. */
 function light(){if(dev.classList.contains('warp'))return 0; sfx.charge(0); sfx.cross(); if(!calm)dev.classList.add('warp'); return Date.now()}
 function cross(url,album,since){
   const pose=()=>[album==null?idx:album,zmT.toFixed(3),rx.toFixed(1),(((ry+180)%360+360)%360-180).toFixed(1),Math.round(innerWidth/S),Math.round(innerHeight/S),+zmOwn,cx.toFixed(2),cy.toFixed(2),
-    Math.round(Date.now()-performance.now()+t0)%1e7,bgC?bgC.reduce((n,c)=>n*256+Math.max(0,Math.min(255,Math.round(c))),document.documentElement.style.getPropertyValue('--fg').trim()==='#fff'?0:1):0];
+    Math.round(Date.now()-performance.now()+t0)%1e7,bgC?bgC.reduce((n,c)=>n*256+Math.max(0,Math.min(255,Math.round(c))),(document.documentElement.style.getPropertyValue('--fg').trim()==='#fff'?0:1)+2*nightT):0];
   const at=light()||since||Date.now();
   setTimeout(()=>{location.href=url+'#arrive='+pose().join(',')},Math.max(0,(calm?0:640)-(Date.now()-at)));   /* long enough for the light to fill the screen and the chord to sound */
 }
@@ -1110,7 +1123,7 @@ varying vec2 v;
 uniform samplerCube uLandscape,uBefore;
 uniform float uBlend,uRipple,uClear; uniform vec2 uSides;
 uniform mat3 uDirection;
-uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN,uPix; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
+uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN,uPix,uGlow,uNight,uRay[18]; uniform vec3 uShine; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.,LI=7.,LD=4.;
 float foot;                                                      /* how wide a piece of the room one look takes in (radians): wide where the metal bends within a few px. A light narrower than that is spread over it, so it stays one even line and does not flicker */
 float lit(float q,float h){float w=max(foot,.2*h), c=.9*h, a=min(w,2.*c); return min(1.,2.*c/w)*(1.-smoothstep(c+.5*w-a,c+.5*w,q));}
@@ -1138,6 +1151,11 @@ float F(vec3 p){float e=sd(p.xy); if(e>G)return 2.+e-G;
 /* The same outside the outline, but as a true distance: how far a line of sight misses the metal by. */
 float near(vec3 p){float e=sd(p.xy); return e>G?length(vec2(e-G,p.z+RF+LD*low(p.xy))):F(p);}
 float scr(vec2 q){q-=vec2(0.,-22.5); float r=q.y>0.?30.:43.; vec2 a=abs(q)-(vec2(uHalf.x-5.,uHalf.y-27.5)-r); return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}   /* the screen opening: how far outside its edge a point is */
+/* The mark on the back as a shape: how many px a point lies outside it (below 0: on it). Eighteen rays round a disc, a bite out of it all, a small light in the bite. */
+float mark(vec2 q){float b=length(q-vec2(9.3,-9.3)), m=length(q)-10.5; vec2 u=vec2(.98481,.17365);
+  for(int i=0;i<18;i++){m=min(m,length(q-u*clamp(dot(q,u),15.03,uRay[i]))-1.); u=mat2(.93969,.34202,-.34202,.93969)*u;}
+  return min(max(m,6.1-b),b-3.9)*1.4375;}
+vec3 dusk(vec3 c){return mix(c,vec3(.02,.034,.095),.76*uNight)+.3*uNight*max(c-1.,0.);}   /* the dark film over the room (#dusk), as the mirror sees it; the lamps themselves stay a little brighter, so the edges of the metal still glint */
 bool edgy, again; float seen;                                                    /* edgy, set by shade: something here is finer than one point of the picture; again: this is a repeated look; seen: how far away the first one met the metal */
 /* The chip chooses how coarse a picture it reads by comparing neighbouring points. In a repeated look the neighbours may not be looking at all, so there the choice (l) is made here. */
 vec3 around(samplerCube s,vec3 D,float side,float f){   /* side: how many points one wall has; f: how wide this look is */
@@ -1228,11 +1246,15 @@ void shade(vec2 px){
     vec3 light=around(uLandscape,D,uSides.x,foot); if(uClear<1.)light=mix(around(uBefore,D,uSides.y,foot),light,uClear);   /* the soft view turns into the sharp one, just as behind the player */
     col=mix(col,light+.052*smoothstep(.78,1.,light),uBlend);
   }
-  if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f; c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),uBW);   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
+  if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(dusk(col),vec3(2.2))*f; c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),uBW);   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
     gl_FragColor=vec4(c,max(clamp(max(f,max(c.r,max(c.g,c.b))),0.,1.),.34*rim*rim));return;}   /* where the glass curves away, the picture under it gets a little darker */
-  col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
-  col=mix(col,vec3(.8,.81,.83)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
+  col=mix(dusk(col),vec3(1.-.8*uNight),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
+  col=mix(col,vec3(.8,.81,.83)*(1.-.86*uNight)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
   col=mix(col,vec3(dot(col,vec3(.299,.587,.114))),uBW);                               /* Photography: the room it mirrors is black and white */
+  if(uGlow>0.&&hL.z<-15.&&dot(h,h)<14400.){                                       /* the mark alight. The metal of it turns dark and the light comes out all round it, as from behind the moon: a fine white line along every edge and a shine that runs out over the back. A bright room is taken down a little close by, or the light would not show */
+    float m=mark(vec2(-h.x,h.y)*.69565), o=max(m,0.), far=smoothstep(118.,56.,length(h)), away=clamp(.5+m/uPix,0.,1.), l=min(dot(col,vec3(.3,.6,.1)),1.);
+    float shine=mix(.22*exp(m/1.2),(.75*exp(-o/2.4)+.42*exp(-o/7.5)+.26*exp(-o/25.))*far,away)*uGlow;
+    col=col*(1.-uGlow*mix(.8*(1.-.5*uNight),.62*l*exp(-o/30.)*far,away))+uShine*shine; col=mix(col,vec3(1.),clamp((.65-abs(m-.6))/uPix+.5,0.,1.)*min(1.,uGlow*2.4));}
   gl_FragColor=vec4(mix(mix(col,vec3(dot(col,vec3(.333))),.05)*mix(vec3(.97,.98,1.),vec3(.98),uBW)*dim,vec3(.012,.014,.018),seal),1.)*cover;}
 /* One line of sight per point is enough for wide surfaces. A light on a fine edge is thinner than that: it was hit here and missed
    there, and looked like a dashed line. So such points look five times, slightly apart, and take the average. */
@@ -1293,6 +1315,8 @@ void main(){
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();off()});
   if(glass){scrn.prepend(cv);scrn.classList.add('glg')} else {dev.parentNode.insertBefore(cv,dev);dev.classList.add('glf');rear.classList.add('gl');if(!soft)dev.classList.add('hi')}
   gl.uniform1f(U('uFine'),soft?0:1); gl.uniform1f(U('uN'),TOUCH?40:64);
+  gl.uniform1fv(U('uRay'),new Float32Array(MARK_RAYS.map(r=>Math.hypot(r[2]-32,r[3]-32))));
+  const uGlow=U('uGlow'), uNight=U('uNight'), uShine=U('uShine'); let lit=0, dark=0, shine=[1,1,1];
   const uBW=U('uBW'); let bw=0;
   const direction=U('uDirection'), blend=U('uBlend'), ripple=U('uRipple'), clear=U('uClear'), sides=U('uSides');
   const box6=()=>{const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP,t);
@@ -1325,7 +1349,7 @@ void main(){
       if(c>=1&&before.side>1){gl.activeTexture(gl.TEXTURE3); gl.deleteTexture(before); before=none(); gl.activeTexture(gl.TEXTURE0)}   /* it has done its work */
       gl.uniformMatrix3fv(direction,false,matrix); gl.uniform1f(blend,k); gl.uniform1f(ripple,r); gl.uniform1f(clear,c)
     },
-    off, bg(c){bg=c.map(x=>x/255)}, bw(v){bw=v},
+    off, bg(c){bg=c.map(x=>x/255)}, bw(v){bw=v}, light(g,n,c){lit=g;dark=n;shine=c},
     /* the covers as one picture: colour first, the drawing as soon as the browser has rasterised it */
     atlas(){
       DATA.slice(0,8).forEach((a,i)=>{ax.fillStyle=col(a)[0];ax.fillRect((i%4)*256,(i>>2)*256,256,256)}); up();
@@ -1344,7 +1368,7 @@ void main(){
       const hc=glass?[W/2-5,H/2-27.5]:[W/2+mx,H/2+my], w=Math.max(2,Math.round(hc[0]*2*res)), h=Math.max(2,Math.round(hc[1]*2*res));
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
       gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniformMatrix3fv(uM,false,[M[0],M[3],M[6],M[1],M[4],M[7],M[2],M[5],M[8]]);
-      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform1f(uBW,bw); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc); gl.uniform1f(uPix,1/res);
+      gl.uniform3fv(uEye,eye); gl.uniform3fv(uBg,bg); gl.uniform1f(uBW,bw); gl.uniform1f(uGlow,lit); gl.uniform1f(uNight,dark); gl.uniform3fv(uShine,shine); gl.uniform2f(uHalf,W/2,H/2); gl.uniform2fv(uHc,hc); gl.uniform1f(uPix,1/res);
       if(glass){gl.uniform3f(uO,0,-22.5,0); gl.uniform3f(uAx,1,0,0); gl.uniform3f(uAy,0,1,0)}                 /* the glass window lies on the player */
       else{gl.uniform3f(uO,-bob*R[3],-bob*R[4],-bob*R[5]); gl.uniform3f(uAx,R[0],R[1],R[2]); gl.uniform3f(uAy,R[3],R[4],R[5])}   /* the body picture lies flat on the page */
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -1382,8 +1406,28 @@ function limits(first){
   zmax=Math.max(fit,Math.min(2,(H-20)/nat));   /* step closer until the player fills the height of the window (was capped at 1.35, too little on a big screen) */ zmin=.75*fit;
   zmT=first||!zmOwn?fit:Math.max(zmin,Math.min(zmax,zmT)); if(first){zm=zmT;stage.style.zoom=(zm*S).toFixed(3)}   /* a window that shrank and grew again gets its full size back */
 }
+/* Day and night. The mark on the back is a hidden switch: press it and it lights up, let go and the lights of the room go down
+   (or come back). night is one number, 0 by day and 1 at night; the film over the room, the mirrors and the writing all follow it.
+   At night the mark keeps a quiet light of its own. */
+const lamp=$('#lamp'), duskEl=$('#dusk'), drawn=dev.querySelector('.rear .mark'); let nightT=0, nightK=0, night=0, glow=0, press=0, flare=0, lampAt=-1e4, wasNight=-1;
+function nightfall(on,now){
+  nightT=on?1:0; if(now||calm)nightK=nightT;
+  document.documentElement.classList.toggle('night',!!on); lamp.setAttribute('aria-pressed',String(!!on)); if(DATA[idx])setBg(DATA[idx]); wake();
+}
+function lampDown(){press=1; sfx.touch(); wake()}
+function lampUp(tap){press=0; if(tap){lampAt=performance.now(); flare=1; nightfall(!nightT); sfx.lamp(nightT)} wake()}
+lamp.addEventListener('click',e=>{if(!e.detail)lampUp(true)});   /* from the keyboard; a finger or a mouse goes through the drag code below, so you can also turn the player by its mark */
+function lights(dt){
+  const goal=press?.5:nightT;   /* while it is held down the room is halfway between day and night, as if its light gathered in the mark */
+  if(nightK!==goal)nightK=goal>nightK?Math.min(goal,nightK+dt/1.5):Math.max(goal,nightK-dt/1.1);
+  night=nightK*nightK*(3-2*nightK); flare=Math.max(0,flare-dt/.9);
+  const rest=nightT*(.5+.05*Math.sin(performance.now()/1100)), to=calm?Math.max(rest,press*.8):Math.max(rest,press*.8,Math.sqrt(flare));
+  glow=calm?to:glow+(to-glow)*(1-Math.exp(-dt*(to>glow?17:4.5))); if(glow<.004&&!to)glow=0;
+}
 let t0=performance.now();
 function render(now){
+  if(night!==wasNight){wasNight=night; duskEl.style.opacity=night.toFixed(4); duskEl.style.visibility=night?'visible':'hidden'}
+  if(!dev.classList.contains('hi')){drawn.style.setProperty('--gl',glow.toFixed(3)); drawn.classList.toggle('lit',glow>0)}
   {const q=INAPP?1:fineness; MIR.forEach(m=>{if(!m.soft)m.res=q*(window.outside?.ease||1)})}
   const t=(now-t0)/1000, live=calm?0:(1-read)*(1-.85*hov), amp=tiltOn?.5:fine?1:1.8, tk=tiltOn?1.7:1; /* almost still while the pointer is on the screen */
   const yaw=(cx*7*tk+Math.sin(t*.31)*1.8*amp)*live, pitch=(-cy*4*tk+Math.sin(t*.23+1)*1.1*amp)*live, bob=Math.sin(t*.9)*5*live;
@@ -1406,9 +1450,10 @@ function render(now){
     const eye=[0,1,2].map(i=>Vi[i*3]*E[0]+Vi[i*3+1]*E[1]+Vi[i*3+2]*E[2]), front=(R[2]*E[0]+R[5]*E[1]+R[8]*E[2])/camD;
     turned=front<.01;
     if(FX){const aw=turned; if(aw!==wasAway){wasAway=aw; dev.classList.toggle('away',aw)}}   /* the back faces you: Firefox would still draw the screen */
-    MIR.forEach(m=>m.draw(M,eye,R,b,front));
+    const top=Math.max(...bgC,1), w=window.outside?.active?.9:.72-.34*night, shine=bgC.map(c=>w+(1-w)*c/top);   /* the shine of the mark: nearly white by day, at night in the colour of the room */
+    MIR.forEach(m=>{m.light(glow,night,shine);m.draw(M,eye,R,b,front)});
   }
-  if(turned!==behind){behind=turned; dev.classList.toggle('behind',behind); dev.querySelectorAll('.screen,.chin').forEach(e=>{e.inert=behind})}
+  if(turned!==behind){behind=turned; dev.classList.toggle('behind',behind); dev.querySelectorAll('.screen,.chin').forEach(e=>{e.inert=behind}); lamp.inert=!behind}
   {const a=(ry+yaw)*RAD, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), k=1-bob/60;   /* the shadow is the player's footprint on the floor: narrow and deep when it stands edge-on */
    shadow.style.transform=`scale(${((ca+sa*.05)*k).toFixed(3)},${((1+1.1*sa)*k).toFixed(3)})`}
   return still;
@@ -1426,25 +1471,27 @@ function frame(now){
   read+=(readT-read)*k(7); if(Math.abs(readT-read)<.003)read=readT;
   {const r=tiltOn?10:3.2; cx+=(ax-cx)*k(r); cy+=(ay-cy)*k(r)}   /* a tilt is followed quickly, so the player feels fixed in the room */ hov+=(hovT-hov)*k(5);
   zm+=(zmT-zm)*k(9); if(Math.abs(zmT-zm)<.002)zm=zmT;
+  lights(dt);
   if(!drag){rx+=(rxT-rx)*k(4.5); ry+=(ryT-ry)*k(4.5); if(Math.abs(rxT-rx)<.02)rx=rxT; if(Math.abs(ryT-ry)<.02)ry=ryT}
   const still=render(now);
   if(!raf&&!calm&&!(still&&read===1&&readT===1)&&!document.hidden)raf=requestAnimationFrame(frame);
 }
-function wake(){if(calm){zm=zmT;render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
+function wake(){if(calm){zm=zmT;lights(0);render(t0);return} if(!raf){last=0;raf=requestAnimationFrame(frame)}}
 function setRead(on){readT=on?1:0; tune(); window.outside?.reading(); scene.classList.toggle('reading',!!on); if(on){rxT=ryT=0; ry=((ry+180)%360+360)%360-180} wake()}
 /* Turn the player by dragging anywhere outside its screen: the chrome, the chin or the room around it. The page itself
    never scrolls, so touches there belong to us (touch-action:none); otherwise a phone takes the finger away mid-drag
    and the player gets stuck. The pointer is captured, so the drag carries on wherever the finger goes. */
 scene.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.screen,#home,a,button,.veil'))return;
+  const onLamp=!!e.target.closest('#lamp'); if(!onLamp&&e.target.closest('.screen,#home,a,button,.veil'))return;
   if(window.outside?.grab(e))return;
-  drag={x:e.clientX,y:e.clientY,moved:false,grip:e.target.closest('.grip')}; try{scene.setPointerCapture(e.pointerId)}catch(_){}
+  drag={x:e.clientX,y:e.clientY,moved:false,grip:e.target.closest('.grip'),lamp:onLamp}; if(onLamp)lampDown(); try{scene.setPointerCapture(e.pointerId)}catch(_){}
 });
 addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&!fd){ax=e.clientX/innerWidth*2-1; ay=e.clientY/innerHeight*2-1; hovT=e.target.closest&&e.target.closest('.screen')?1:0; if(pad&&e.timeStamp-pingT>0&&e.timeStamp-(tune.t||0)>180){tune.t=e.timeStamp;tune()}}
   if(!drag)return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
-  if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<4)return;
+  if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<(drag.lamp?12:4))return;   /* a thumb on the mark never rests perfectly still */
+  if(drag.lamp&&press)lampUp(false);
   drag.moved=true; drag.x=e.clientX; drag.y=e.clientY;
   ry+=dx*.5; rx=Math.max(-30,Math.min(30,rx-dy*.3)); ryT=ry; rxT=rx; wake();
 });
@@ -1454,6 +1501,7 @@ addEventListener('pointerup',e=>{
     const under=document.elementFromPoint(e.clientX,e.clientY); g.forEach(x=>x.style.pointerEvents='');
     if(under&&under.closest('.screen'))under.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,detail:1,clientX:e.clientX,clientY:e.clientY}));
   }
+  if(drag&&drag.lamp&&press)lampUp(true);
   drag=null;
 });
 /* Tilt control (phones): the phone's own tilt sensor steers the view the way the mouse does on a desk.
@@ -1491,9 +1539,9 @@ addEventListener('pointerup',e=>{
    if(want){if(!ask)start(); else addEventListener('click',e=>{if(want&&!tiltOn&&!e.target.closest('#tilt'))turnOn(true)},{once:true})}
  }
 }
-addEventListener('pointercancel',()=>{drag=null;fd=null});
+addEventListener('pointercancel',()=>{if(press)lampUp(false);drag=null;fd=null});
 document.documentElement.addEventListener('pointerleave',()=>{ax=ay=hovT=0});
-dev.addEventListener('dblclick',e=>{if(e.target.closest('.screen'))return;ry=((ry+180)%360+360)%360-180;rxT=ryT=0;if(calm){rx=ry=0}wake()});
+dev.addEventListener('dblclick',e=>{if(e.target.closest('.screen,#lamp')||performance.now()-lampAt<700)return;ry=((ry+180)%360+360)%360-180;rxT=ryT=0;if(calm){rx=ry=0}wake()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 scene.addEventListener('wheel',e=>{
   if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;            /* pinch-zoom and sideways swipes stay native */
@@ -1532,6 +1580,7 @@ build(); sats(); limits(true);
  if(m||document.documentElement.classList.contains('arriving')){
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   if(m){
+    if(m[11]>=33554432)nightfall(true,true);
     idx=tgt=Math.min(DATA.length-1,+m[1]); flow.scrollLeft=idx*W; paint(); meta(); bgC=null; if(DATA[idx])setBg(DATA[idx]);
     let k=+m[5]>720&&innerWidth>720?innerWidth/m[5]:1; if(Math.abs(k-1)<.01)k=1;   /* same reckoning as at the top of the page */
     if(k!==1){S=k; zoomHere=zoomNow(); sats(); limits(true)}
