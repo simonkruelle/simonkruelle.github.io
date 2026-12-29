@@ -5,11 +5,19 @@ window.outside=(()=>{
   cv.id='outdoors'; cv.setAttribute('aria-hidden','true'); world.before(cv);
   const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), transpose=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];
   const small=TOUCH||innerWidth<721, reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let gl, meadow, current='', wanted='', ready=false, start=0, from=0, blend=0, time=0, lastFrame=0;
+  let gl, meadow, current='', wanted='', ready=false, start=0, way=0, blend=0, time=0, lastFrame=0;
   let pan=0, down=0, lookX=0, lookY=0, vx=0, vy=0, hand, px=0, py=0, quality=1, cost=0, ticks=0;
   /* Asks for another frame once this one is finished. Never call wake() while a frame is being worked out: the frame asks
      for the next one itself, so there would be two, then four, then eight of them in every picture. */
   const later=()=>queueMicrotask(wake);
+  /* How far the scene has come in, 0 to 1. The room in front of it and the mirrors take the same number in the same picture,
+     so what you see behind the player and what you see in it always change together. */
+  function come(k){
+    way=k;blend=k*k*(3-2*k);
+    cv.style.visibility=blend?'visible':''; cv.style.opacity=blend.toFixed(4);
+    root.classList.toggle('there',blend>=1);   /* the page behind takes the colour of the scene only when the studio is gone */
+    world.style.opacity=shadow.style.opacity=blend?(1-blend).toFixed(4):''
+  }
   let loading=0, release=0, revision=0, engine, dirty=false, sharp=0, sharpAt=0;
   const covers={CR:'glade',PH:'lane'}, hint=$('#hint'), studioHint=hint.textContent;
 
@@ -424,7 +432,7 @@ window.outside=(()=>{
         m.landscape(wall,n,block)
       });
       if(w)g.viewport(0,0,w,h);
-      if(++wall>5)aside();
+      if(++wall>5){aside();if(full&&!sharpAt)sharpAt=performance.now()}   /* now the sharp view exists on both sides: fade it in behind the player and in the mirrors at once */
       return true
     }
     function aside(){if(side){g.deleteFramebuffer(side);g.deleteTexture(sideTex);side=sideTex=block=null}}
@@ -442,13 +450,15 @@ window.outside=(()=>{
   function dispose(){
     engine?.free();engine=null;current='';sharp=sharpAt=0;cv.width=cv.height=1
   }
+  /* The studio again, at once and everywhere: behind the player and in the mirrors. */
+  function studio(){come(0);dispose();MIR.forEach(m=>m.view(RX(0),0,0))}
   function visible(on){
-    ready=on;start=performance.now();from=blend;
+    ready=on;start=performance.now();
     root.classList.toggle('outside',on);
     hint.textContent=on?'Drag to look around · drag the frame to turn the player':studioHint;
     if(!on){
       hand=null;silence(false);
-      clearTimeout(release);release=setTimeout(dispose,650)
+      clearTimeout(release);release=setTimeout(()=>{studio();wake()},2500)   /* frame() does it as soon as the scene has faded; this is for when no pictures are drawn */
     }
     dirty=true;later()
   }
@@ -474,7 +484,7 @@ window.outside=(()=>{
       const early=await picture(key+'-p');
       near(key);   /* the large ones are on their way while the little one is shown */
       if(id!==revision||document.hidden)return;
-      clearTimeout(release);dispose();blend=from=0;
+      clearTimeout(release);dispose();come(0);
       meadow=key==='glade';current=key;
       time=pan=down=px=py=lookX=lookY=lastFrame=vx=vy=cost=ticks=0; quality=1;
       rim(early); engine=renderer(early); engine.reflect(true);
@@ -486,7 +496,7 @@ window.outside=(()=>{
       catch(e){console.warn('Only the soft view',e);return}
       engine.sharpen(); engine.reflect(reduced.matches);
       if(gl.getError()!==gl.NO_ERROR)throw Error('Texture upload');
-      sharpAt=performance.now(); wake()
+      dirty=true; wake()
     }catch(e){if(id===revision)fail(e)}
   }
   function choose(code,force=false){
@@ -497,7 +507,7 @@ window.outside=(()=>{
     if(!key||document.hidden)return;
     if(current===key&&engine){clearTimeout(release);visible(true);return}
     const id=revision;
-    loading=setTimeout(()=>load(key,id),current&&!reduced.matches?490:90)
+    loading=setTimeout(()=>load(key,id),current&&!reduced.matches?520:90)
   }
   function reading(){
     lastFrame=0;
@@ -518,8 +528,12 @@ window.outside=(()=>{
     const clock=performance.now(), delta=lastFrame?clock-lastFrame:0;
     lastFrame=clock;
     const dt=Math.min(delta,100)/1000, still=reduced.matches;
-    const fade=still?1:clamp((clock-start)/480,0,1);
-    blend=from+((ready?1:0)-from)*fade*fade*(3-2*fade);
+    const goal=ready?1:0;
+    if(way!==goal){   /* a slow picture (the first one of a scene) does not swallow part of the fade */
+      come(still?goal:clamp(way+(ready?1:-1)*Math.min(delta,50)/480,0,1));
+      if(way!==goal)later();
+      else if(!ready){clearTimeout(release);dispose()}
+    }
     const live=ready&&!readT&&!still;
     if(sharpAt&&sharp<1){sharp=still?1:clamp((clock-sharpAt)/900,0,1);sharp=sharp*sharp*(3-2*sharp);dirty=true;if(sharp<1)later();else engine?.calm()}
     if(live){
@@ -550,7 +564,7 @@ window.outside=(()=>{
     }
     /* Reflected rays are expressed in the rotating studio. Undo that turn first. */
     const dir=transpose(mm(camera,mm([1,0,0,0,-1,0,0,0,-1],mm(RX(pitch*RAD),RY(yaw*RAD)))));
-    MIR.forEach(m=>m.view(dir,blend,meadow?.0094*Math.sin(time*2.1):0));
+    MIR.forEach(m=>m.view(dir,blend,meadow?.0094*Math.sin(time*2.1):0,sharpAt?sharp:1));
     if(live)try{rustle(clock,angle)}catch(_){silence(true)}
   }
   function grab(e){
@@ -578,7 +592,7 @@ window.outside=(()=>{
     px=clamp(ax,-1,1)*.61;py=clamp(ay,-1,1)*.22
   });
   cv.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();revision++;visible(false);blend=0;dispose();MIR.forEach(m=>m.view(RX(0),0,0))
+    e.preventDefault();revision++;visible(false);studio()
   });
   const retry=()=>choose(wanted==='glade'?'CR':wanted?'PH':'',true);
   cv.addEventListener('webglcontextrestored',retry);
@@ -589,7 +603,7 @@ window.outside=(()=>{
     else if(!ready&&wanted)retry()
   });
   /* Phones keep pages you have left in memory. Take nothing along there: the scene is back within a moment, its files are on the device. */
-  function leave(){if(ready||engine){revision++;ready=false;blend=from=0;root.classList.remove('outside');clearTimeout(release);dispose();MIR.forEach(m=>m.view(RX(0),0,0))}}
+  function leave(){if(ready||engine){revision++;ready=false;root.classList.remove('outside');clearTimeout(release);studio()}}
   addEventListener('pagehide',leave);
   addEventListener('pageshow',e=>{if(e.persisted&&!ready&&wanted)retry()});
   reduced.addEventListener('change',()=>{calm=reduced.matches;lastFrame=0;dirty=true;silence(false);wake()});

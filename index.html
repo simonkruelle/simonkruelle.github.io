@@ -32,7 +32,7 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--bar,var(--bg));color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
@@ -155,6 +155,13 @@ html.arriving .flash{opacity:1}
    stands at its top, but lets the page run through there as soon as it is scrolled. So the room is 64 px taller at the top
    (the strip is 47 to 62 px, depending on the phone) and the page always stands scrolled by exactly that. Simon tried it in Brave on an iPhone 16 Pro. */
 html.strip,html.strip body{overscroll-behavior:none}
+/* Opened inside another app (Instagram ...): the app draws its own bar above the page. No page can paint there, but the app takes the
+   colour of the bar from the very top of the page, in the middle, and only now and then. So a thin strip up there has one clean colour,
+   and has it from the first moment of a change; below it runs out softly into the picture. */
+.tint,.haze{display:none}
+html.inapp .tint{display:block;position:fixed;z-index:4;left:0;right:0;top:0;height:8px;background-color:var(--bar);pointer-events:none}
+html.inapp .haze{display:block;position:absolute;left:0;right:0;top:0;height:92px;background:linear-gradient(var(--bar) 8px,color-mix(in srgb,var(--bar) 50%,transparent) 36px,transparent);pointer-events:none}   /* behind the player */
+html.inapp.strip .haze{top:64px}
 html.strip .scene{height:calc(100svh + 64px)}
 @media (max-width:720px){html.strip .tr{top:70px}html.strip .br{top:79px}}
 html.strip .page,html.strip .flow{overscroll-behavior:contain}
@@ -318,10 +325,7 @@ if(/^#arrive=/.test(location.hash)){
 </script>
 <style>
 .bw body{filter:grayscale(1)}
-#outdoors{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .5s ease}
-#world,#shadow{transition:opacity .5s ease}
-.outside #outdoors{opacity:1}
-.outside #world,.outside #shadow{opacity:0}
+#outdoors{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
 .outside #world *{pointer-events:none;animation-play-state:paused}
 .outside .hud,.outside .hud a,.outside .hud b{color:white;text-shadow:0 1px 4px #000,0 0 12px #000}
 .outside .hud{animation:none}
@@ -330,9 +334,10 @@ if(/^#arrive=/.test(location.hash)){
 .outside .scene:active{cursor:grabbing}
 .outside .rear,.outside .screen::after{--refl:none}
 .outside .rear::before,.outside .rear::after{display:none}
-.outside body{background:var(--rim,var(--bg))}
+.there body{background:var(--bar,var(--rim,var(--bg)))}
 </style></head>
 <body>
+<div class="tint" aria-hidden="true"></div>
 <div class="scene" id="scene">
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
 
@@ -343,6 +348,7 @@ if(/^#arrive=/.test(location.hash)){
   </div>
   <div class="veil" id="veil"></div>
 
+  <div class="haze" aria-hidden="true"></div>
   <main class="stage" aria-label="Project player">
     <div class="device" id="dev">
       <i class="grip l" aria-hidden="true"></i><i class="grip r" aria-hidden="true"></i>
@@ -461,7 +467,7 @@ let sceneryLoading=false, sceneryAlbum='';
 function sceneryScript(){
   if(sceneryLoading||window.outside)return;
   const script=document.createElement('script');
-  script.nonce=sceneryNonce;script.src='/environments/world.js?v=6d13e97cf8';
+  script.nonce=sceneryNonce;script.src='/environments/world.js?v=ef06f5d667';
   sceneryLoading=true;script.onerror=()=>{sceneryLoading=false};document.head.append(script)
 }
 function scenery(code){
@@ -704,6 +710,9 @@ function setBg(a){
   document.documentElement.style.setProperty('--fg',dk?'#14151a':'#fff');
   document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there, and so does the room */
   bwT=a.t==='Photography'?1:0;
+  if(INAPP){   /* the colour the very top of the page is about to have: the studio wall up there, or the sky of the scene */
+    const c=`rgb(${a.g==='CR'?'97,128,98':a.g==='PH'?'202,202,202':bgT.map(v=>Math.round(v*.8+11)).join(',')})`;
+    document.documentElement.classList.add('inapp'); document.documentElement.style.setProperty('--bar',c); document.querySelector('meta[name=theme-color]').content=c}
   scenery(a.g);
   if(!bgC){bgC=bgT.slice();bwC=bwT;bgPut()} else if(!bgRaf){bgLast=performance.now();bgRaf=requestAnimationFrame(bgStep)}
 }
@@ -1093,18 +1102,21 @@ function mkMirror(kind){   /* kind: body (the whole metal solid) or glass (the r
   try{gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true})}catch(e){}
   if(!gl)return null;
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
-  const FS=`precision highp float;
+  const FS=`#extension GL_EXT_shader_texture_lod : enable
+precision highp float;
 varying vec2 v;
-uniform samplerCube uLandscape;
-uniform float uBlend,uRipple;
+uniform samplerCube uLandscape,uBefore;
+uniform float uBlend,uRipple,uClear; uniform vec2 uSides;
 uniform mat3 uDirection;
 uniform mat3 uM; uniform vec3 uEye,uBg,uO,uAx,uAy; uniform vec2 uHalf,uHc; uniform float uCut,uFine,uBW,uN,uPix; uniform vec3 uC[8]; uniform vec4 uU[8]; uniform sampler2D uT,uS;
 const float T=16.5,RF=4.,G=4.6,S=26.,LI=7.,LD=4.;
+float foot;                                                      /* how wide a piece of the room one look takes in (radians): wide where the metal bends within a few px. A light narrower than that is spread over it, so it stays one even line and does not flicker */
+float lit(float q,float h){float w=max(foot,.2*h), c=.9*h, a=min(w,2.*c); return min(1.,2.*c/w)*(1.-smoothstep(c+.5*w-a,c+.5*w,q));}
 float box(vec3 d,vec3 L,vec2 h){float f=dot(d,L); if(f<=0.)return 0.; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L);
-  vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return (1.-smoothstep(h.x*.8,h.x,q.x))*(1.-smoothstep(h.y*.8,h.y,q.y));}
+  vec2 q=abs(vec2(dot(d,ax),dot(d,ay))/f); return lit(q.x,h.x)*lit(q.y,h.y);}
 vec3 env(vec3 d){float e=-d.y;                                   /* e: how far the ray points up */
   vec3 wall=mix(uBg*1.12+.05,uBg*.5,smoothstep(.05,.95,e)), flr=uBg*(.56+.3*exp(e*4.));
-  vec3 c=mix(flr,wall,smoothstep(-.02,.02,e))+(.35+.3*uBg)*exp(-abs(e)*16.);     /* bright sweep where wall meets floor */
+  float w=max(.02,.5*foot), k=1./(1.+8.*foot); vec3 c=mix(flr,wall,smoothstep(-w,w,e))+(.35+.3*uBg)*k*exp(-abs(e)*16.*k);     /* bright sweep where wall meets floor */
   c+=vec3(1.7)*box(d,normalize(vec3(-.42,-.7,.58)),vec2(.5,.26));                /* big soft light, upper left */
   c+=vec3(1.2)*box(d,normalize(vec3(.82,-.12,.56)),vec2(.07,.55));               /* tall strip light, right */
   c+=vec3(.45)*box(d,normalize(vec3(.1,-.98,.15)),vec2(.9,.35));                 /* ceiling panel */
@@ -1124,14 +1136,26 @@ float F(vec3 p){float e=sd(p.xy); if(e>G)return 2.+e-G;
 /* The same outside the outline, but as a true distance: how far a line of sight misses the metal by. */
 float near(vec3 p){float e=sd(p.xy); return e>G?length(vec2(e-G,p.z+RF+LD*low(p.xy))):F(p);}
 float scr(vec2 q){q-=vec2(0.,-22.5); float r=q.y>0.?30.:43.; vec2 a=abs(q)-(vec2(uHalf.x-5.,uHalf.y-27.5)-r); return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}   /* the screen opening: how far outside its edge a point is */
-void main(){
-  vec2 px=vec2(v.x,-v.y)*uHc;
+bool edgy, again; float seen;                                                    /* edgy, set by shade: something here is finer than one point of the picture; again: this is a repeated look; seen: how far away the first one met the metal */
+/* The chip chooses how coarse a picture it reads by comparing neighbouring points. In a repeated look the neighbours may not be looking at all, so there the choice (l) is made here. */
+vec3 around(samplerCube s,vec3 D,float side,float f){   /* side: how many points one wall has; f: how wide this look is */
+#ifdef GL_EXT_shader_texture_lod
+  if(again||f>0.)return textureCubeLodEXT(s,D,log2(max(1.,f*side*.64))).rgb;
+#endif
+  return textureCube(s,D).rgb;}
+vec4 tex(sampler2D s,vec2 p,float l){
+#ifdef GL_EXT_shader_texture_lod
+  if(again)return texture2DLodEXT(s,p,l);
+#endif
+  return texture2D(s,p);}
+void shade(vec2 px){
   vec3 eL=uEye*uM, P0=uO+uAx*px.x+uAy*px.y, d=normalize(P0-eL);                   /* your eye and line of sight, seen from the player */
   if(dot(d,cross(uAx,uAy))>-.02){gl_FragColor=vec4(0.);return;}
   vec3 iv=1./(d+vec3(1e-5)*(1.-abs(sign(d)))), t1=(vec3(-uHalf-G,-T)-eL)*iv, t2=(vec3(uHalf+G,0.)-eL)*iv, ta=min(t1,t2), tb=max(t1,t2);
   float tn=max(max(ta.x,ta.y),max(ta.z,0.)), tf=min(min(tb.x,tb.y),tb.z);        /* where the line enters and leaves the box around the player */
   if(tf<=tn){gl_FragColor=vec4(0.);return;}
-  float dt=(tf-tn)/uN, t=tn, hit=-1., miss=1e9, tm=tn, cover=1.;                                             /* uN steps: 64 on a desk, 40 on a phone */
+  float dt=(tf-tn)/uN; if(again)tn=max(tn,seen-3.*dt);                           /* a repeated look starts just before the place where the first one ended: most of the walk is saved */
+  float t=tn, hit=-1., miss=1e9, tm=tn, cover=1.;                                             /* uN steps: 64 on a desk, 40 on a phone */
   for(int i=0;i<65;i++){if(float(i)>uN)break; vec3 p=eL+d*t; if(F(p)<=0.){hit=t;break;} float m=near(p); if(m<miss){miss=m;tm=t;} t+=dt;}                   /* walk along it until it meets the metal */
   float lo=max(hit-dt,tn), hi=hit;
   if(hit<0.){                                                                     /* it passes the player. If it only just does, by less than one point of the picture, the edge fills that part of the point: no stairs */
@@ -1140,16 +1164,24 @@ void main(){
     lo=hi=.5*(lo+hi); vec3 p=eL+d*hi; const vec2 E=vec2(.25,0.); miss=near(p);
     miss/=max(1.,length(vec3(near(p+E.xyy)-near(p-E.xyy),near(p+E.yxy)-near(p-E.yxy),near(p+E.yyx)-near(p-E.yyx)))*2.);
     cover=clamp(1.-miss/uPix,0.,1.); if(cover<=0.){gl_FragColor=vec4(0.);return;}
+    edgy=true;
   } for(int i=0;i<7;i++){float m=.5*(lo+hi); if(F(eL+d*m)<=0.)hi=m; else lo=m;}
+  if(!again)seen=hi;
   vec3 hL=eL+d*hi; vec2 h=hL.xy; const vec2 E=vec2(.5,0.);
+  if(uCut<1.5){
+    float o=sd(h), e=scr(h), dp=length(vec2(max(abs(h.x)-40.,0.),h.y-(uHalf.y-22.)))-12.;
+    if(o>G-2.5||(hL.z<-.02&&hL.z>-RF-LD)||(hL.z>-.02&&((e>1.7-uPix&&e<4.2+uPix)||(dp<uPix&&dp>-2.-uPix))))edgy=true;}   /* the outline, the rounding in front, the bevel at the screen, the ring of the home button */
   if(uCut>1.5&&hL.z<-.05){gl_FragColor=vec4(0.);return;}                          /* the glass window only shows the flat front */
   vec3 g=normalize(vec3(near(hL+E.xyy)-near(hL-E.xyy),near(hL+E.yxy)-near(hL-E.yxy),near(hL+E.yyx)-near(hL-E.yyx)));   /* which way the metal faces there */
   vec3 nL=normalize(g+abs(g.z)*mix(vec3(.18*h.x/uHalf.x,.13*h.y/uHalf.y,0.),vec3(.11*h/uHalf.x,0.),uBlend));        /* the flat parts are very slightly domed */
-  float dim=1., seal=0.;
+  float dim=1., seal=0.; foot=0.;
+  if(uCut<1.5&&hL.z<-.02&&hL.z>-RF-LD){                                           /* the rounding in front: how tightly it bends here */
+    float w=low(h), I=LI*w+G, D=RF+LD*w, k=clamp((sd(h)+LI*w)/I,0.,1.); foot=.8*uPix/(mix(I*I/D,D*D/I,k)*max(dot(nL,-d),.35));}
+  else if(uCut<1.5&&hL.z<-.02)foot=.16*uPix/max(dot(nL,-d),.35)*smoothstep(G-2.5,G-1.,sd(h));   /* and where the back begins */
   float cut=0.;
   if(uFine>.5&&uCut<1.5){                                                         /* years of use: fine scratches. Each one is a tiny groove that tips the mirror a little */
     vec2 sp=(hL.xy+hL.z*vec2(1.1,.8))/vec2(440.,880.)+.5; const vec2 tx=vec2(1./1024.,1./2048.);
-    vec4 t0=texture2D(uS,sp), t1=texture2D(uS,sp+vec2(tx.x,0.)), t2=texture2D(uS,sp+vec2(0.,tx.y));
+    vec4 t0=tex(uS,sp,.6), t1=tex(uS,sp+vec2(tx.x,0.),.6), t2=tex(uS,sp+vec2(0.,tx.y),.6);
     float wear=mix(.5,1.,smoothstep(-1.,-7.,hL.z));                               /* lighter on the front, full on sides and back */
     nL=normalize(nL+vec3(vec2(t1.r-t0.r,t2.r-t0.r)*.18*wear,0.)); dim=1.-.05*t0.r*wear;
     if(hL.z<-15.){                                                                /* the mark, lightly engraved in the back: a thin edge catches the light, the floor is matt */
@@ -1161,11 +1193,11 @@ void main(){
     if(uFine>.5){
       if(e<4.2){                                                                  /* the metal dips towards the glass: a small bevel */
         vec2 gs=normalize(vec2(scr(h+E.xy)-scr(h-E.xy),scr(h+E.yx)-scr(h-E.yx))); float t=(e-1.7)/2.5;
-        nL=normalize(nL+vec3(-gs*1.6*(1.-t)*(1.-t),0.)); dim=mix(.55,1.,t);}
+        nL=normalize(nL+vec3(-gs*1.6*(1.-t)*(1.-t),0.)); dim=mix(.55,1.,t); foot=uPix*(1.-t);}
       vec2 q=vec2(sign(h.x)*max(abs(h.x)-40.,0.),h.y-(uHalf.y-22.)); float dp=length(q)-12.;
       if(dp<0.){                                                                  /* the home button: a wide pill set flush into the chin, halfway between the screen and the lower edge as you see them. A thin chamfered ring, a flat face a touch darker */
         float t=clamp(-dp/2.,0.,1.);
-        nL=normalize(nL+vec3(-q/max(length(q),.001)*.85*(1.-t)*(1.-t),0.)); dim*=mix(.74,.9,t);}
+        nL=normalize(nL+vec3(-q/max(length(q),.001)*.85*(1.-t)*(1.-t),0.)); dim*=mix(.74,.9,t); foot=.7*uPix*(1.-t);}
     }
   }
   float rim=0.;
@@ -1181,11 +1213,11 @@ void main(){
     float tt=dot(uC[i]-pos,nq)/dn; if(tt<=0.||tt>=best)continue;
     vec3 k=pos+r*tt-uC[i]; vec2 q=vec2(dot(k,u),k.y)/s; if(abs(q.x)>.5||abs(q.y)>.5)continue;
     best=tt; float fi=float(i); vec2 tile=vec2(mod(fi,4.),floor(fi/4.));
-    col=texture2D(uT,(tile+clamp(q+.5,.02,.98))/vec2(4.,2.)).rgb*(.92+.2*max(0.,-r.y));}
+    col=tex(uT,(tile+clamp(q+.5,.02,.98))/vec2(4.,2.),log2(max(1.,foot*tt/s*256.))).rgb*(.92+.2*max(0.,-r.y));}
   if(uBlend>0.){
     vec3 D=normalize(uDirection*r);
     D.xz+=uRipple*smoothstep(.06,-.35,D.y)*sin(atan(D.x,D.z)*14.+uRipple*29.)*vec2(D.z,-D.x);   /* the wind; a whole number of waves, so it closes behind you */
-    vec3 light=textureCube(uLandscape,D).rgb;
+    vec3 light=around(uLandscape,D,uSides.x,foot); if(uClear<1.)light=mix(around(uBefore,D,uSides.y,foot),light,uClear);   /* the soft view turns into the sharp one, just as behind the player */
     col=mix(col,light+.052*smoothstep(.78,1.,light),uBlend);
   }
   if(uCut>1.5){float f=.045+.955*pow(1.-max(dot(-vd,n),0.),5.); vec3 c=min(col,vec3(2.2))*f; c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),uBW);   /* glass: reflects 4-5 % head-on, far more at a flat angle; the rest lets the screen through */
@@ -1193,7 +1225,19 @@ void main(){
   col=mix(col,vec3(1.),.3*pow(1.-max(dot(-vd,n),0.),4.));                         /* metal glows a little at grazing angles */
   col=mix(col,vec3(.8,.81,.83)+.14*col,cut);                                      /* the floor of the engraving: laser-frosted metal, whitish and matt */
   col=mix(col,vec3(dot(col,vec3(.299,.587,.114))),uBW);                               /* Photography: the room it mirrors is black and white */
-  gl_FragColor=vec4(mix(mix(col,vec3(dot(col,vec3(.333))),.05)*mix(vec3(.97,.98,1.),vec3(.98),uBW)*dim,vec3(.012,.014,.018),seal),1.)*cover;}`;
+  gl_FragColor=vec4(mix(mix(col,vec3(dot(col,vec3(.333))),.05)*mix(vec3(.97,.98,1.),vec3(.98),uBW)*dim,vec3(.012,.014,.018),seal),1.)*cover;}
+/* One line of sight per point is enough for wide surfaces. A light on a fine edge is thinner than that: it was hit here and missed
+   there, and looked like a dashed line. So such points look five times, slightly apart, and take the average. */
+void main(){
+  vec2 px=vec2(v.x,-v.y)*uHc; edgy=again=false; seen=0.; shade(px);
+  if(edgy){
+    again=true;
+    vec4 s=min(gl_FragColor,vec4(1.));
+    shade(px+vec2(-.38,-.13)*uPix); s+=min(gl_FragColor,vec4(1.)); shade(px+vec2(.13,-.38)*uPix); s+=min(gl_FragColor,vec4(1.));
+    shade(px+vec2(.38,.13)*uPix); s+=min(gl_FragColor,vec4(1.)); shade(px+vec2(-.13,.38)*uPix); s+=min(gl_FragColor,vec4(1.));
+    gl_FragColor=s*.2;}
+}`;
+  gl.getExtension('EXT_shader_texture_lod');
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
   const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS), pr=gl.createProgram(); if(!vs||!fs)return null;
   gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;
@@ -1242,13 +1286,13 @@ void main(){
   if(glass){scrn.prepend(cv);scrn.classList.add('glg')} else {dev.parentNode.insertBefore(cv,dev);dev.classList.add('glf');rear.classList.add('gl');if(!soft)dev.classList.add('hi')}
   gl.uniform1f(U('uFine'),soft?0:1); gl.uniform1f(U('uN'),TOUCH?40:64);
   const uBW=U('uBW'); let bw=0;
-  const direction=U('uDirection'), blend=U('uBlend'), ripple=U('uRipple');
+  const direction=U('uDirection'), blend=U('uBlend'), ripple=U('uRipple'), clear=U('uClear'), sides=U('uSides');
   const box6=()=>{const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP,t);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); return t};
-  gl.activeTexture(gl.TEXTURE2); let landscape=box6(), coming=null;
-  for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  gl.uniform1i(U('uLandscape'),2); gl.activeTexture(gl.TEXTURE0);
+  const none=()=>{const t=box6(); for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null); t.side=1; return t};
+  gl.activeTexture(gl.TEXTURE3); let before=none(); gl.activeTexture(gl.TEXTURE2); let landscape=none(), coming=null;
+  gl.uniform1i(U('uLandscape'),2); gl.uniform1i(U('uBefore'),3); gl.uniform1f(clear,1); gl.uniform2f(sides,1,1); gl.activeTexture(gl.TEXTURE0);
   cv.addEventListener('webglcontextrestored',()=>{
     const i=MIR.findIndex(m=>m.canvas===cv), next=mkMirror(kind);
     if(next&&i>=0){
@@ -1258,18 +1302,20 @@ void main(){
   });
   return {
     canvas:cv,
-    landscape(i,size,pixels){   /* one of the six walls of the box the mirror looks into. With the last one the new box takes the place of the old one */
+    landscape(i,size,pixels){   /* one of the six walls of the box the mirror looks into. With the last one the new box takes the place of the old one, which stays until the new one has been faded in */
       if(lost)return;
       gl.activeTexture(gl.TEXTURE2);
       try{
         if(i===0){if(coming)gl.deleteTexture(coming); coming=box6()} else gl.bindTexture(gl.TEXTURE_CUBE_MAP,coming);
         gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels.subarray(0,size*size*4));
-        if(i===5&&coming){gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.deleteTexture(landscape); landscape=coming; coming=null}
+        if(i===5&&coming){gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.deleteTexture(before); before=landscape; landscape=coming; landscape.side=size; coming=null;
+          gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_CUBE_MAP,before); gl.activeTexture(gl.TEXTURE2); gl.uniform2f(sides,size,before.side)}
       }finally{gl.bindTexture(gl.TEXTURE_CUBE_MAP,landscape); gl.activeTexture(gl.TEXTURE0)}
     },
-    view(matrix,k,r){
+    view(matrix,k,r,c=1){
       if(lost)return;
-      gl.uniformMatrix3fv(direction,false,matrix); gl.uniform1f(blend,k); gl.uniform1f(ripple,r)
+      if(c>=1&&before.side>1){gl.activeTexture(gl.TEXTURE3); gl.deleteTexture(before); before=none(); gl.activeTexture(gl.TEXTURE0)}   /* it has done its work */
+      gl.uniformMatrix3fv(direction,false,matrix); gl.uniform1f(blend,k); gl.uniform1f(ripple,r); gl.uniform1f(clear,c)
     },
     off, bg(c){bg=c.map(x=>x/255)}, bw(v){bw=v},
     /* the covers as one picture: colour first, the drawing as soon as the browser has rasterised it */
