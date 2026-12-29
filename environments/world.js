@@ -845,7 +845,7 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
   }
   /* Standing in the scene: with tilt control on, the phone is a window. Where you point it is where you look, all the
      way round and up and down. Dragging still turns the view; that only moves the direction which counts as "ahead". */
-  const windowed=true; let pose=null, held=null, north=null, lift=0;
+  const windowed=true; let pose=null, held=null, north=null;
   const spin=Math.sign(Math.atan2(RY(.1)[2],RY(.1)[8]))||1;   /* which way pan turns the view */
   if(windowed)addEventListener('deviceorientation',e=>{
     if(e.alpha==null||e.beta==null||e.gamma==null||!tiltOn||!ready)return;
@@ -861,12 +861,9 @@ vec3 nightview(vec3 c,vec3 ray,vec2 uv,float px){
     const k=held?1-Math.exp(-dt*14):1; held=held?held.map((v,i)=>v.map((x,j)=>x+(pose[i][j]-x)*k)):pose.map(v=>v.slice());
     let [r,u,f]=held; const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
     f=unit(f); r=unit(cross(u,f)); u=cross(f,r);
-    if(north===null){   /* the moment it starts: you keep looking where you looked, and a phone held low still shows the horizon */
-      north=Math.atan2(usual[2],usual[8])-Math.atan2(Math.abs(f[1])<.9?f[0]:u[0],Math.abs(f[1])<.9?f[2]:u[2])-spin*pan;
-      lift=clamp(.12-Math.asin(clamp(f[1],-1,1)),0,.65)
-    }
-    const up=lift*clamp(1-(f[1]+Math.sin(lift))*1.2,0,1), cl=Math.cos(up), sl=Math.sin(up);   /* the lift fades out as you really look up */
-    [f,u]=[f.map((v,i)=>cl*v+sl*u[i]),u.map((v,i)=>cl*v-sl*f[i])];
+    /* The moment it starts you keep facing the way you faced. Up and down are the real ones: held upright the phone shows the horizon,
+       flat on a table it looks straight down at the ground, and the mirrors then show the sky above you. */
+    if(north===null)north=Math.atan2(usual[2],usual[8])-Math.atan2(Math.abs(f[1])<.9?f[0]:u[0],Math.abs(f[1])<.9?f[2]:u[2])-spin*pan;
     const y=north+spin*pan, cy=Math.cos(y), sy=Math.sin(y), turn=v=>[v[0]*cy+v[2]*sy,v[1],-v[0]*sy+v[2]*cy];
     [r,u,f]=[turn(r),turn(u),turn(f)];
     return [r[0],u[0],f[0],r[1],u[1],f[1],r[2],u[2],f[2]]
