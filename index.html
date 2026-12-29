@@ -938,14 +938,18 @@ function songSeen(){   /* ?songs in the address: a small readout of the two play
     +(decks?decks.map((d,i)=>'player '+(i+1)+': '+(d.name||'-')+(d.free?' free':' locked')+(d.el.paused?' paused':' playing')+' t='+d.el.currentTime.toFixed(1)+' ready='+d.el.readyState+' vol='+d.g.gain.value.toFixed(2)+(d.el.error?' ERROR '+d.el.error.code:'')).join('\n'):'no players yet')+(songLog.length?'\n'+songLog.join('\n'):'')
 }
 if(JUKE&&/[?&]songs\b/.test(location.search))setInterval(songSeen,400);
+if(JUKE)addEventListener('load',()=>setTimeout(()=>songAhead(),500));
 function songGet(name){
   if(songGets[name])return songGets[name];
   return songGets[name]=fetch('music/'+name).then(r=>{if(!r.ok)throw 0; return r.blob()}).then(b=>songBlobs[name]=URL.createObjectURL(b)).catch(()=>{delete songGets[name]; songSaid('fetch failed: '+name); return ''})
 }
+const songLean=!!(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||'')));   /* a visitor who asked his phone to save data */
 function songAhead(){
   if(!JUKE||songAhead.busy||!snd||music!=='keys')return;
   const want=[], add=a=>songsOf(a).forEach(n=>{if(!songGets[n]&&!want.includes(n))want.push(n)});
-  add(songFor||DATA[idx]); if(songAhead.moved)[1,-1].forEach(k=>add(DATA[idx+k]));   /* the neighbours only once somebody has started to flick, and no more than those two: a visitor on mobile data should not pay for songs he never reaches */
+  add(songFor||DATA[idx]);   /* the front album's song is fetched as soon as the page has loaded, so the first touch can start it at once */
+  if(songAhead.live&&!songLean)[1,-1].forEach(k=>add(DATA[idx+k]));   /* after the first touch its two neighbours */
+  if(songAhead.moved)[1,-1,2,-2].forEach(k=>add(DATA[idx+k]));        /* once somebody flicks, two to each side. Never the whole shelf: nobody should pay for songs he does not reach */
   if(!want.length)return; songAhead.busy=true; songGet(want[0]).then(()=>{songAhead.busy=false; setTimeout(songAhead,200)})
 }
 function songDecks(){
@@ -982,9 +986,10 @@ function songUnlock(){   /* in every touch, until both players have started once
     if(d.name){if(d.name===songNow&&d.el.paused){const n=d.name; let p; try{p=d.el.play()}catch(e){} if(p&&p.then)p.then(()=>{d.free=true; songRise(d,n,true)}).catch(()=>{})} return}   /* the phone had refused it: now it may */
     if(d.free||d.asked>2)return; d.asked=(d.asked||0)+1; d.el.src=HUSH; let p; try{p=d.el.play()}catch(e){}
     if(p&&p.then)p.then(()=>{d.free=true; if(!d.name)d.el.pause()}).catch(e=>{if(e&&e.name!=='AbortError')songSaid('unlock: '+e.name)})});
-  songAhead(); if(!songNow&&songWant!==''){songWant=null; songPick(true)}
+  songAhead.live=true; songAhead(); if(!songNow&&songWant!==''){songWant=null; songPick(true)}
 }
 function songPick(now){
+  songAhead();
   const want=snd&&music==='keys'&&!document.hidden&&ac?songOf(songFor||DATA[idx]):'';   /* no rest while you stay: the song plays on for as long as its album is in front */
   if(want===songWant&&!now)return; songWant=want; clearTimeout(songT);
   const run=()=>{
@@ -993,7 +998,7 @@ function songPick(now){
     if(next)songPlay(decks.find(d=>d!==old)||decks[0],next,true);
     tune(); songAhead()
   };
-  if(now)run(); else songT=setTimeout(run,want?230:40)   /* a quarter of a second after the last change: flicking past three albums starts one song, not three */
+  if(now)run(); else songT=setTimeout(run,want?140:40)   /* a moment after the last change: flicking past three albums starts one song, not three */
 }
 function musicLabel(){const b=$('#mus'); b.dataset.m=music; b.setAttribute('aria-label',JUKE?'Music: '+(music==='none'?'off. Tap to play':'on. Tap to pause'):'Background music: '+(music==='none'?'off':music)+'. Tap to change')}
 function tune(){
