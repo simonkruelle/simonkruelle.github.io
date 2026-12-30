@@ -76,12 +76,12 @@ html.nogl .p-3d,html:not(.plain) .p-3d{display:none}
 .p-card:hover .p-cover{transform:translateY(-4px)}
 .p-card b{display:block;margin-top:16px;font-weight:600;font-size:18px;line-height:1.25}
 .p-card span{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:var(--p-soft)}
-.p-hello .p-wrap{grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:60px;align-items:center;padding-top:84px;padding-bottom:8px}
+.p-hello .p-wrap{grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:60px;align-items:start;padding-top:84px;padding-bottom:8px}
 #plain .p-hello h1{margin-bottom:14px;font-size:clamp(54px,8.6vw,104px);line-height:.94;letter-spacing:-.03em}
 .p-hello .p-kick{margin:0 0 30px;font-size:19px}
 .p-hello .p-notes{font-size:24px;line-height:1.38}
 .p-hello .p-notes+.p-notes{font-size:18px;line-height:1.55}
-.p-ava{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 80px -30px rgba(0,0,0,.9)}
+.p-ava{margin-top:calc(clamp(54px,8.6vw,104px)*.12);width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 80px -30px rgba(0,0,0,.9)}
 .p-text{max-width:66ch;color:var(--p-soft)}
 .p-text p{margin:0 0 12px}
 .p-foot{border-top:1px solid var(--p-line);margin-top:56px}
@@ -89,11 +89,13 @@ html.nogl .p-3d,html:not(.plain) .p-3d{display:none}
 .p-foot a{text-decoration:none;color:var(--p-soft)}
 .p-foot a:hover{color:#fff}
 .p-foot nav{display:flex;flex-wrap:wrap;gap:6px 24px}
+/* wide screens: the portrait is as tall as everything beside it, from the capitals of the name down to the line under the links */
+@media (min-width:1100px){.p-hello .p-wrap{grid-template-columns:calc(246px + clamp(54px,8.6vw,104px)) minmax(0,1fr);gap:58px}}
 @media (max-width:760px){
   .p-wrap{padding:0 22px}
   .p-hero .p-wrap{grid-template-columns:1fr;gap:30px;align-items:start;padding-top:34px;padding-bottom:6px}
   .p-hello .p-wrap{gap:26px;padding-top:40px}
-  .p-hero .p-cover{max-width:290px}.p-ava{max-width:118px}
+  .p-hero .p-cover{max-width:290px}.p-ava{max-width:118px;margin-top:0}
   #plain .p-hello h1{font-size:clamp(48px,15vw,70px)}.p-hello .p-kick{margin-bottom:22px;font-size:18px}
   .p-hello .p-notes{font-size:22px}.p-notes{font-size:20px}.p-notes+.p-notes,.p-hello .p-notes+.p-notes{font-size:18px}
   .p-btns{gap:0 24px}
