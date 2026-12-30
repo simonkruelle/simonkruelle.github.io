@@ -100,8 +100,14 @@ html.nogl .p-3d,html:not(.plain) .p-3d{display:none}
    use/<what>        music-off, sound-off, tilt, sideways, night, turned, plain, legal-imprint, legal-privacy
    visit/<how long>  the whole visit: under-10s ... over-10min;  depth/<n>  albums opened: 0, 1, 2, 3-4, 5plus */
 (function(){
-var off=false;try{off=localStorage.getItem('sk-nocount')==='1'}catch(e){}if(location.hostname!=='simonkruelle.com'||navigator.webdriver||navigator.doNotTrack==='1'||navigator.globalPrivacyControl||document.visibilityState==='prerender')off=true;function out(){try{return localStorage.getItem('sk-nocount')==='1'}catch(e){return false}}function from(){try{var r=document.referrer;return r&&new URL(r).host!==location.host?r:''}catch(e){return ''}}
+var off=false;if(location.hostname!=='simonkruelle.com'||navigator.webdriver||navigator.doNotTrack==='1'||navigator.globalPrivacyControl||document.visibilityState==='prerender')off=true;function out(){try{return localStorage.getItem('sk-nocount')==='1'||!!localStorage.getItem('sk-door')}catch(e){return false}}function from(){try{var r=document.referrer;return r&&new URL(r).host!==location.host?r:''}catch(e){return ''}}
 function send(path,o){if(off||out())return;o=o||{};var u='https://simonkruelle.goatcounter.com/count?p='+encodeURIComponent(path)+'&t='+encodeURIComponent(o.event?path:document.title)+'&e='+(o.event?'true':'false')+'&r='+encodeURIComponent(o.ref||'')+'&s='+encodeURIComponent(screen.width+','+screen.height+','+(window.devicePixelRatio||1))+'&b=0&q='+encodeURIComponent(o.event?'':location.search)+'&rnd='+Math.random().toString(36).slice(2,7);try{if(navigator.sendBeacon&&navigator.sendBeacon(u))return}catch(e){}new Image().src=u}
+function mark(){var m=/^#count=(off|on)$/.exec(location.hash);if(!m)return;   /* from the hub's Access page: keep this browser out of the count, or count it again */
+  try{m[1]==='off'?localStorage.setItem('sk-nocount','1'):localStorage.removeItem('sk-nocount');history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  var d=document.createElement('div');d.setAttribute('role','status');d.textContent=out()?'Visits from this browser are not counted.':'Visits from this browser are counted again.';
+  d.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);z-index:2147483647;max-width:86vw;padding:11px 18px;border-radius:999px;background:#f1f2f4;color:#08090b;font:600 14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center';
+  (document.body||document.documentElement).appendChild(d);setTimeout(function(){d.remove()},7000)}
+mark();addEventListener('hashchange',mark);
 function ev(n){send(n,{event:true})}
 var plain=/\bplain\b/.test(document.documentElement.className), last=location.pathname, t0=Date.now(), opened={}, said={}, at=0, slug='', done=false;
 function once(n){if(!said[n]){said[n]=1;ev(n)}}
