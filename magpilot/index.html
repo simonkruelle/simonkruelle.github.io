@@ -411,9 +411,9 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 .nameline .cat{margin-bottom:0}
 .cvbtn{flex:none;padding:7px 20px;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);font:600 12px var(--sans);text-decoration:none;transition:background .2s}
 .cvbtn:hover{background:rgba(255,255,255,.16)}
+.cvbtns{display:flex;flex:none;gap:6px}.cvbtns .cvbtn{padding:7px 16px}
 .about p{margin:0 0 6px;color:var(--soft)}
 .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 18px!important}
-#aboutlinks{grid-template-columns:repeat(2,1fr)}   /* four of them: GitHub, LinkedIn, Instagram, Email */
 .btns a{display:block;padding:8px 0;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);text-align:center;font:600 12px var(--sans);text-decoration:none;transition:background .2s}
 .btns a:hover{background:rgba(255,255,255,.16)}
 .cap{margin:0 0 10px!important;padding-top:12px;border-top:1px solid var(--line);font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)!important}
@@ -550,7 +550,7 @@ if(/^#arrive=/.test(location.hash)){
                 <li><b>TUM</b><span>Munich</span></li>
               </ul>
             </div>
-            <div class="nameline"><div><h3>Simon Krülle</h3><p class="cat">Robotics M.Sc. @ TUM</p></div><a class="cvbtn" href="Simon_Kruelle_CV.pdf" target="_blank" rel="noopener" type="application/pdf" aria-label="CV as a PDF">CV</a></div>   <!-- the public version of the CV: no address, phone, birth date or signature -->
+            <div class="nameline"><div><h3>Simon Krülle</h3><p class="cat">Robotics M.Sc. @ TUM</p></div><span class="cvbtns"><a class="cvbtn" id="mailbtn" href="impressum.html" aria-label="Write an email">Mail</a><a class="cvbtn" href="Simon_Kruelle_CV.pdf" target="_blank" rel="noopener" type="application/pdf" aria-label="CV as a PDF">CV</a></span></div>   <!-- the public version of the CV: no address, phone, birth date or signature -->
             <p>I work on dexterous robot hands and on robots that learn from human demonstration, and I like to build the hardware too.</p>
             <p>Cognitive science background. Into human-robot interaction, rehabilitation and bio-inspired robots.</p>
             <p class="btns" id="aboutlinks"></p>
@@ -831,7 +831,8 @@ function build(){
     Instagram:'<path d="M2 6.3a1.6 1.6 0 0 1 1.6-1.6h1.3l1-1.6h4.2l1 1.6h1.3A1.6 1.6 0 0 1 14 6.3v5a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.3z"/><circle cx="8" cy="8.7" r="2.4"/>',
     CV:'<path d="M4 2.2h5.3L12 4.9v8.9H4z"/><path d="M9.2 2.4v2.7h2.6M6.2 8.2h3.6M6.2 10.7h3.6"/>'};   /* a sheet of paper: the CV is one tap away from everywhere */
   $('#links').innerHTML=[['CV','Simon_Kruelle_CV.pdf']].concat(LINKS).map(l=>`<a href="${esc(l[1])}" ${l[0]==='CV'?'target="_blank" rel="noopener" type="application/pdf"':'rel="me noopener"'} title="${esc(l[0])}" aria-label="${esc(l[0])}">${IC[l[0]]?`<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${IC[l[0]]}</svg>`:''}<span>${esc(l[0])}</span></a>`).join('');
-  $('#aboutlinks').innerHTML=html+`<a href="${'mai'+'lto:'+['simon.kruelle','web'].join('+')+String.fromCharCode(64)+'gmail.com'}">Email</a>`;   /* the address of the imprint, put together here so that address collectors do not read it from the page */
+  $('#aboutlinks').innerHTML=html;
+  $('#mailbtn').href='mai'+'lto:'+['simon.kruelle','web'].join('+')+String.fromCharCode(64)+'gmail.com';   /* Mail, next to the CV: the address of the imprint, put together here so that address collectors do not read it from the page */
   /* About: the numbers and the grid of covers come from the same album list */
   $('#nalb').textContent=DATA.length; $('#ntr').textContent=DATA.reduce((n,a)=>n+a.tr.length,0);
   const grid=$('#grid'); grid.innerHTML='';
