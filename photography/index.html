@@ -68,6 +68,11 @@ html.nogl .p-3d,html:not(.plain) .p-3d{display:none}
 .p-tracks h2{margin:0;font-weight:400;font-size:26px;line-height:1.25;letter-spacing:-.008em}
 .p-tracks p{margin:10px 0 0;max-width:62ch;color:var(--p-soft)}
 .p-tracks img,.p-tracks video{margin-top:20px;width:100%;border-radius:7px;background:#05070f;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.p-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px;margin-top:20px}
+.p-thumbs a{display:block;aspect-ratio:1;background:#05070f;border-radius:3px;overflow:hidden}
+.p-tracks .p-thumbs img{display:block;margin:0;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none;transition:opacity .15s}
+.p-thumbs a:hover img{opacity:.82}.p-thumbs a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.p-tag{margin-left:12px;font-size:15px;letter-spacing:0;color:var(--p-soft);white-space:nowrap}
 .p-music{margin:30px 0 0;font-size:15px;color:var(--p-dim)}
 .p-music a{color:var(--p-soft)}
 .p-more{margin-top:44px;padding-top:26px;padding-bottom:20px}
@@ -104,7 +109,7 @@ html.nogl .p-3d,html:not(.plain) .p-3d{display:none}
   .p-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 18px}
   .p-card b{margin-top:13px;font-size:17px}.p-card span{font-size:14.5px}
   .p-nav{font-size:15.5px}.p-nav a{padding:8px 8px}.p-me span{display:none}.p-nav .p-3d{margin-left:6px;padding:6px 14px}
-  .p-tracks li{grid-template-columns:42px minmax(0,1fr);padding:26px 0}.p-n,.p-tracks h2{font-size:23px}
+  .p-tracks li{grid-template-columns:42px minmax(0,1fr);padding:26px 0}.p-n,.p-tracks h2{font-size:23px}.p-thumbs{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.p-tag{font-size:14px;margin-left:10px}
 }
 @media (prefers-reduced-motion:reduce){.p-card .p-cover{transition:none}}
 </style>
@@ -356,6 +361,8 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 .dotbtn.waits{animation:waits 1.5s ease-in-out infinite}
 @keyframes waits{50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 5px rgba(255,255,255,.16)}}
 @media (prefers-reduced-motion:reduce){.dotbtn.waits{animation:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.95)}}
+.dotbtn.beckons{animation:waits 1.5s ease-in-out 5}   /* the tilt button on an album with a scene: five slow rings, then quiet again */
+@media (prefers-reduced-motion:reduce){.dotbtn.beckons{animation:none}}
 .dotbtn[hidden]{display:none}
 #snd[data-on="1"] .off,#snd[data-on="0"] .on{display:none}
 .view{min-height:0}
@@ -411,8 +418,22 @@ html.opened .dock button:nth-child(5){animation-delay:.36s}
 .tr-list li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .tr-list .n{font:400 11px var(--mono);color:var(--dim);color:color-mix(in srgb,var(--c) 62%,#fff);font-variant-numeric:tabular-nums;padding-top:2px}
 .tr-list p{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.tr-list .note{margin-left:9px;font:400 11px var(--mono);letter-spacing:.04em;color:var(--dim);white-space:nowrap}
 /* a track can show a picture or a short silent clip: full width under its lines, upright like a phone photo */
 .tr-list .shot{grid-column:1/-1;display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-top:10px;background:rgba(255,255,255,.06)}
+/* a photo album (ph:1 in the album): a track shows its pictures as a grid of small squares, and a tap shows one large on the whole screen, uncut */
+.tr-list .thumbs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:10px;border-radius:10px;overflow:hidden}
+.tr-list .thumbs button{display:block;aspect-ratio:1;padding:0;background:rgba(255,255,255,.06);cursor:zoom-in}
+.tr-list .thumbs img{display:block;width:100%;height:100%;object-fit:cover}
+.tr-list .thumbs .held{position:relative}.tr-list .thumbs .held::after{content:'not public';position:absolute;left:4px;bottom:4px;padding:1px 5px;border-radius:3px;font:400 9px var(--mono);color:#fff;background:rgba(0,0,0,.62)}   /* the hub only: a picture marked hold:1 never reaches the public album */
+html.wide .tr-list .thumbs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.look{position:absolute;inset:0;z-index:3;background:#000;touch-action:none;animation:fade .2s}
+.look[hidden]{display:none}
+/* picture and bar are placed by hand: left to a grid, Safari gave the picture the whole height and laid the bar over its lower edge */
+.look img{position:absolute;left:0;top:20px;display:block;width:100%;height:calc(100% - 76px);object-fit:contain;cursor:zoom-out;-webkit-user-select:none;user-select:none}
+.look nav{position:absolute;left:0;right:0;bottom:0;height:56px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 16px 14px;font:400 11px var(--mono);letter-spacing:.08em;color:var(--dim)}
+.look nav button{width:52px;height:40px;font-size:24px;line-height:1;color:var(--ink)}
+html.wide .look img{top:8px;height:calc(100% - 52px)}html.wide .look nav{height:44px;padding:0 22px 8px}
 .more{display:inline-block;margin:16px 16px 0 0;color:var(--accent);text-underline-offset:3px}
 .go{display:block;margin:0 0 18px;padding:11px 14px;border-radius:12px;background:var(--c,var(--ink));color:var(--k,var(--glass));text-align:center;font:600 13px var(--sans);text-decoration:none;transition:opacity .2s}
 .go:hover{opacity:.86}
@@ -507,6 +528,9 @@ if(/^#arrive=/.test(location.hash)){
 </script>
 <style>
 .bw body{filter:grayscale(1)}
+.bw.hue body{filter:none}   /* a photo album keeps the colours of its pictures: there only the room and the cover shelf are black and white */
+.bw.hue #outdoors,.bw.hue #lib{filter:grayscale(1)}
+.bw.hue .scene.reading #outdoors{filter:grayscale(1) blur(5px)}
 #outdoors{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;transition:filter .5s ease,transform .5s ease}
 .scene.reading #outdoors{filter:blur(5px);transform:scale(1.04)}   /* an open album: the scene stands still and goes softly out of focus (a little larger, so its blurred rim stays outside the page) */
 .outside #world *{pointer-events:none;animation-play-state:paused}
@@ -525,7 +549,7 @@ if(/^#arrive=/.test(location.hash)){
 .night.there body{background:#0b111d}
 </style></head>
 <body>
-<noscript><img src="https://simonkruelle.goatcounter.com/count?p=/photography/&amp;t=Photography" alt="" width="1" height="1" style="position:absolute;opacity:0"></noscript><div id="plain" style="--c:#ffffff;--k:#14151a"><header class="p-top"><div class="p-wrap"><a class="p-me" href="/"><svg class="p-mark" viewBox="0 0 64 64" aria-hidden="true"><mask id="p-m"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M32 32m17.0 0.0l9.0 0.0"/><path d="M32 32m14.7 8.5l7.8 4.5"/><path d="M32 32m8.5 14.7l4.5 7.8"/><path d="M32 32m-0.0 17.0l-0.0 9.0"/><path d="M32 32m-8.5 14.7l-4.5 7.8"/><path d="M32 32m-14.7 8.5l-7.8 4.5"/><path d="M32 32m-17.0 -0.0l-9.0 -0.0"/><path d="M32 32m-14.7 -8.5l-7.8 -4.5"/><path d="M32 32m-8.5 -14.7l-4.5 -7.8"/><path d="M32 32m0.0 -17.0l0.0 -9.0"/><path d="M32 32m8.5 -14.7l4.5 -7.8"/><path d="M32 32m14.7 -8.5l7.8 -4.5"/></g><circle cx="32" cy="32" r="11.5" fill="currentColor" mask="url(#p-m)"/><circle cx="41.3" cy="22.7" r="3.6" fill="currentColor"/></svg><span>Simon Krülle</span></a><nav class="p-nav" aria-label="Sections"><a href="/">Portfolio</a><a href="/about/">About</a><a href="/Simon_Kruelle_CV.pdf" type="application/pdf">CV</a><a class="p-3d" href="/photography/?player">Player</a></nav></div></header><main><article><section class="p-hero"><div class="p-wrap"><img class="p-cover" src="/art/photography.png" width="640" height="640" alt="Cover of the album Photography" style="--c:#ffffff;--k:#14151a"><div><p class="p-kick">Film and digital</p><h1>Photography</h1><p class="p-notes">I shoot film, mostly at 28 mm, and develop black-and-white film at home. Digital and video come along too.</p><p class="p-btns"><a class="p-btn" href="https://www.instagram.com/simonkruelle/" rel="noopener">Open Instagram</a></p></div></div></section><section class="p-wrap p-body"><h2 class="p-cap">Tracks</h2><ol class="p-tracks"><li><span class="p-n">01</span><div><h2>Film</h2><p>Black and white, developed at home.</p></div></li><li><span class="p-n">02</span><div><h2>Digital</h2></div></li><li><span class="p-n">03</span><div><h2>Video</h2></div></li></ol><p class="p-music">Music in the player: <a href="https://www.silvermansound.com" rel="noopener">Tomorrow&#x27;s Times</a> · Shane Ivers · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></p></section></article><section class="p-wrap p-more"><h2 class="p-cap">More albums</h2><div class="p-grid"><a class="p-card" href="/dex-sbto/"><img class="p-cover" src="/art/dex-sbto.png" width="640" height="640" alt="Cover of the album dex-sbto" style="--c:#2f5bff;--k:#fff" loading="lazy"><b>dex-sbto</b><span>Master&#x27;s thesis · TUM · 2026–27</span></a><a class="p-card" href="/wuji-quartet/"><img class="p-cover" src="/art/wuji-quartet.png" width="640" height="640" alt="Cover of the album Wuji-Quartet" style="--c:#ff4f9a;--k:#fff" loading="lazy"><b>Wuji-Quartet</b><span>Hackathon · Leukerbad Robotics Carnival · Nov 2026</span></a><a class="p-card" href="/magpilot/"><img class="p-cover" src="/art/magpilot.png" width="640" height="640" alt="Cover of the album MagPilot" style="--c:#8b4dff;--k:#fff" loading="lazy"><b>MagPilot</b><span>Guided research · TUM · winter 2026/27</span></a><a class="p-card" href="/dodo-alive/"><img class="p-cover" src="/art/dodo-alive.png" width="640" height="640" alt="Cover of the album Dodo Alive" style="--c:#ff7a1a;--k:#fff" loading="lazy"><b>Dodo Alive</b><span>Robotics practical · ATARI chair, TUM · 2025–26</span></a><a class="p-card" href="/neural-grasps/"><img class="p-cover" src="/art/neural-grasps.png" width="640" height="640" alt="Cover of the album Neural_Grasps" style="--c:#62dccb;--k:#14151a" loading="lazy"><b>Neural_Grasps</b><span>Bachelor thesis · University of Tübingen · 2024</span></a><a class="p-card" href="/chess-vision/"><img class="p-cover" src="/art/chess-vision.png" width="640" height="640" alt="Cover of the album Chess Vision" style="--c:#ffd034;--k:#14151a" loading="lazy"><b>Chess Vision</b><span>Research assistant · Cognitive Systems, Tübingen · 2023–24</span></a><a class="p-card" href="/cr-v-camper/"><img class="p-cover" src="/art/cr-v-camper.png" width="640" height="640" alt="Cover of the album CR-V Camper" style="--c:#1ea85a;--k:#fff" loading="lazy"><b>CR-V Camper</b><span>Build · Honda CR-V, 2002</span></a></div></section></main><footer class="p-foot"><div class="p-wrap"><span>Simon Krülle, Munich</span><nav aria-label="Links"><a href="https://github.com/simonkruelle" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/simonkruelle/" rel="me noopener">LinkedIn</a><a href="https://www.instagram.com/simonkruelle/" rel="me noopener">Instagram</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a></nav></div></footer></div>
+<noscript><img src="https://simonkruelle.goatcounter.com/count?p=/photography/&amp;t=Photography" alt="" width="1" height="1" style="position:absolute;opacity:0"></noscript><div id="plain" style="--c:#ffffff;--k:#14151a"><header class="p-top"><div class="p-wrap"><a class="p-me" href="/"><svg class="p-mark" viewBox="0 0 64 64" aria-hidden="true"><mask id="p-m"><rect width="64" height="64" fill="#fff"/><circle cx="41.3" cy="22.7" r="6.1" fill="#000"/></mask><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M32 32m17.0 0.0l9.0 0.0"/><path d="M32 32m14.7 8.5l7.8 4.5"/><path d="M32 32m8.5 14.7l4.5 7.8"/><path d="M32 32m-0.0 17.0l-0.0 9.0"/><path d="M32 32m-8.5 14.7l-4.5 7.8"/><path d="M32 32m-14.7 8.5l-7.8 4.5"/><path d="M32 32m-17.0 -0.0l-9.0 -0.0"/><path d="M32 32m-14.7 -8.5l-7.8 -4.5"/><path d="M32 32m-8.5 -14.7l-4.5 -7.8"/><path d="M32 32m0.0 -17.0l0.0 -9.0"/><path d="M32 32m8.5 -14.7l4.5 -7.8"/><path d="M32 32m14.7 -8.5l7.8 -4.5"/></g><circle cx="32" cy="32" r="11.5" fill="currentColor" mask="url(#p-m)"/><circle cx="41.3" cy="22.7" r="3.6" fill="currentColor"/></svg><span>Simon Krülle</span></a><nav class="p-nav" aria-label="Sections"><a href="/">Portfolio</a><a href="/about/">About</a><a href="/Simon_Kruelle_CV.pdf" type="application/pdf">CV</a><a class="p-3d" href="/photography/?player">Player</a></nav></div></header><main><article><section class="p-hero"><div class="p-wrap"><img class="p-cover" src="/art/photography.png" width="640" height="640" alt="Cover of the album Photography" style="--c:#ffffff;--k:#14151a"><div><p class="p-kick">Film and digital</p><h1>Photography</h1><p class="p-notes">I shoot film, mostly at 28 mm, and develop black-and-white film at home. Digital and video come along too.</p><p class="p-btns"><a class="p-btn" href="https://www.instagram.com/simonkruelle/" rel="noopener">Open Instagram</a></p></div></div></section><section class="p-wrap p-body"><h2 class="p-cap">Tracks</h2><ol class="p-tracks"><li><span class="p-n">01</span><div><h2>Skies</h2><div class="p-thumbs"><a href="/albums/photography/volcano.jpg"><img src="/albums/photography/volcano-t.jpg" alt="A volcano in low sun behind flax flowers" width="320" height="320" loading="lazy"></a><a href="/albums/photography/lifebuoy.jpg"><img src="/albums/photography/lifebuoy-t.jpg" alt="An orange lifebuoy case in low sun" width="320" height="320" loading="lazy"></a><a href="/albums/photography/cloud.jpg"><img src="/albums/photography/cloud-t.jpg" alt="One lit cloud over an empty road, the sun low" width="320" height="320" loading="lazy"></a><a href="/albums/photography/beach-dusk.jpg"><img src="/albums/photography/beach-dusk-t.jpg" alt="A dark beach under a purple and yellow sky, two small figures by the surf" width="320" height="320" loading="lazy"></a><a href="/albums/photography/mountain-road.jpg"><img src="/albums/photography/mountain-road-t.jpg" alt="A road curving between dark mountains under a pink sky, a motorbike parked beside it" width="320" height="320" loading="lazy"></a><a href="/albums/photography/moon.jpg"><img src="/albums/photography/moon-t.jpg" alt="A thin moon and a bright point of light in a purple sky over dark hills" width="320" height="320" loading="lazy"></a><a href="/albums/photography/car-and-sky.jpg"><img src="/albums/photography/car-and-sky-t.jpg" alt="The front of a car and a ladder as silhouettes under a blue and orange sky" width="320" height="320" loading="lazy"></a><a href="/albums/photography/courtyard.jpg"><img src="/albums/photography/courtyard-t.jpg" alt="A courtyard under a violet sky with lit arcades and three white domes" width="320" height="320" loading="lazy"></a><a href="/albums/photography/white-dome.jpg"><img src="/albums/photography/white-dome-t.jpg" alt="A white domed building catching low sun above a pond" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">02</span><div><h2>Mountains</h2><div class="p-thumbs"><a href="/albums/photography/helicopter.jpg"><img src="/albums/photography/helicopter-t.jpg" alt="A rescue helicopter landing in a volcanic crater in a cloud of dust, in black and white" width="320" height="320" loading="lazy"></a><a href="/albums/photography/bivouac.jpg"><img src="/albums/photography/bivouac-t.jpg" alt="Jagged peaks in low sun, seen from a sleeping bag" width="320" height="320" loading="lazy"></a><a href="/albums/photography/snow-fields.jpg"><img src="/albums/photography/snow-fields-t.jpg" alt="Snow fields and far peaks under streaked clouds, someone with a hat looking on" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">03</span><div><h2>Water</h2><div class="p-thumbs"><a href="/albums/photography/kayaks.jpg"><img src="/albums/photography/kayaks-t.jpg" alt="A yellow kayak on a slipway, boats and a far skyline behind" width="320" height="320" loading="lazy"></a><a href="/albums/photography/lifeguard.jpg"><img src="/albums/photography/lifeguard-t.jpg" alt="A lifeguard tower with a skyline in its window, under a pale sky" width="320" height="320" loading="lazy"></a><a href="/albums/photography/lake-back.jpg"><img src="/albums/photography/lake-back-t.jpg" alt="Someone with a hat, seen from behind, at a turquoise lake" width="320" height="320" loading="lazy"></a><a href="/albums/photography/lighthouse-white.jpg"><img src="/albums/photography/lighthouse-white-t.jpg" alt="A white lighthouse above a blue sea, seen between flax stalks" width="320" height="320" loading="lazy"></a><a href="/albums/photography/fern.jpg"><img src="/albums/photography/fern-t.jpg" alt="A fern frond as a silhouette above a blue lake" width="320" height="320" loading="lazy"></a><a href="/albums/photography/lake-flowers.jpg"><img src="/albums/photography/lake-flowers-t.jpg" alt="Blue flowers above a turquoise lake under rain clouds" width="320" height="320" loading="lazy"></a><a href="/albums/photography/river-boats.jpg"><img src="/albums/photography/river-boats-t.jpg" alt="Two rowing boats on a green river, the sun coming through hanging roots" width="320" height="320" loading="lazy"></a><a href="/albums/photography/palm.jpg"><img src="/albums/photography/palm-t.jpg" alt="A leaning palm on a beach, in black and white" width="320" height="320" loading="lazy"></a><a href="/albums/photography/roofs.jpg"><img src="/albums/photography/roofs-t.jpg" alt="Tiled roofs above a bay with boats and a white village" width="320" height="320" loading="lazy"></a><a href="/albums/photography/boats.jpg"><img src="/albums/photography/boats-t.jpg" alt="Painted fishing boats pulled up on the shore" width="320" height="320" loading="lazy"></a><a href="/albums/photography/cliff.jpg"><img src="/albums/photography/cliff-t.jpg" alt="Someone on a cliff above a long surf beach" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">04</span><div><h2>Colors &amp; Textures</h2><div class="p-thumbs"><a href="/albums/photography/lighthouse-stone.jpg"><img src="/albums/photography/lighthouse-stone-t.jpg" alt="A sandstone lighthouse behind flowering bushes" width="320" height="320" loading="lazy"></a><a href="/albums/photography/lanterns.jpg"><img src="/albums/photography/lanterns-t.jpg" alt="A ball of coloured lanterns hanging in a wooden hall" width="320" height="320" loading="lazy"></a><a href="/albums/photography/glass.jpg"><img src="/albums/photography/glass-t.jpg" alt="Blurred shapes of colour behind patterned glass" width="320" height="320" loading="lazy"></a><a href="/albums/photography/cloth.jpg"><img src="/albums/photography/cloth-t.jpg" alt="Red and white strips of cloth fanning out against the sky" width="320" height="320" loading="lazy"></a><a href="/albums/photography/arches.jpg"><img src="/albums/photography/arches-t.jpg" alt="Pointed arches in warm light with a city behind" width="320" height="320" loading="lazy"></a><a href="/albums/photography/blue-lane.jpg"><img src="/albums/photography/blue-lane-t.jpg" alt="A narrow blue lane with steps and a wall painting" width="320" height="320" loading="lazy"></a><a href="/albums/photography/fort.jpg"><img src="/albums/photography/fort-t.jpg" alt="A red fort with a flag under a branch, in low sun" width="320" height="320" loading="lazy"></a><a href="/albums/photography/corridor.jpg"><img src="/albums/photography/corridor-t.jpg" alt="A row of doorways in a red sandstone corridor" width="320" height="320" loading="lazy"></a><a href="/albums/photography/goat.jpg"><img src="/albums/photography/goat-t.jpg" alt="A goat on stone steps that stick out of a pink wall" width="320" height="320" loading="lazy"></a><a href="/albums/photography/school-gate.jpg"><img src="/albums/photography/school-gate-t.jpg" alt="A blue gate painted with letters and shapes, open onto a coloured lane" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">05</span><div><h2>Cities</h2><div class="p-thumbs"><a href="/albums/photography/ceiling.jpg"><img src="/albums/photography/ceiling-t.jpg" alt="A wooden ceiling and a glass front with high-rises behind" width="320" height="320" loading="lazy"></a><a href="/albums/photography/river.jpg"><img src="/albums/photography/river-t.jpg" alt="A city river with a bridge and a flag, seen from a boat" width="320" height="320" loading="lazy"></a><a href="/albums/photography/marquee.jpg"><img src="/albums/photography/marquee-t.jpg" alt="A theatre sign and marquee between high-rises" width="320" height="320" loading="lazy"></a><a href="/albums/photography/drawbridge.jpg"><img src="/albums/photography/drawbridge-t.jpg" alt="A raised iron bridge and high-rises, seen from a boat with a flag" width="320" height="320" loading="lazy"></a><a href="/albums/photography/mirror-sculpture.jpg"><img src="/albums/photography/mirror-sculpture-t.jpg" alt="A mirrored sculpture on a square, the sky and the visitors in it" width="320" height="320" loading="lazy"></a><a href="/albums/photography/atrium.jpg"><img src="/albums/photography/atrium-t.jpg" alt="A curved wooden atrium seen from below" width="320" height="320" loading="lazy"></a><a href="/albums/photography/bridge-tower.jpg"><img src="/albums/photography/bridge-tower-t.jpg" alt="A red iron bridge tower seen from below" width="320" height="320" loading="lazy"></a><a href="/albums/photography/aeroplane.jpg"><img src="/albums/photography/aeroplane-t.jpg" alt="An old aeroplane hanging in a museum hall that was a church" width="320" height="320" loading="lazy"></a><a href="/albums/photography/pastel-street.jpg"><img src="/albums/photography/pastel-street-t.jpg" alt="A street of pastel houses with a yellow bus and people crossing" width="320" height="320" loading="lazy"></a><a href="/albums/photography/towers.jpg"><img src="/albums/photography/towers-t.jpg" alt="Pink residential towers seen from below" width="320" height="320" loading="lazy"></a><a href="/albums/photography/harbour-palms.jpg"><img src="/albums/photography/harbour-palms-t.jpg" alt="A city on a harbour, seen through palms" width="320" height="320" loading="lazy"></a><a href="/albums/photography/peak.jpg"><img src="/albums/photography/peak-t.jpg" alt="A glass building, the roof of a tram and a skyline below" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">06</span><div><h2>After dark</h2><div class="p-thumbs"><a href="/albums/photography/neon.jpg"><img src="/albums/photography/neon-t.jpg" alt="A neon-lit bar front at night" width="320" height="320" loading="lazy"></a><a href="/albums/photography/red-hotel.jpg"><img src="/albums/photography/red-hotel-t.jpg" alt="A hotel entrance at night, the whole yard lit red" width="320" height="320" loading="lazy"></a><a href="/albums/photography/casino.jpg"><img src="/albums/photography/casino-t.jpg" alt="A casino front covered in neon at night" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">07</span><div><h2>Animals</h2><div class="p-thumbs"><a href="/albums/photography/buffalo.jpg"><img src="/albums/photography/buffalo-t.jpg" alt="Two water buffalo walking over a paved bridge towards the camera" width="320" height="320" loading="lazy"></a><a href="/albums/photography/striped-butterfly.jpg"><img src="/albums/photography/striped-butterfly-t.jpg" alt="A black and yellow striped butterfly on a pink bud" width="320" height="320" loading="lazy"></a><a href="/albums/photography/butterfly.jpg"><img src="/albums/photography/butterfly-t.jpg" alt="An orange butterfly on a flower" width="320" height="320" loading="lazy"></a><a href="/albums/photography/beach-cow.jpg"><img src="/albums/photography/beach-cow-t.jpg" alt="A cow lying on a beach" width="320" height="320" loading="lazy"></a><a href="/albums/photography/kitten.jpg"><img src="/albums/photography/kitten-t.jpg" alt="A ginger kitten asleep on a lap" width="320" height="320" loading="lazy"></a><a href="/albums/photography/puppy.jpg"><img src="/albums/photography/puppy-t.jpg" alt="A yawning puppy on a lap beside a bowl of fruit" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">08</span><div><h2>Wheels</h2><div class="p-thumbs"><a href="/albums/photography/blue-off-roader.jpg"><img src="/albums/photography/blue-off-roader-t.jpg" alt="A blue and cream off-roader with surfboards on a meadow, sheep behind" width="320" height="320" loading="lazy"></a><a href="/albums/photography/motorbike.jpg"><img src="/albums/photography/motorbike-t.jpg" alt="A motorbike before an orange wall with white lattice windows" width="320" height="320" loading="lazy"></a><a href="/albums/photography/bike-in-field.jpg"><img src="/albums/photography/bike-in-field-t.jpg" alt="A black and chrome motorbike on dry grass" width="320" height="320" loading="lazy"></a><a href="/albums/photography/scooter.jpg"><img src="/albums/photography/scooter-t.jpg" alt="A red scooter with a bag of white lotus flowers at its handlebar" width="320" height="320" loading="lazy"></a><a href="/albums/photography/surf-car.jpg"><img src="/albums/photography/surf-car-t.jpg" alt="A yellow off-roader with surfboards on its roof before a white wall" width="320" height="320" loading="lazy"></a><a href="/albums/photography/off-roader.jpg"><img src="/albums/photography/off-roader-t.jpg" alt="A lifted black off-roader with a roof tent, between trees" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">09</span><div><h2>Mirrors</h2><div class="p-thumbs"><a href="/albums/photography/mirror-station.jpg"><img src="/albums/photography/mirror-station-t.jpg" alt="Self-portrait in a round traffic mirror in an underground station" width="320" height="320" loading="lazy"></a><a href="/albums/photography/print.jpg"><img src="/albums/photography/print-t.jpg" alt="A black-and-white print: someone with a camera in front of the face" width="320" height="320" loading="lazy"></a><a href="/albums/photography/mirror-film.jpg"><img src="/albums/photography/mirror-film-t.jpg" alt="Self-portrait in a round mirror, the camera in front of the face, black and white" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">10</span><div><h2>Portraits<span class="p-tag">Coming soon</span></h2></div></li><li><span class="p-n">11</span><div><h2>Together</h2><div class="p-thumbs"><a href="/albums/photography/wood-shed.jpg"><img src="/albums/photography/wood-shed-t.jpg" alt="Two people in a wood shed" width="320" height="320" loading="lazy"></a><a href="/albums/photography/raclette.jpg"><img src="/albums/photography/raclette-t.jpg" alt="Three people at a table with a raclette grill, from above" width="320" height="320" loading="lazy"></a><a href="/albums/photography/punt.jpg"><img src="/albums/photography/punt-t.jpg" alt="Two men on a punt on a river" width="320" height="320" loading="lazy"></a><a href="/albums/photography/meadow.jpg"><img src="/albums/photography/meadow-t.jpg" alt="A group of young people on a meadow, behind bottles and flowers" width="320" height="320" loading="lazy"></a><a href="/albums/photography/tattoo.jpg"><img src="/albums/photography/tattoo-t.jpg" alt="A tattoo being drawn at a camping table under a tarp" width="320" height="320" loading="lazy"></a><a href="/albums/photography/hoop.jpg"><img src="/albums/photography/hoop-t.jpg" alt="Two young men at night under a basketball hoop, in black and white" width="320" height="320" loading="lazy"></a><a href="/albums/photography/summit.jpg"><img src="/albums/photography/summit-t.jpg" alt="Friends lying in the sun on a mountain top" width="320" height="320" loading="lazy"></a><a href="/albums/photography/sea-wall.jpg"><img src="/albums/photography/sea-wall-t.jpg" alt="Four friends on a wall above a village by the sea" width="320" height="320" loading="lazy"></a><a href="/albums/photography/crossing.jpg"><img src="/albums/photography/crossing-t.jpg" alt="Four friends walking over a zebra crossing in a mountain village" width="320" height="320" loading="lazy"></a></div></div></li><li><span class="p-n">12</span><div><h2>Collages<span class="p-tag">Coming soon</span></h2></div></li></ol><p class="p-music">Music in the player: <a href="https://www.silvermansound.com" rel="noopener">Tomorrow&#x27;s Times</a> · Shane Ivers · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></p></section></article><section class="p-wrap p-more"><h2 class="p-cap">More albums</h2><div class="p-grid"><a class="p-card" href="/dex-sbto/"><img class="p-cover" src="/art/dex-sbto.png" width="640" height="640" alt="Cover of the album dex-sbto" style="--c:#2f5bff;--k:#fff" loading="lazy"><b>dex-sbto</b><span>Master&#x27;s thesis · TUM · 2026–27</span></a><a class="p-card" href="/wuji-quartet/"><img class="p-cover" src="/art/wuji-quartet.png" width="640" height="640" alt="Cover of the album Wuji-Quartet" style="--c:#ff4f9a;--k:#fff" loading="lazy"><b>Wuji-Quartet</b><span>Hackathon · Leukerbad Robotics Carnival · Nov 2026</span></a><a class="p-card" href="/magpilot/"><img class="p-cover" src="/art/magpilot.png" width="640" height="640" alt="Cover of the album MagPilot" style="--c:#8b4dff;--k:#fff" loading="lazy"><b>MagPilot</b><span>Guided research · TUM · winter 2026/27</span></a><a class="p-card" href="/dodo-alive/"><img class="p-cover" src="/art/dodo-alive.png" width="640" height="640" alt="Cover of the album Dodo Alive" style="--c:#ff7a1a;--k:#fff" loading="lazy"><b>Dodo Alive</b><span>Robotics practical · ATARI chair, TUM · 2025–26</span></a><a class="p-card" href="/neural-grasps/"><img class="p-cover" src="/art/neural-grasps.png" width="640" height="640" alt="Cover of the album Neural_Grasps" style="--c:#62dccb;--k:#14151a" loading="lazy"><b>Neural_Grasps</b><span>Bachelor thesis · University of Tübingen · 2024</span></a><a class="p-card" href="/chess-vision/"><img class="p-cover" src="/art/chess-vision.png" width="640" height="640" alt="Cover of the album Chess Vision" style="--c:#ffd034;--k:#14151a" loading="lazy"><b>Chess Vision</b><span>Research assistant · Cognitive Systems, Tübingen · 2023–24</span></a><a class="p-card" href="/cr-v-camper/"><img class="p-cover" src="/art/cr-v-camper.png" width="640" height="640" alt="Cover of the album CR-V Camper" style="--c:#1ea85a;--k:#fff" loading="lazy"><b>CR-V Camper</b><span>Build · Honda CR-V, 2002</span></a></div></section></main><footer class="p-foot"><div class="p-wrap"><span>Simon Krülle, Munich</span><nav aria-label="Links"><a href="https://github.com/simonkruelle" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/simonkruelle/" rel="me noopener">LinkedIn</a><a href="https://www.instagram.com/simonkruelle/" rel="me noopener">Instagram</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a></nav></div></footer></div>
 <div id="veil" aria-hidden="true"></div>
 <div class="scene" id="scene">
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
@@ -712,9 +736,93 @@ const DATA=[
       ['Out there',['Wild camping in the mountains, ski days in winter.'],'albums/cr-v-camper/ski.jpg'],
       ['The view',['Seen from the boot: horses grazing in the evening light.'],{v:'albums/cr-v-camper/out-there.mp4',p:'albums/cr-v-camper/out-there.jpg'}],
       ['Last light',['Dusk in the mountains, the peaks still lit.'],'albums/cr-v-camper/dusk.jpg']]},
- {k:'work',t:'Photography',s:'Film and digital',g:'PH',h:0,
+ {k:'work',t:'Photography',s:'Film and digital',g:'PH',h:0,ph:1,
   n:'I shoot film, mostly at 28 mm, and develop black-and-white film at home. Digital and video come along too.',
-  tr:[['Film',['Black and white, developed at home.']],'Digital','Video']}
+  tr:[
+   ['Skies',[],[
+    {i:'albums/photography/volcano.jpg',a:'A volcano in low sun behind flax flowers'},
+    {i:'albums/photography/lifebuoy.jpg',a:'An orange lifebuoy case in low sun'},
+    {i:'albums/photography/cloud.jpg',a:'One lit cloud over an empty road, the sun low'},
+    {i:'albums/photography/beach-dusk.jpg',a:'A dark beach under a purple and yellow sky, two small figures by the surf'},
+    {i:'albums/photography/mountain-road.jpg',a:'A road curving between dark mountains under a pink sky, a motorbike parked beside it'},
+    {i:'albums/photography/moon.jpg',a:'A thin moon and a bright point of light in a purple sky over dark hills'},
+    {i:'albums/photography/car-and-sky.jpg',a:'The front of a car and a ladder as silhouettes under a blue and orange sky'},
+    {i:'albums/photography/courtyard.jpg',a:'A courtyard under a violet sky with lit arcades and three white domes'},
+    {i:'albums/photography/white-dome.jpg',a:'A white domed building catching low sun above a pond'}]],
+   ['Mountains',[],[
+    {i:'albums/photography/helicopter.jpg',a:'A rescue helicopter landing in a volcanic crater in a cloud of dust, in black and white'},
+    {i:'albums/photography/bivouac.jpg',a:'Jagged peaks in low sun, seen from a sleeping bag'},
+    {i:'albums/photography/snow-fields.jpg',a:'Snow fields and far peaks under streaked clouds, someone with a hat looking on'}]],
+   ['Water',[],[
+    {i:'albums/photography/kayaks.jpg',a:'A yellow kayak on a slipway, boats and a far skyline behind'},
+    {i:'albums/photography/lifeguard.jpg',a:'A lifeguard tower with a skyline in its window, under a pale sky'},
+    {i:'albums/photography/lake-back.jpg',a:'Someone with a hat, seen from behind, at a turquoise lake'},
+    {i:'albums/photography/lighthouse-white.jpg',a:'A white lighthouse above a blue sea, seen between flax stalks'},
+    {i:'albums/photography/fern.jpg',a:'A fern frond as a silhouette above a blue lake'},
+    {i:'albums/photography/lake-flowers.jpg',a:'Blue flowers above a turquoise lake under rain clouds'},
+    {i:'albums/photography/river-boats.jpg',a:'Two rowing boats on a green river, the sun coming through hanging roots'},
+    {i:'albums/photography/palm.jpg',a:'A leaning palm on a beach, in black and white'},
+    {i:'albums/photography/roofs.jpg',a:'Tiled roofs above a bay with boats and a white village'},
+    {i:'albums/photography/boats.jpg',a:'Painted fishing boats pulled up on the shore'},
+    {i:'albums/photography/cliff.jpg',a:'Someone on a cliff above a long surf beach'}]],
+   ['Colors & Textures',[],[
+    {i:'albums/photography/lighthouse-stone.jpg',a:'A sandstone lighthouse behind flowering bushes'},
+    {i:'albums/photography/lanterns.jpg',a:'A ball of coloured lanterns hanging in a wooden hall'},
+    {i:'albums/photography/glass.jpg',a:'Blurred shapes of colour behind patterned glass'},
+    {i:'albums/photography/cloth.jpg',a:'Red and white strips of cloth fanning out against the sky'},
+    {i:'albums/photography/arches.jpg',a:'Pointed arches in warm light with a city behind'},
+    {i:'albums/photography/blue-lane.jpg',a:'A narrow blue lane with steps and a wall painting'},
+    {i:'albums/photography/fort.jpg',a:'A red fort with a flag under a branch, in low sun'},
+    {i:'albums/photography/corridor.jpg',a:'A row of doorways in a red sandstone corridor'},
+    {i:'albums/photography/goat.jpg',a:'A goat on stone steps that stick out of a pink wall'},
+    {i:'albums/photography/school-gate.jpg',a:'A blue gate painted with letters and shapes, open onto a coloured lane'}]],
+   ['Cities',[],[
+    {i:'albums/photography/ceiling.jpg',a:'A wooden ceiling and a glass front with high-rises behind'},
+    {i:'albums/photography/river.jpg',a:'A city river with a bridge and a flag, seen from a boat'},
+    {i:'albums/photography/marquee.jpg',a:'A theatre sign and marquee between high-rises'},
+    {i:'albums/photography/drawbridge.jpg',a:'A raised iron bridge and high-rises, seen from a boat with a flag'},
+    {i:'albums/photography/mirror-sculpture.jpg',a:'A mirrored sculpture on a square, the sky and the visitors in it'},
+    {i:'albums/photography/atrium.jpg',a:'A curved wooden atrium seen from below'},
+    {i:'albums/photography/bridge-tower.jpg',a:'A red iron bridge tower seen from below'},
+    {i:'albums/photography/aeroplane.jpg',a:'An old aeroplane hanging in a museum hall that was a church'},
+    {i:'albums/photography/pastel-street.jpg',a:'A street of pastel houses with a yellow bus and people crossing'},
+    {i:'albums/photography/towers.jpg',a:'Pink residential towers seen from below'},
+    {i:'albums/photography/harbour-palms.jpg',a:'A city on a harbour, seen through palms'},
+    {i:'albums/photography/peak.jpg',a:'A glass building, the roof of a tram and a skyline below'}]],
+   ['After dark',[],[
+    {i:'albums/photography/neon.jpg',a:'A neon-lit bar front at night'},
+    {i:'albums/photography/red-hotel.jpg',a:'A hotel entrance at night, the whole yard lit red'},
+    {i:'albums/photography/casino.jpg',a:'A casino front covered in neon at night'}]],
+   ['Animals',[],[
+    {i:'albums/photography/buffalo.jpg',a:'Two water buffalo walking over a paved bridge towards the camera'},
+    {i:'albums/photography/striped-butterfly.jpg',a:'A black and yellow striped butterfly on a pink bud'},
+    {i:'albums/photography/butterfly.jpg',a:'An orange butterfly on a flower'},
+    {i:'albums/photography/beach-cow.jpg',a:'A cow lying on a beach'},
+    {i:'albums/photography/kitten.jpg',a:'A ginger kitten asleep on a lap'},
+    {i:'albums/photography/puppy.jpg',a:'A yawning puppy on a lap beside a bowl of fruit'}]],
+   ['Wheels',[],[
+    {i:'albums/photography/blue-off-roader.jpg',a:'A blue and cream off-roader with surfboards on a meadow, sheep behind'},
+    {i:'albums/photography/motorbike.jpg',a:'A motorbike before an orange wall with white lattice windows'},
+    {i:'albums/photography/bike-in-field.jpg',a:'A black and chrome motorbike on dry grass'},
+    {i:'albums/photography/scooter.jpg',a:'A red scooter with a bag of white lotus flowers at its handlebar'},
+    {i:'albums/photography/surf-car.jpg',a:'A yellow off-roader with surfboards on its roof before a white wall'},
+    {i:'albums/photography/off-roader.jpg',a:'A lifted black off-roader with a roof tent, between trees'}]],
+   ['Mirrors',[],[
+    {i:'albums/photography/mirror-station.jpg',a:'Self-portrait in a round traffic mirror in an underground station'},
+    {i:'albums/photography/print.jpg',a:'A black-and-white print: someone with a camera in front of the face'},
+    {i:'albums/photography/mirror-film.jpg',a:'Self-portrait in a round mirror, the camera in front of the face, black and white'}]],
+   ['Portraits',[],[],'Coming soon'],
+   ['Together',[],[
+    {i:'albums/photography/wood-shed.jpg',a:'Two people in a wood shed'},
+    {i:'albums/photography/raclette.jpg',a:'Three people at a table with a raclette grill, from above'},
+    {i:'albums/photography/punt.jpg',a:'Two men on a punt on a river'},
+    {i:'albums/photography/meadow.jpg',a:'A group of young people on a meadow, behind bottles and flowers'},
+    {i:'albums/photography/tattoo.jpg',a:'A tattoo being drawn at a camping table under a tarp'},
+    {i:'albums/photography/hoop.jpg',a:'Two young men at night under a basketball hoop, in black and white'},
+    {i:'albums/photography/summit.jpg',a:'Friends lying in the sun on a mountain top'},
+    {i:'albums/photography/sea-wall.jpg',a:'Four friends on a wall above a village by the sea'},
+    {i:'albums/photography/crossing.jpg',a:'Four friends walking over a zebra crossing in a mountain village'}]],
+   ['Collages',[],[],'Coming soon']]}
 ];
 
 /* ---------- Cover drawings: one original line drawing per project, keyed by album title.
@@ -810,17 +918,38 @@ const ART={
    +ln([[179,118],seat],.95,2.3)+ln([[175,109],[186,109]],.95,3)     // seat post and saddle
    +ln([head,[152,105],[146,104]],.95,2.4)+ci(bb[0],bb[1],4,.95,'none',1.8)+ln([bb,[178,by+9]],.95,2);
   return s+`<g transform="translate(-17,-22) scale(1.13)">${c}</g>`},
- 'Photography':()=>{ // a rangefinder camera with a small flash and a leather strap, black on white
-  const DK='rgba(10,12,10,.9)';
-  let s=pa('M64,140 C30,96 60,34 150,34 C240,34 270,96 236,140',.95,'none',7)                  // strap
-   +pa('M132,84 h36 q4,0 4,4 v22 h-44 v-22 q0,-4 4,-4 Z',.95,DK,2.8)+pa('M137,90 h26 v11 h-26 Z',0,WH,0)+pa('M141,110 h18 v7 h-18 Z',.95,DK,2.4)   // flash on the shoe
-   +pa('M74,117 h22 v-7 h-22 Z',.95,DK,2.4)+pa('M186,117 h24 v-8 h-24 Z',.95,DK,2.4)+ln([[214,113],[232,113]],.95,4)   // knob, dial, lever
-   +pa('M70,117 h160 q12,0 12,12 v76 q0,12 -12,12 h-160 q-12,0 -12,-12 v-76 q0,-12 12,-12 Z',.95,DK,3)   // body
-   +ln([[58,142],[242,142]],.5,2)+ln([[58,200],[242,200]],.3,2)
-   +pa('M196,124 h30 v12 h-30 Z',.95,'rgba(255,255,255,.3)',2.2)+pa('M120,125 h22 v10 h-22 Z',.9,'none',2)+pa('M82,126 h10 v8 h-10 Z',0,WH,0)   // windows
-   +ci(150,176,41,.95,DK,3)+ci(150,176,31,.9,'none',2.2)+ci(150,176,21,.9,'none',2.2)+dot(150,176,12)+dot(145,171,3.2,.0);
-  [[-34,0],[34,0]].forEach(([x])=>s+=ln([[150+x*1.05,150],[150+x*1.05,154]],.6,2));
-  return s+ci(64,140,4.5,.95,DK,2.4)+ci(236,140,4.5,.95,DK,2.4)}
+ 'Photography':()=>{ // a black rangefinder camera with a fast wide lens, a low compact flash on its shoe and a strap. This cover is white, so #fff is drawn as ink and #000 as paper (inked)
+  const K='#fff', L='#000', lit=o=>`fill="${L}" fill-opacity="${o}"`, edge=(o,w=1.4)=>`fill="none" stroke="${L}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round"`;
+  const CY=191, at=(r,d)=>P(150+r*Math.cos(d*RAD))+','+P(CY+r*Math.sin(d*RAD)), arc=(r,a0,a1)=>`M${at(r,a0)} A${r},${r} 0 0 1 ${at(r,a1)}`;   /* the lens sits at 150, CY */
+  let ribs='', grip='', scale='';
+  for(let x=115;x<=185.5;x+=4.7)ribs+=`M${P(x)},66.5v20`;                                                        // the lined pane of the flash
+  for(let d=0;d<360;d+=10)grip+=`M${at(39.4,d)}L${at(43.6,d)}`;   // the ribbed focus ring
+  for(let d=205;d<=335;d+=13)scale+=`M${at(34.6,d)}L${at(36.8,d)}`;   // marks on the front ring
+  return `<ellipse cx="150" cy="246" rx="104" ry="6" fill="${K}" fill-opacity=".12"/>`                              // its shadow
+   +`<path d="M45,154 C4,98 48,20 150,20 C252,20 296,98 255,154" fill="none" stroke="${K}" stroke-width="6.5" stroke-linecap="round"/>`   // strap
+   +`<rect x="141" y="104" width="18" height="20" rx="2" fill="${K}"/><rect x="102" y="57" width="96" height="51" rx="7" fill="${K}"/>`      // flash: foot, and a body that is wider than tall
+   +`<rect x="165" y="52.5" width="24" height="6" rx="2" fill="${K}"/><path d="M169,53.5v4M173,53.5v4M177,53.5v4M181,53.5v4M185,53.5v4" ${edge(.24,1)}/>`   // its dial, on top
+   +`<rect x="109" y="63" width="82" height="27" rx="3.5" ${lit(.94)}/><path d="${ribs}" fill="none" stroke="${K}" stroke-opacity=".28" stroke-width="1"/>`
+   +`<rect x="109" y="63" width="82" height="27" rx="3.5" fill="none" stroke="${L}" stroke-opacity=".3" stroke-width="1.2"/>`
+   +`<rect x="110" y="96.5" width="34" height="2.4" rx="1.2" ${lit(.2)}/><circle cx="185" cy="98" r="2.8" ${lit(.6)}/>`
+   +`<circle cx="60" cy="116" r="5" fill="${K}"/><rect x="50" y="118" width="20" height="8" rx="2" fill="${K}"/>`                         // release
+   +`<rect x="74" y="113" width="30" height="13" rx="3" fill="${K}"/><path d="M79,116v7M84,116v7M89,116v7M94,116v7M99,116v7" ${edge(.22,1.2)}/>`   // dial
+   +`<rect x="106" y="117" width="26" height="6.5" rx="3.2" fill="${K}"/>`                                                                // lever
+   +`<path d="M206,126 l4,-12 h22 l4,12 Z" fill="${K}"/><path d="M213,117h16" ${edge(.22,1.2)}/>`                                         // knob, set at a slant
+   +`<rect x="133" y="121" width="34" height="5" rx="1.5" fill="${K}"/>`                                                                  // shoe
+   +`<rect x="42" y="124" width="216" height="114" rx="20" fill="${K}"/>`                                                                 // body
+   +`<path d="M62,124 h176 a20,20 0 0 1 20,20 v8 h-216 v-8 a20,20 0 0 1 20,-20 Z" ${lit(.1)}/><path d="M42,216 h216 v2 a20,20 0 0 1 -20,20 h-176 a20,20 0 0 1 -20,-20 Z" ${lit(.1)}/>`
+   +`<path d="M43,152 h214 M43,216 h214" ${edge(.2,1.2)}/><path d="M63,127.6 h174" ${edge(.34)}/>`
+   +`<rect x="204" y="131" width="40" height="16" rx="3" ${lit(.9)}/><rect x="207" y="134" width="34" height="10" rx="1.5" fill="${K}" fill-opacity=".86"/><path d="M212,142.5 l8,-7" ${edge(.5,1.6)}/>`   // viewfinder
+   +`<rect x="127" y="131.5" width="30" height="11" rx="2.5" ${lit(.6)}/><path d="M131,134.6h22M131,137.2h22M131,139.8h22" fill="none" stroke="${K}" stroke-opacity=".22" stroke-width="1"/>`                 // the frosted window between them
+   +`<rect x="62" y="133" width="15" height="12" rx="2.5" ${lit(.9)}/><rect x="64.6" y="135.6" width="9.8" height="6.8" rx="1" fill="${K}" fill-opacity=".86"/>`                                         // second window
+   +`<circle cx="150" cy="${CY}" r="46" fill="${K}" stroke="${L}" stroke-opacity=".36" stroke-width="2"/><path d="${grip}" ${edge(.26,1.5)}/>`                                                           // lens barrel
+   +`<circle cx="150" cy="${CY}" r="38" fill="${K}" stroke="${L}" stroke-opacity=".5" stroke-width="1.6"/><path d="${scale}" ${edge(.5,1.1)}/>`
+   +`<circle cx="150" cy="${CY}" r="33" ${lit(.2)}/><circle cx="150" cy="${CY}" r="31" fill="${K}" fill-opacity=".5"/>`                                                                                  // a wide front glass
+   +`<circle cx="150" cy="${CY}" r="24" fill="${K}" stroke="${L}" stroke-opacity=".3" stroke-width="1.3"/><circle cx="150" cy="${CY}" r="17.5" ${lit(.07)}/>`                                            // and a large opening behind it
+   +`<path d="${arc(27.6,202,258)}" ${edge(.7,3.2)}/><path d="${arc(20.5,24,70)}" ${edge(.32,2.4)}/><circle cx="139" cy="${CY-11}" r="3" ${lit(.82)}/><circle cx="159.5" cy="${CY+8.5}" r="1.5" ${lit(.4)}/>`
+   +`<circle cx="211" cy="207" r="4.6" fill="${K}" stroke="${L}" stroke-opacity=".34" stroke-width="1.4"/>`
+   +`<circle cx="45" cy="154" r="4.8" fill="${K}" stroke="${L}" stroke-opacity=".4" stroke-width="1.4"/><circle cx="255" cy="154" r="4.8" fill="${K}" stroke="${L}" stroke-opacity=".4" stroke-width="1.4"/>`}
 };
 
 /* ---------- Player ---------- */
@@ -891,6 +1020,7 @@ function setBg(a){
   const [c,dk]=col(a); bgT=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)*.9):[100,100,115];
   document.documentElement.style.setProperty('--fg',dk&&!nightT?'#14151a':'#fff');   /* at night the writing is always light */
   document.documentElement.classList.toggle('bw',a.t==='Photography');   /* Photography stays black and white: the eye in the status bar loses its blue there, and so does the room */
+  document.documentElement.classList.toggle('hue',a.t==='Photography'&&!!a.ph);   /* as a photo album its pictures keep their colours: then only the room and the covers are black and white */
   bwT=a.t==='Photography'?1:0; document.documentElement.style.setProperty('--aura',`rgb(${bgT.map(Math.round).join(',')})`);
   if(INAPP){   /* the colour the very top of the page is about to have: the studio wall up there, or the sky of the scene */
     const own=nightT&&document.documentElement.classList.contains('moonlit');   /* these scenes have a night of their own; everywhere else the dark film also lies over this colour */
@@ -916,19 +1046,32 @@ function meta(){
 function go(i){tgt=i=Math.max(0,Math.min(DATA.length-1,i));flow.scrollTo({left:i*W,behavior:'smooth'})}
 function openAlbum(i,from){
   const a=DATA[i]; if(!a)return;
-  /* a track is a title, or [title, lines], or [title, lines, media]: media is a picture ('albums/x/kitchen.jpg') or a silent clip ({v:'...mp4',p:'its first picture'}) */
-  const one=(m,tt)=>typeof m==='string'?`<img class="shot" src="${esc(m)}" alt="${esc(tt)}" loading="lazy" draggable="false">`
+  /* a track is a title, or [title, lines], or [title, lines, media], or [title, lines, media, note]: media is a picture ('albums/x/kitchen.jpg') or a silent clip
+     ({v:'...mp4',p:'its first picture'}); the note is a few quiet words beside the title, such as 'Coming soon' on a track whose pictures are not out yet */
+  const one=(m,tt)=>typeof m==='string'||m.i?`<img class="shot" src="${esc(m.i||m)}" alt="${esc(m.a||tt)}" loading="lazy" draggable="false">`
     :`<video class="shot" src="${esc(m.v)}" poster="${esc(m.p||'')}" aria-label="${esc(tt)}" muted loop playsinline preload="none"></video>`;
-  const shot=(m,tt)=>!m?'':(Array.isArray(m)?m:[m]).map(x=>one(x,tt)).join('');   /* one picture or clip, or a list of them, one under the other */
-  const rows=a.tr.map((x,j)=>{const [tt,ly,m]=Array.isArray(x)?x:[x,[]];
-    return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${(ly||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</span>${shot(m,tt)}</li>`}).join('');
+  const list=m=>!m?[]:Array.isArray(m)?m:[m], still=x=>typeof x==='string'||!!x.i;   /* a picture is its file, or {i:file,a:what it shows} */
+  const small=(m,tt)=>{const f=m.i||m; return `<button${m.hold?' class="held"':''} data-full="${esc(f)}" aria-label="${esc(m.a||tt)}"><img src="${esc(f.replace(/\.(\w+)$/,'-t.$1'))}" alt="" loading="lazy" draggable="false"></button>`};
+  const shot=(m,tt)=>a.ph&&list(m).length&&list(m).every(still)?`<div class="thumbs">${list(m).map(x=>small(x,tt)).join('')}</div>`   /* a photo album: a grid of small squares (<file>-t.jpg), each opens large */
+    :list(m).map(x=>one(x,tt)).join('');   /* one picture or clip, or a list of them, one under the other */
+  const rows=a.tr.map((x,j)=>{const [tt,ly,m,note]=Array.isArray(x)?x:[x,[]];
+    return `<li><span class="n">${String(j+1).padStart(2,'0')}</span><span>${esc(tt)}${note?`<em class="note">${esc(note)}</em>`:''}${(ly||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</span>${shot(m,tt)}</li>`}).join('');
   const insta=LINKS.find(l=>l[0]==='Instagram'), L=(a.l||[]).concat(a.t==='Photography'&&insta?[['Open Instagram',insta[1]]]:[]);
   const link=(x,c)=>`<a class="${c}" href="${esc(x[1])}" target="_blank" rel="me noopener">${esc(x[0])}</a>`;
   $('#album').innerHTML=`<div class="page" style="${tint(a)}"><button class="backbtn" id="back">‹ ${from==='about'?'About':'Portfolio'}</button>
     <div class="hero"><div class="cover" style="${tint(a)}">${coverHTML(a)}</div><h3>${esc(a.t)}</h3><p>${esc(a.s)}</p></div>
     ${L.length?link(L[0],'go'):''}<p class="notes">${esc(a.n)}</p><ol class="tr-list">${rows}</ol>
-    ${L.slice(1).map(x=>link(x,'more')).join('')}${songBy(a)}</div>`;
+    ${L.slice(1).map(x=>link(x,'more')).join('')}${songBy(a)}</div>${a.ph?'<div class="look" id="look" hidden><img id="lookimg" alt="" draggable="false"><nav><button id="lookprev" aria-label="Previous photo">‹</button><span id="lookn"></span><button id="looknext" aria-label="Next photo">›</button></nav></div>':''}`;
   $('#back').onclick=()=>show(from==='about'?'about':'lib');
+  if(a.ph){   /* the large view of a photo album: a tap on the picture closes it, the arrows or a swipe go to the next one */
+    const all=[...$('#album').querySelectorAll('.thumbs button')], L=$('#look'), I=$('#lookimg'); let at=0, down=null, swiped=0;
+    const put=i=>{at=(i+all.length)%all.length; I.src=all[at].dataset.full; I.alt=all[at].getAttribute('aria-label'); $('#lookn').textContent=(at+1)+' / '+all.length; new Image().src=all[(at+1)%all.length].dataset.full};
+    all.forEach((b,i)=>b.onclick=()=>{put(i); L.hidden=false; sfx.pop(1)});
+    I.onclick=()=>{if(performance.now()-swiped<450)return; L.hidden=true; sfx.pop(0); all[at].scrollIntoView({block:'nearest'}); all[at].focus({preventScroll:true})};
+    $('#lookprev').onclick=()=>put(at-1); $('#looknext').onclick=()=>put(at+1);
+    L.onpointerdown=e=>{down=[e.clientX,e.clientY]};
+    L.onpointerup=e=>{if(!down)return; const r=roll*Math.PI/180, along=(e.clientX-down[0])*Math.cos(r)+(e.clientY-down[1])*Math.sin(r); down=null; if(Math.abs(along)>36){swiped=performance.now(); put(at+(along<0?1:-1))}};   /* along the screen, however the player lies */
+  }
   /* a clip plays only while it is on screen, and a tap stops or starts it */
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target; if(e.isIntersecting&&!v.dataset.off){const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else v.pause()}),{root:$('#album .page'),threshold:.6});
     $('#album').querySelectorAll('video.shot').forEach(v=>{io.observe(v); v.onclick=()=>{if(v.paused){delete v.dataset.off; const q=v.play(); if(q&&q.catch)q.catch(()=>{})} else{v.dataset.off=1; v.pause()}}})}
@@ -1378,6 +1521,7 @@ addEventListener('hashchange',()=>{const k=location.hash.slice(1); if(k==='impri
 $('#ava').onclick=()=>{$('#zoom').hidden=false;$('#zoom').focus();sfx.pop(1)};
 $('#zoom').onclick=()=>{$('#zoom').hidden=true;$('#ava').focus();sfx.pop(0)};
 document.addEventListener('keydown',e=>{
+  const lk=$('#look'); if(lk&&!lk.hidden&&!$('#album').hidden){if(e.key==='Escape'){$('#lookimg').click();return} if(e.key==='ArrowLeft'||e.key==='ArrowRight'){$(e.key==='ArrowLeft'?'#lookprev':'#looknext').click();e.preventDefault();return}}
   if(e.key==='Escape'){if(!$('#zoom').hidden){$('#zoom').hidden=true;return} show('lib');return}
   if($('#lib').hidden||behind)return;
   if(e.key==='ArrowLeft'){go(tgt-1);e.preventDefault()}
@@ -1883,9 +2027,9 @@ addEventListener('pointerup',e=>{
 });
 /* Tilt control (phones): the phone's own tilt sensor steers the view the way the mouse does on a desk.
    The scene turns against the tilt, so the player seems to stay put in the room while the phone moves around it.
-   Nothing is read until the button is tapped; Safari on the iPhone then asks for permission itself. Readings stay in the page. */
+   On an iPhone nothing is read until the button is tapped; its browser then asks for permission itself. Readings stay in the page. */
 {const tb=$('#tilt'), DOE=window.DeviceOrientationEvent, ask=DOE&&typeof DOE.requestPermission==='function', TILT_DIR=-1, SPAN=20;
- let b0=null, g0=null, want=false, got=false, chk=0;
+ let b0=null, g0=null, want=false, got=false, chk=0, none=false;   /* none: no sensor answered on this visit, so nothing starts tilt control by itself again */
  const label=(on,why)=>{tb.dataset.on=on?'1':'0'; tb.setAttribute('aria-pressed',String(on)); tb.setAttribute('aria-label',why||('Tilt control: '+(on?'on. Tap to switch it off':'off. Tap to steer the view by tilting the phone')));
    $('#hint').textContent=on?'Tilt the phone · drag beside the screen to turn it':'Drag beside the screen to turn it'};
  const near=(d)=>((d+540)%360)-180;   /* shortest way round between two angles */
@@ -1899,40 +2043,40 @@ addEventListener('pointerup',e=>{
    b0+=db*.012; g0+=dg*.012;                                  /* however it is held becomes the new middle after a few seconds */
    ax=TILT_DIR*Math.max(-1.3,Math.min(1.3,dg/SPAN)); ay=TILT_DIR*Math.max(-1.3,Math.min(1.3,db/SPAN)); if(window.outside?.windowed)ax=ay=0; wake();
  }
- function start(){if(tiltOn)return; tiltOn=true; b0=g0=null; got=false; addEventListener('deviceorientation',onTilt); label(true);
-   clearTimeout(chk); chk=setTimeout(()=>{if(tiltOn&&!got){stop(); want=false; save(); label(false,'No tilt sensor answered on this device')}},1800)}   /* no reading arrives: say so instead of pretending */
+ function start(){if(tiltOn)return; tiltOn=true; b0=g0=null; got=false; tb.classList.remove('beckons'); addEventListener('deviceorientation',onTilt); label(true);
+   clearTimeout(chk); chk=setTimeout(()=>{if(tiltOn&&!got){none=true; stop(); want=false; save(); label(false,'No tilt sensor answered on this device')}},1800)}   /* no reading arrives: say so instead of pretending */
  function stop(){clearTimeout(chk); tiltOn=false; removeEventListener('deviceorientation',onTilt); ax=ay=0; label(false); wake()}
- let scenic=false;   /* whether the scene albums have already asked for tilt control on this visit */
- function turnOn(quiet){
+ function turnOn(){
    if(!ask){start();return}
    let pr; try{pr=DOE.requestPermission()}catch(e){pr=Promise.reject(e)}
-   pr.then(r=>{if(r==='granted')start(); else if(!quiet){want=false; save(); label(false,'Tilt control was not allowed. To allow it, reload the page and tap again')}})
-    .catch(e=>{if(quiet&&e&&e.name==='NotAllowedError'){scenic=false; return}   /* asked at the end of a swipe, which an iPhone does not take as a touch: asked again at the next one */
-      start()});   /* the question itself failed: try anyway, the check in start() switches it off again if nothing arrives */
+   pr.then(r=>{if(r==='granted')start(); else{want=false; save(); say('no'); label(false,'Tilt control was not allowed. To allow it, reload the page and tap again')}})
+    .catch(()=>start());   /* the question itself failed: try anyway, the check in start() switches it off again if nothing arrives */
  }
  const save=()=>{try{localStorage.setItem('sk-tilt',want?'on':'off')}catch(e){}};
+ let said=''; try{said=localStorage.getItem('sk-tilt-said')||''}catch(e){}   /* 'no' once the visitor has declined tilt control or switched it off: then nothing invites to it any more */
+ const say=v=>{said=v; try{localStorage.setItem('sk-tilt-said',v)}catch(e){}};
  if(DOE&&!fine&&!calm){
    tb.hidden=false;
-   tb.onclick=()=>{want=!tiltOn; scenic=true; save(); if(want)turnOn(false); else stop(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}}};
-   /* The two albums with a scene are windows into it: there the phone itself should turn the view. So the first touch while one of
-      them is in front switches tilt control on (an iPhone asks for motion access then; only a touch may ask). Once per visit, and
-      never again after you have used the button yourself or said no. */
-   ['touchend','click'].forEach(n=>addEventListener(n,e=>{
-     if(scenic||tiltOn||!DATA[idx]||!/^(CR|PH)$/.test(DATA[idx].g||''))return;
-     if(e.target.closest&&e.target.closest('.tools,a'))return;
-     scenic=true; want=true; turnOn(true)
-   },{passive:true}));
+   tb.onclick=()=>{want=!tiltOn; save(); say(want?'yes':'no'); tb.classList.remove('beckons'); if(want)turnOn(); else stop(); if(snd){audio(); if(ac){ac.resume(); sfx.tab()}}};
+   /* The two albums with a scene are windows into it: there the phone itself should turn the view. The page never asks for that by itself.
+      An iPhone answers every request with a dialog of its own and, in several browsers, forgets the yes with each visit: asked for at the first
+      touch on such an album, that dialog came up on every visit, over whatever had just been opened. So only the tilt button asks. When a scene
+      album comes to the front it beckons with a few rings, unless tilt control is on or was declined on this phone. A browser that has no
+      such request at all cannot show a dialog and simply starts there. */
+   let last='';
+   const front=a=>{
+     if(!a||a.t===last)return; last=a.t; tb.classList.remove('beckons');
+     if(!/^(CR|PH)$/.test(a.g||'')||tiltOn||none||said==='no')return;
+     if(!ask){want=true; start(); return}
+     void tb.offsetWidth; tb.classList.add('beckons')
+   };
+   const bg0=setBg; setBg=function(a){bg0(a); front(a)};
    try{want=localStorage.getItem('sk-tilt')==='on'}catch(e){}
-   /* Switched on at an earlier visit: carry on. An iPhone has to be asked again on every visit, and only a touch may ask. So first try
-      without one (that works while the phone still remembers its yes). If not, the first touch on the page itself asks: not a tap on the
-      sound and music buttons or on a link, where a question about motion would come out of nowhere. */
+   /* Switched on at an earlier visit: carry on if the phone still remembers its yes (no dialog comes without a touch). If it does not,
+      nothing is asked: the tilt button is there for it. */
    if(want){
      if(!ask)start();
-     else{
-       const first=e=>{if(!want||tiltOn){off();return} if(e.target.closest&&e.target.closest('.tools,a'))return; off(); turnOn(true)}, off=()=>['touchend','click'].forEach(n=>removeEventListener(n,first));
-       let pr; try{pr=DOE.requestPermission()}catch(e){pr=Promise.reject(e)}
-       pr.then(r=>{if(r==='granted')start(); else ['touchend','click'].forEach(n=>addEventListener(n,first))}).catch(()=>['touchend','click'].forEach(n=>addEventListener(n,first)));
-     }
+     else{let pr; try{pr=DOE.requestPermission()}catch(e){pr=Promise.reject(e)} pr.then(r=>{if(r==='granted')start()}).catch(()=>{})}
    }
  }
 }
